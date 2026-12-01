@@ -42,9 +42,8 @@ extension _NovelReaderEditorChapters on _NovelReaderEditorState {
     }
     _lastProgressPersistAt = now;
     _lastPersistedProgressIndex = globalIndex;
-    final dbx = ref.read(databaseProvider);
     final write = _progressPersistQueue.catchError((_) {}).then((_) async {
-      await dbx.markNovelProgress(projectId, globalIndex);
+      await _progressDatabase.markNovelProgress(projectId, globalIndex);
     });
     _progressPersistQueue = write;
     await write;
@@ -88,7 +87,7 @@ extension _NovelReaderEditorChapters on _NovelReaderEditorState {
         files.any((f) => p.extension(f.path).toLowerCase() == '.epub')) {
       _snack(AppLocalizations.of(context).novelEpubReserved);
     }
-    await _runImport(project, () {
+    await _runImport(() {
       return ref
           .read(novelImportServiceProvider)
           .importFiles(projectId: project.id, files: files);
@@ -100,26 +99,20 @@ extension _NovelReaderEditorChapters on _NovelReaderEditorState {
       dialogTitle: AppLocalizations.of(context).novelImportFolderTitle,
     );
     if (path == null || path.isEmpty) return;
-    await _runImport(project, () {
+    await _runImport(() {
       return ref
           .read(novelImportServiceProvider)
           .importFolder(projectId: project.id, directory: Directory(path));
     });
   }
 
-  Future<void> _runImport(
-    db.NovelProject project,
-    Future<dynamic> Function() run,
-  ) async {
+  Future<void> _runImport(Future<NovelImportReport> Function() run) async {
+    if (!mounted || _importing) return;
     _updateState(() => _importing = true);
     try {
       _stopNovel();
       _clearReaderPagesCache();
       final report = await run();
-      _updateState(() {
-        _manualChapterId = null;
-        _manualPageIndex = null;
-      });
       if (!mounted) return;
       _snack(
         AppLocalizations.of(

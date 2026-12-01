@@ -33,6 +33,8 @@ class _NovelReaderEditorState extends ConsumerState<_NovelReaderEditor> {
   int _prefetchRunId = 0;
   Completer<_NovelPlaybackCommand>? _playbackCommandCompleter;
   StreamSubscription<String>? _androidMediaControlSub;
+  late final db.AppDatabase _progressDatabase;
+  late final PlaybackNotifier _playback;
   final Set<String> _generatingSegmentIds = <String>{};
   final Map<String, Future<String>> _audioTasks = <String, Future<String>>{};
   final _streamGenerationTokens = <TtsCancelToken>{};
@@ -43,6 +45,8 @@ class _NovelReaderEditorState extends ConsumerState<_NovelReaderEditor> {
   @override
   void initState() {
     super.initState();
+    _progressDatabase = ref.read(databaseProvider);
+    _playback = ref.read(playbackNotifierProvider.notifier);
     _androidMediaControlSub = ref
         .read(androidMediaSessionServiceProvider)
         .controls
@@ -421,29 +425,6 @@ class _NovelReaderEditorState extends ConsumerState<_NovelReaderEditor> {
         ),
       ],
     );
-  }
-
-  Future<void> _previewRoleSegment(
-    db.NovelProject project,
-    db.NovelSegment segment,
-    List<db.VoiceAsset> bankAssets,
-  ) async {
-    _stopNovel();
-    final run = _playRunId;
-    try {
-      final path = await _ensureAudioForSegment(project, segment, bankAssets);
-      if (!mounted || run != _playRunId) return;
-      await ref
-          .read(playbackNotifierProvider.notifier)
-          .load(
-            path,
-            segment.segmentText,
-            subtitle: _segmentSubtitle(segment),
-            sourceTag: _playbackSourceTag,
-          );
-    } catch (e) {
-      if (mounted) _snack('$e');
-    }
   }
 
   Future<void> _updateProject(db.NovelProject project) async {

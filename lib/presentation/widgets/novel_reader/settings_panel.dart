@@ -77,7 +77,7 @@ class _NovelSettingsPane extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    return Container(
+    return Material(
       color: context.colors.panel,
       child: ListView(
         padding: const EdgeInsets.fromLTRB(16, 14, 16, 18),

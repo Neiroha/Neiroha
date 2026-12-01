@@ -39,12 +39,15 @@ extension _NovelReaderEditorExport on _NovelReaderEditorState {
     if (_exporting) return;
     _updateState(() => _exporting = true);
     try {
+      final prefs = await ref.read(exportPrefsServiceProvider).load();
+      if (!mounted) return;
       switch (scope) {
         case _NovelExportScope.book:
           await _exportOneFile(
             project,
             segments,
             fileStem: PathService.sanitizeSegment(project.name),
+            extension: prefs.audioExtension,
           );
         case _NovelExportScope.chapter:
           if (chapter == null) return;
@@ -55,10 +58,16 @@ extension _NovelReaderEditorExport on _NovelReaderEditorState {
                 if (s.chapterId == chapter.id) s,
             ],
             fileStem: _chapterFileStem(project, chapter, chapters),
+            extension: prefs.audioExtension,
             chapter: chapter,
           );
         case _NovelExportScope.eachChapter:
-          await _exportEachChapter(project, segments, chapters);
+          await _exportEachChapter(
+            project,
+            segments,
+            chapters,
+            extension: prefs.audioExtension,
+          );
       }
     } finally {
       if (mounted) _updateState(() => _exporting = false);
@@ -159,6 +168,7 @@ extension _NovelReaderEditorExport on _NovelReaderEditorState {
     db.NovelProject project,
     List<db.NovelSegment> segments, {
     required String fileStem,
+    required String extension,
     db.NovelChapter? chapter,
   }) async {
     final l10n = AppLocalizations.of(context);
@@ -181,13 +191,12 @@ extension _NovelReaderEditorExport on _NovelReaderEditorState {
       return;
     }
     if (!await _canMergeAudio() || !mounted) return;
-    var outPath = await pickSavePath(
+    final outPath = await pickSavePath(
       dialogTitle: l10n.uiExportNovelAudio,
-      fileName: '${fileStem}_${PathService.formatTimestamp()}.wav',
+      fileName: '${fileStem}_${PathService.formatTimestamp()}$extension',
       type: FileType.audio,
     );
     if (outPath == null || outPath.isEmpty || !mounted) return;
-    if (p.extension(outPath).isEmpty) outPath = '$outPath.wav';
     final outFile = File(outPath);
     if (!await outFile.parent.exists()) {
       await outFile.parent.create(recursive: true);
@@ -204,8 +213,9 @@ extension _NovelReaderEditorExport on _NovelReaderEditorState {
   Future<void> _exportEachChapter(
     db.NovelProject project,
     List<db.NovelSegment> segments,
-    List<db.NovelChapter> chapters,
-  ) async {
+    List<db.NovelChapter> chapters, {
+    required String extension,
+  }) async {
     final l10n = AppLocalizations.of(context);
     final cache = await _loadExportContext(project);
     final ordered = [...chapters]
@@ -243,7 +253,7 @@ extension _NovelReaderEditorExport on _NovelReaderEditorState {
             file.inputs,
             p.join(
               folder,
-              '${_chapterFileStem(project, chapter, chapters)}.wav',
+              '${_chapterFileStem(project, chapter, chapters)}$extension',
             ),
           ),
       ],
@@ -324,8 +334,9 @@ extension _NovelReaderEditorExport on _NovelReaderEditorState {
           '0',
           '-i',
           listFile.path,
-          '-c:a',
-          _audioCodecForExt(p.extension(outPath).toLowerCase()),
+          ...LoudnessNormalizer.encoderArgsFor(
+            p.extension(outPath).toLowerCase(),
+          ),
           outPath,
         ],
         totalDurationMs: _totalDurationMs(file.segments),
@@ -383,21 +394,6 @@ extension _NovelReaderEditorExport on _NovelReaderEditorState {
       buffer.writeln("file '$normalized'");
     }
     return buffer.toString();
-  }
-
-  String _audioCodecForExt(String ext) {
-    switch (ext) {
-      case '.mp3':
-        return 'libmp3lame';
-      case '.ogg':
-      case '.opus':
-        return 'libopus';
-      case '.flac':
-        return 'flac';
-      case '.wav':
-      default:
-        return 'pcm_s16le';
-    }
   }
 
   String _stableHash(String input) {

@@ -24,7 +24,6 @@ class NovelImportService {
   Future<NovelImportReport> importFiles({
     required String projectId,
     required List<File> files,
-    bool replaceExisting = true,
   }) async {
     final textFiles = files.where((file) => _isTextFile(file.path)).toList()
       ..sort(
@@ -35,126 +34,94 @@ class NovelImportService {
       );
 
     if (textFiles.isEmpty) {
-      return const NovelImportReport(
+      return NovelImportReport(
         chapterCount: 0,
         segmentCount: 0,
-        skippedCount: 0,
+        skippedCount: files.length,
       );
-    }
-
-    final project = await _db.getNovelProjectById(projectId);
-    if (project == null) {
-      throw StateError('Novel project $projectId not found');
-    }
-    final slug = await _storage.ensureNovelProjectSlug(project.id);
-    final sourceDir = await PathService.instance.novelReaderSourceDir(slug);
-
-    if (replaceExisting && await sourceDir.exists()) {
-      await for (final entity in sourceDir.list(followLinks: false)) {
-        if (entity is File) {
-          try {
-            await entity.delete();
-          } catch (_) {}
-        }
-      }
     }
 
     final dialogueRules = await loadDialogueRules();
-    var globalIndex = 0;
-    var chapterCount = 0;
-    var segmentCount = 0;
     var skippedCount = files.length - textFiles.length;
     final chapterRows = <NovelChaptersCompanion>[];
     final segmentRows = <NovelSegmentsCompanion>[];
+    Directory? archiveDir;
 
-    for (
-      var chapterIndex = 0;
-      chapterIndex < textFiles.length;
-      chapterIndex++
-    ) {
-      final file = textFiles[chapterIndex];
-      final raw = await _readTextFile(file);
-      if (raw.trim().isEmpty) {
-        skippedCount++;
-        continue;
-      }
+    try {
+      for (final file in textFiles) {
+        final bytes = await file.readAsBytes();
+        final raw = decodeTextBytes(bytes);
+        if (raw.trim().isEmpty) {
+          skippedCount++;
+          continue;
+        }
 
-      final title = _chapterTitleFromFile(file.path);
-      final chapterId = _uuid.v4();
-      final copiedPath = PathService.dedupeFilename(
-        sourceDir,
-        p.basenameWithoutExtension(file.path),
-        p.extension(file.path).isEmpty ? '.txt' : p.extension(file.path),
-      );
-      try {
-        await file.copy(copiedPath);
-      } catch (_) {
-        // Import still succeeds even if the source archive copy fails.
-      }
+        if (archiveDir == null) {
+          final slug = await _storage.ensureNovelProjectSlug(projectId);
+          final sourceDir = await PathService.instance.novelReaderSourceDir(
+            slug,
+          );
+          archiveDir = await sourceDir.createTemp('import_');
+        }
+        final archivePath = PathService.dedupeFilename(
+          archiveDir,
+          p.basenameWithoutExtension(file.path),
+          p.extension(file.path),
+        );
+        String? sourcePath;
+        try {
+          sourcePath = (await File(archivePath).writeAsBytes(bytes)).path;
+        } on FileSystemException {
+          // The database still keeps the original text if copying fails.
+        }
 
-      chapterRows.add(
-        NovelChaptersCompanion(
-          id: Value(chapterId),
-          projectId: Value(projectId),
-          orderIndex: Value(chapterCount),
-          title: Value(title),
-          sourcePath: Value(copiedPath),
-          rawText: Value(raw),
-        ),
-      );
-
-      final segments = splitNovelText(raw, dialogueRules: dialogueRules);
-      for (
-        var segmentIndex = 0;
-        segmentIndex < segments.length;
-        segmentIndex++
-      ) {
-        final segment = segments[segmentIndex];
-        segmentRows.add(
-          NovelSegmentsCompanion(
-            id: Value(_uuid.v4()),
+        final chapterId = _uuid.v4();
+        chapterRows.add(
+          NovelChaptersCompanion(
+            id: Value(chapterId),
             projectId: Value(projectId),
-            chapterId: Value(chapterId),
-            globalIndex: Value(globalIndex),
-            orderIndex: Value(segmentIndex),
-            segmentText: Value(segment.text),
-            segmentType: Value(segment.type),
+            orderIndex: Value(chapterRows.length),
+            title: Value(_chapterTitleFromFile(file.path)),
+            sourcePath: Value(sourcePath),
+            rawText: Value(raw),
           ),
         );
-        globalIndex++;
-        segmentCount++;
-      }
-      chapterCount++;
-    }
 
-    final updatedProject = project.copyWith(
-      currentGlobalIndex: 0,
-      updatedAt: DateTime.now(),
-    );
-    if (replaceExisting) {
-      await _db.replaceNovelContent(
-        projectId: projectId,
-        chapters: chapterRows,
-        segments: segmentRows,
-        project: updatedProject,
-      );
-    } else {
-      await _db.transaction(() async {
-        await _db.batch((b) {
-          if (chapterRows.isNotEmpty) {
-            b.insertAll(_db.novelChapters, chapterRows);
-          }
-          if (segmentRows.isNotEmpty) {
-            b.insertAll(_db.novelSegments, segmentRows);
-          }
-        });
-        await _db.updateNovelProject(updatedProject);
-      });
+        final segments = splitNovelText(raw, dialogueRules: dialogueRules);
+        for (final (index, segment) in segments.indexed) {
+          segmentRows.add(
+            NovelSegmentsCompanion(
+              id: Value(_uuid.v4()),
+              projectId: Value(projectId),
+              chapterId: Value(chapterId),
+              globalIndex: Value(segmentRows.length),
+              orderIndex: Value(index),
+              segmentText: Value(segment.text),
+              segmentType: Value(segment.type),
+            ),
+          );
+        }
+      }
+
+      if (chapterRows.isNotEmpty) {
+        await _db.appendNovelContent(
+          projectId: projectId,
+          chapters: chapterRows,
+          segments: segmentRows,
+        );
+      }
+    } catch (_) {
+      try {
+        await archiveDir?.delete(recursive: true);
+      } on FileSystemException {
+        // Preserve the original import error if archive cleanup fails.
+      }
+      rethrow;
     }
 
     return NovelImportReport(
-      chapterCount: chapterCount,
-      segmentCount: segmentCount,
+      chapterCount: chapterRows.length,
+      segmentCount: segmentRows.length,
       skippedCount: skippedCount,
     );
   }
@@ -170,22 +137,12 @@ class NovelImportService {
   Future<NovelImportReport> importFolder({
     required String projectId,
     required Directory directory,
-    bool replaceExisting = true,
   }) async {
     final files = <File>[];
     await for (final entity in directory.list(followLinks: false)) {
       if (entity is File) files.add(entity);
     }
-    return importFiles(
-      projectId: projectId,
-      files: files,
-      replaceExisting: replaceExisting,
-    );
-  }
-
-  static Future<String> _readTextFile(File file) async {
-    final bytes = await file.readAsBytes();
-    return decodeTextBytes(Uint8List.fromList(bytes));
+    return importFiles(projectId: projectId, files: files);
   }
 
   static String decodeTextBytes(Uint8List bytes) {

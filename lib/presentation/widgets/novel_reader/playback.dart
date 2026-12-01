@@ -192,6 +192,27 @@ extension _NovelReaderEditorCache on _NovelReaderEditorState {
 }
 
 extension _NovelReaderEditorPlaybackFlow on _NovelReaderEditorState {
+  Future<void> _previewRoleSegment(
+    db.NovelProject project,
+    db.NovelSegment segment,
+    List<db.VoiceAsset> bankAssets,
+  ) async {
+    _stopNovel();
+    final run = _playRunId;
+    try {
+      final path = await _ensureAudioForSegment(project, segment, bankAssets);
+      if (!mounted || run != _playRunId) return;
+      await _playback.load(
+        path,
+        segment.segmentText,
+        subtitle: _segmentSubtitle(segment),
+        sourceTag: _playbackSourceTag,
+      );
+    } catch (e) {
+      if (mounted) _snack('$e');
+    }
+  }
+
   Future<void> _playFromSegment(
     db.NovelProject project,
     db.NovelSegment start,
@@ -396,11 +417,7 @@ extension _NovelReaderEditorPlaybackFlow on _NovelReaderEditorState {
         _persistNovelProgress(widget.projectId, localIndex, force: true),
       );
     }
-    unawaited(
-      ref
-          .read(playbackNotifierProvider.notifier)
-          .stopIfSourceTag(_playbackSourceTag),
-    );
+    unawaited(_playback.stopIfSourceTag(_playbackSourceTag));
   }
 
   Future<void> _prefetchAfter(

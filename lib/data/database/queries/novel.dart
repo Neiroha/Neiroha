@@ -118,28 +118,44 @@ extension AppDatabaseNovelQueries on AppDatabase {
     return count;
   });
 
-  Future<void> replaceNovelContent({
+  Future<void> appendNovelContent({
     required String projectId,
     required List<NovelChaptersCompanion> chapters,
     required List<NovelSegmentsCompanion> segments,
-    required NovelProject project,
   }) => transaction(() async {
-    await (delete(
-      novelSegments,
-    )..where((t) => t.projectId.equals(projectId))).go();
-    await (delete(
-      novelChapters,
-    )..where((t) => t.projectId.equals(projectId))).go();
+    final updated =
+        await (update(novelProjects)..where((t) => t.id.equals(projectId)))
+            .write(NovelProjectsCompanion(updatedAt: Value(DateTime.now())));
+    if (updated == 0) throw StateError('Novel project $projectId not found');
+
+    final maxChapterOrder = novelChapters.orderIndex.max();
+    final lastChapter =
+        await (selectOnly(novelChapters)
+              ..addColumns([maxChapterOrder])
+              ..where(novelChapters.projectId.equals(projectId)))
+            .getSingle();
+    final maxSegmentIndex = novelSegments.globalIndex.max();
+    final lastSegment =
+        await (selectOnly(novelSegments)
+              ..addColumns([maxSegmentIndex])
+              ..where(novelSegments.projectId.equals(projectId)))
+            .getSingle();
+    final chapterOffset = (lastChapter.read(maxChapterOrder) ?? -1) + 1;
+    final segmentOffset = (lastSegment.read(maxSegmentIndex) ?? -1) + 1;
     await batch((b) {
-      if (chapters.isNotEmpty) {
-        b.insertAll(novelChapters, chapters);
-      }
-      if (segments.isNotEmpty) {
-        b.insertAll(novelSegments, segments);
-      }
+      b.insertAll(novelChapters, [
+        for (final chapter in chapters)
+          chapter.copyWith(
+            orderIndex: Value(chapterOffset + chapter.orderIndex.value),
+          ),
+      ]);
+      b.insertAll(novelSegments, [
+        for (final segment in segments)
+          segment.copyWith(
+            globalIndex: Value(segmentOffset + segment.globalIndex.value),
+          ),
+      ]);
     });
-    await _purgeNovelRoleOrphans(projectId);
-    await updateNovelProject(project);
   });
 
   // --- Novel Reader Segments ---

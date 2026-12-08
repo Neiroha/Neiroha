@@ -18,7 +18,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get webStorageDescription =>
-      'Providers, voice settings, voice banks and preferences are stored in this browser. Generated audio is kept in memory until the page reloads or the tab closes.';
+      'Providers, voices, projects and generated audio are stored in this browser, separately for each browser profile and site. Clearing site data removes them, so download a backup first.';
 
   @override
   String get webSessionAudio =>
@@ -4530,4 +4530,59 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get voiceSeedRandomize => 'Pick a random seed';
+
+  @override
+  String webDownloadStarted(String name) {
+    return 'Export ready. Your browser is downloading $name.';
+  }
+
+  @override
+  String get webExportMissing => 'The export produced no file.';
+
+  @override
+  String get webStorageFilesTitle => 'Browser files';
+
+  @override
+  String webStorageFiles(String size, int count) {
+    return '$size in $count files';
+  }
+
+  @override
+  String webStorageSite(String used, String quota) {
+    return 'Site storage: $used of $quota available';
+  }
+
+  @override
+  String get webStoragePersisted =>
+      'The browser keeps this data until you clear it.';
+
+  @override
+  String get webStorageBestEffort =>
+      'The browser may clear this data when space runs low. Download a backup to keep it.';
+
+  @override
+  String get webStorageBackup => 'Download as ZIP';
+
+  @override
+  String get webStorageClearAudio => 'Clear generated audio';
+
+  @override
+  String get webStorageClearAudioConfirm =>
+      'Delete every generated clip stored in this browser? Projects keep their text and can generate again.';
+
+  @override
+  String get webStorageCleared => 'Generated audio cleared.';
+
+  @override
+  String webStorageWriteFailed(String error) {
+    return 'Could not save files in this browser: $error';
+  }
+
+  @override
+  String get webApiUnavailable =>
+      'Browsers cannot host a local server, so the local API and MCP endpoint need the desktop app.';
+
+  @override
+  String get webMediaDescription =>
+      'The browser decodes and merges audio itself and exports WAV. FFmpeg formats, video muxing and loudness matching need the desktop app.';
 }

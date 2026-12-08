@@ -4,6 +4,7 @@ import 'dart:typed_data';
 
 import 'package:dio/dio.dart';
 import 'package:neiroha/data/ai/core/tts_adapter.dart';
+import 'package:path/path.dart' as p;
 
 /// Adapter for the VoxCPM2 native launcher API.
 ///
@@ -160,7 +161,7 @@ class VoxCpm2NativeAdapter extends TtsAdapter {
   }) async {
     Future<FormData> buildFormData() async {
       final file = File(request.refAudioPath!);
-      final fileName = file.path.split(Platform.pathSeparator).last;
+      final fileName = p.basename(file.path);
       final multipart = await MultipartFile.fromFile(
         file.path,
         filename: fileName,

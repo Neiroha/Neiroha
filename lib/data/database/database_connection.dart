@@ -21,6 +21,9 @@ final _runningIsolates = <Future<void>>{};
 /// in sqlite3_close, which crashes. Waiting here closes that gap.
 Future<void> databaseIsolatesExited() => Future.wait(_runningIsolates.toList());
 
+/// A private in-memory database, e.g. for a one-off analysis.
+QueryExecutor openMemoryConnection() => NativeDatabase.memory();
+
 /// Opens [file] in a background isolate, as drift's createInBackground does,
 /// but keeps track of the isolate so [databaseIsolatesExited] can wait for it.
 QueryExecutor openNeirohaDatabase(File file) =>

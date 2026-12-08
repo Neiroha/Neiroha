@@ -252,7 +252,7 @@ class _CharacterInspectorState extends ConsumerState<CharacterInspector> {
         // ── Avatar ──────────────────────────────────────────────────────────
         Center(
           child: EditableCharacterAvatar(
-            onEdit: kIsWeb ? null : () => _pickAvatar(a),
+            onEdit: () => _pickAvatar(a),
             avatar: VoiceCharacterAvatar(
               name: a.name,
               selected: true,

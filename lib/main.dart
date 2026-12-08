@@ -15,6 +15,7 @@ import 'package:window_manager/window_manager.dart';
 
 import 'data/database/app_database.dart'
     show AppDatabaseAiQueries, AppDatabaseStorageQueries;
+import 'data/storage/browser_fs/browser_file_system.dart';
 import 'data/storage/path_service.dart';
 import 'l10n/app_locale.dart';
 import 'l10n/generated/app_localizations.dart';
@@ -31,6 +32,11 @@ void main() async {
   WidgetsFlutterBinding.ensureInitialized();
 
   if (kIsWeb) {
+    // Load the browser's stored files before anything reads a path.
+    await installBrowserFileSystem();
+    await PathService.instance.init();
+    // Video Dub plays through the browser's <video> element.
+    MediaKit.ensureInitialized();
     runApp(const ProviderScope(child: NeirohaApp()));
     return;
   }

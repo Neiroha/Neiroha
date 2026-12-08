@@ -1,5 +1,6 @@
 import 'package:drift/drift.dart';
 import 'package:drift/wasm.dart';
+import 'package:sqlite3/wasm.dart';
 
 LazyDatabase openAppConnection() => LazyDatabase(() async {
   final database = await WasmDatabase.open(
@@ -14,6 +15,15 @@ LazyDatabase openAppConnection() => LazyDatabase(() async {
     throw StateError('Browser storage for Neiroha is unavailable.');
   }
   return database.resolvedExecutor;
+});
+
+/// A private in-memory database, e.g. for a one-off analysis.
+QueryExecutor openMemoryConnection() => LazyDatabase(() async {
+  final sqlite = await WasmSqlite3.loadFromUrl(
+    Uri.base.resolve('sqlite3.wasm'),
+  );
+  sqlite.registerVirtualFileSystem(InMemoryFileSystem(), makeDefault: true);
+  return WasmDatabase.inMemory(sqlite);
 });
 
 /// The browser database has no isolate to wait for.

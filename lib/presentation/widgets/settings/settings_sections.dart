@@ -9,6 +9,7 @@ import 'package:neiroha/presentation/navigation/app_navigation.dart';
 import 'package:neiroha/presentation/theme/app_theme.dart';
 import 'package:neiroha/providers/app_providers.dart';
 
+import 'browser_storage_settings.dart';
 import 'about_settings.dart';
 import 'appearance_settings.dart';
 import 'api_settings.dart';
@@ -225,11 +226,12 @@ class SettingsSectionContent extends ConsumerWidget {
         HealthCheckTimeoutSettingsCard(),
       ],
       SettingsSection.tasks => const <Widget>[TaskMonitorSettingsCard()],
-      SettingsSection.storage when kIsWeb => <Widget>[
-        Text(l10n.webStorageDescription),
+      SettingsSection.storage when kIsWeb => const <Widget>[
+        BrowserStorageSettingsCard(),
       ],
-      SettingsSection.api || SettingsSection.media when kIsWeb => <Widget>[
-        Text(l10n.webFeatureUnavailable),
+      SettingsSection.api when kIsWeb => <Widget>[Text(l10n.webApiUnavailable)],
+      SettingsSection.media when kIsWeb => <Widget>[
+        Text(l10n.webMediaDescription),
       ],
       SettingsSection.api => const <Widget>[ApiServerSettingsCard()],
       SettingsSection.storage => <Widget>[

@@ -4,6 +4,7 @@ import 'package:flutter/material.dart';
 import 'package:neiroha/data/database/app_database.dart' as db;
 import 'package:neiroha/presentation/theme/app_theme.dart';
 import 'package:neiroha/l10n/generated/app_localizations.dart';
+import 'package:neiroha/data/storage/media_sources.dart';
 
 /// Searchable, scrollable list of voices in a project's bank.
 ///
@@ -205,7 +206,7 @@ class _VoiceTile extends StatelessWidget {
                   radius: 14,
                   backgroundColor: AppTheme.accentColor.withValues(alpha: 0.2),
                   backgroundImage: hasAvatar
-                      ? FileImage(File(asset.avatarPath!))
+                      ? storedImage(asset.avatarPath!)
                       : null,
                   child: hasAvatar
                       ? null

@@ -1,7 +1,6 @@
 import 'dart:async';
 
 import 'package:audioplayers/audioplayers.dart';
-import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'app_providers.dart';
@@ -10,6 +9,7 @@ import 'package:neiroha/data/services/synthesis/soloud_audio_sink.dart';
 import 'package:neiroha/data/services/synthesis/synthesis_service.dart';
 import 'package:neiroha/domain/synthesis/streaming_audio_sink.dart';
 import 'package:neiroha/domain/synthesis/tts_cancellation.dart';
+import 'package:neiroha/data/storage/media_sources.dart';
 
 const voiceBankQuickTestPlaybackSource = 'voice_bank.quick_tts';
 const phaseTtsPlaybackSource = 'phase_tts.preview';
@@ -228,8 +228,7 @@ class PlaybackNotifier extends Notifier<PlaybackState> {
     return _player.play(_sourceFor(state.audioPath!));
   }
 
-  Source _sourceFor(String path) =>
-      kIsWeb ? UrlSource(path) : DeviceFileSource(path);
+  Source _sourceFor(String path) => audioFileSource(path);
 
   Future<void> stop() async {
     final operation = ++_operationId;
@@ -485,7 +484,7 @@ class PlaybackNotifier extends Notifier<PlaybackState> {
 Future<double?> measureAudioDuration(String path) async {
   final probe = AudioPlayer();
   try {
-    await probe.setSourceDeviceFile(path);
+    await probe.setSource(audioFileSource(path));
     final dur = await probe.getDuration();
     if (dur == null) return null;
     return dur.inMilliseconds / 1000.0;

@@ -6,6 +6,7 @@ import 'package:neiroha/data/database/app_database.dart' as db;
 import 'package:neiroha/presentation/theme/app_theme.dart';
 import 'package:neiroha/l10n/generated/app_localizations.dart';
 import 'package:neiroha/presentation/widgets/live_sentence_preview_button.dart';
+import 'package:neiroha/data/storage/media_sources.dart';
 
 /// Telegram-like chat bubble for one Dialog TTS line.
 ///
@@ -162,7 +163,7 @@ class ChatBubble extends StatelessWidget {
     if (asset?.avatarPath != null && File(asset!.avatarPath!).existsSync()) {
       return CircleAvatar(
         radius: 18,
-        backgroundImage: FileImage(File(asset!.avatarPath!)),
+        backgroundImage: storedImage(asset!.avatarPath!),
       );
     }
     return CircleAvatar(

@@ -3,6 +3,7 @@ import 'package:neiroha/data/services/novel/novel_cache_file_writer.dart';
 import 'package:neiroha/data/services/novel/novel_audio_tools.dart';
 import 'package:neiroha/presentation/widgets/novel_roles/review_reader.dart';
 import 'package:neiroha/presentation/widgets/novel_roles/review_panel.dart';
+import 'package:neiroha/domain/text/stable_cache_hash.dart';
 import 'package:neiroha/domain/novel/voice_resolver.dart';
 import 'package:neiroha/providers/novel_role_providers.dart';
 import 'package:neiroha/data/services/novel/novel_voice_resolution.dart';
@@ -16,6 +17,7 @@ import 'dart:math' as math;
 
 import 'package:drift/drift.dart' show Value;
 import 'package:file_picker/file_picker.dart';
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:neiroha/presentation/actions/file_dialogs.dart';
 import 'package:flutter/services.dart';

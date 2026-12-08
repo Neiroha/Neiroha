@@ -16,7 +16,7 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get webStorageDescription =>
-      '服务商、音色、音色库和偏好保存在当前浏览器。生成的音频留在本页内存中，刷新或关闭标签页后清除。';
+      '服务商、音色、工程和生成的音频保存在当前浏览器，按浏览器配置和站点分别存放。清除站点数据会一并删除，请先下载备份。';
 
   @override
   String get webSessionAudio => '刷新后会清空试听历史。需要保留的片段可以下载。';
@@ -4362,4 +4362,55 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get voiceSeedRandomize => '随机生成一个种子';
+
+  @override
+  String webDownloadStarted(String name) {
+    return '导出完成，浏览器正在下载 $name。';
+  }
+
+  @override
+  String get webExportMissing => '导出没有生成文件。';
+
+  @override
+  String get webStorageFilesTitle => '浏览器文件';
+
+  @override
+  String webStorageFiles(String size, int count) {
+    return '$count 个文件，共 $size';
+  }
+
+  @override
+  String webStorageSite(String used, String quota) {
+    return '站点存储：已用 $used，可用上限 $quota';
+  }
+
+  @override
+  String get webStoragePersisted => '浏览器会保留这些数据，直到你手动清除。';
+
+  @override
+  String get webStorageBestEffort => '空间不足时浏览器可能清除这些数据，需要留存请下载备份。';
+
+  @override
+  String get webStorageBackup => '下载 ZIP 备份';
+
+  @override
+  String get webStorageClearAudio => '清除生成的音频';
+
+  @override
+  String get webStorageClearAudioConfirm => '删除浏览器中保存的全部生成音频？工程文本会保留，可以重新生成。';
+
+  @override
+  String get webStorageCleared => '已清除生成的音频。';
+
+  @override
+  String webStorageWriteFailed(String error) {
+    return '无法在浏览器中保存文件：$error';
+  }
+
+  @override
+  String get webApiUnavailable => '浏览器无法运行本机服务，本机 API 与 MCP 需要使用桌面端。';
+
+  @override
+  String get webMediaDescription =>
+      '浏览器自行解码与合并音频，导出为 WAV。FFmpeg 格式转换、视频封装和响度统一需要使用桌面端。';
 }

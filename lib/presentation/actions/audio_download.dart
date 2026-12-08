@@ -3,6 +3,7 @@ import 'dart:io';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:neiroha/data/storage/browser_fs/browser_file_system.dart';
 import 'package:neiroha/data/storage/session_audio_urls.dart';
 import 'package:neiroha/providers/session_audio_provider.dart';
 import 'package:path/path.dart' as p;
@@ -32,6 +33,14 @@ Future<bool> downloadGeneratedAudio(
   String audioPath, {
   String? title,
 }) async {
+  if (kIsWeb && !audioPath.startsWith('blob:')) {
+    // A clip stored in the browser file system.
+    downloadBrowserBytes(
+      await File(audioPath).readAsBytes(),
+      audioDownloadFileName(title, p.extension(audioPath)),
+    );
+    return true;
+  }
   if (kIsWeb) {
     final extension =
         ref.read(sessionAudioProvider.notifier).extensionForUrl(audioPath) ??

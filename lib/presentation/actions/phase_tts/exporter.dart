@@ -41,7 +41,9 @@ Future<void> exportPhaseTtsMergedAudio({
   final mergingAudioTaskLabel = AppLocalizations.of(context).uiMergingAudio;
 
   final capabilities = ref.read(platformCapabilitiesProvider);
-  if (!capabilities.supportsLocalAudioMuxing) {
+  // Browsers merge with their own decoders into WAV (AudioMergeService).
+  final inBrowser = capabilities.isWeb;
+  if (!inBrowser && !capabilities.supportsLocalAudioMuxing) {
     _snack(
       context,
       AppLocalizations.of(
@@ -51,7 +53,7 @@ Future<void> exportPhaseTtsMergedAudio({
     return;
   }
   final ffmpeg = ref.read(ffmpegServiceProvider);
-  if (!await ffmpeg.isAvailable()) {
+  if (!inBrowser && !await ffmpeg.isAvailable()) {
     if (!context.mounted) return;
     _snack(
       context,
@@ -62,7 +64,7 @@ Future<void> exportPhaseTtsMergedAudio({
     return;
   }
 
-  final defaultExt = _defaultExtension(inputs);
+  final defaultExt = inBrowser ? '.wav' : _defaultExtension(inputs);
   final defaultName =
       '${_safeFileStem(project.name)}_merged_${PathService.formatTimestamp()}$defaultExt';
   String? outPath;
@@ -73,9 +75,7 @@ Future<void> exportPhaseTtsMergedAudio({
       type: FileType.audio,
     );
   } catch (_) {
-    final dir = await FilePicker.getDirectoryPath(
-      dialogTitle: chooseExportFolderTitle,
-    );
+    final dir = await pickExportDirectory(dialogTitle: chooseExportFolderTitle);
     if (dir != null && dir.isNotEmpty) outPath = p.join(dir, defaultName);
   }
   if (outPath == null || outPath.isEmpty) return;
@@ -91,7 +91,7 @@ Future<void> exportPhaseTtsMergedAudio({
     fadeInMs: project.mergeFadeInMs,
     fadeOutMs: project.mergeFadeOutMs,
   );
-  if (!options.isPlain) {
+  if (!options.isPlain || inBrowser) {
     if (!context.mounted) return;
     await _exportWithSpacing(
       context: context,

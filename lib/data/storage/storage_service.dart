@@ -4,6 +4,7 @@ import 'package:drift/drift.dart' show Value;
 
 import '../database/app_database.dart';
 import 'path_service.dart';
+import 'package:path/path.dart' as p;
 
 /// Orchestrates disk + SQLite consistency for archived audio.
 ///
@@ -295,7 +296,7 @@ class StorageService {
         'video_dub',
         'voice_character_ref',
       ]) {
-        final sub = Directory('${root.path}${Platform.pathSeparator}$name');
+        final sub = Directory(p.join(root.path, name));
         if (await sub.exists()) {
           try {
             await sub.delete(recursive: true);

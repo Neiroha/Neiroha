@@ -421,7 +421,7 @@ class _Avatar extends StatelessWidget {
         ),
         image: hasAvatar
             ? DecorationImage(
-                image: FileImage(File(avatarPath!)),
+                image: storedImage(avatarPath!),
                 fit: BoxFit.cover,
               )
             : null,

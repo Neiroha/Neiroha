@@ -24,8 +24,7 @@ import 'voice_bank_screen.dart';
 import 'provider_screen.dart';
 import 'settings_screen.dart';
 import 'package:neiroha/presentation/widgets/update_dialog.dart';
-import 'workspaces/workspaces_native.dart'
-    if (dart.library.js_interop) 'workspaces/workspaces_web.dart';
+import 'workspaces/workspaces.dart';
 
 const double _compactShellBreakpoint = 840;
 

@@ -2,7 +2,11 @@ import 'dart:async';
 import 'dart:io';
 import 'dart:math' as math;
 
-import 'package:flutter/foundation.dart' show visibleForTesting;
+import 'dart:typed_data';
+
+import 'package:flutter/foundation.dart' show kIsWeb, visibleForTesting;
+import 'package:neiroha/data/services/browser_audio/browser_audio_decoder.dart';
+import 'package:neiroha/data/services/browser_audio/wav_merger.dart';
 import 'package:path/path.dart' as p;
 
 /// Spacing and fades applied between clips when merging a batch into one
@@ -83,6 +87,15 @@ class AudioMergeService {
     bool Function()? isCancelled,
   }) async {
     if (inputs.isEmpty) throw const AudioMergeException('Nothing to merge');
+    if (kIsWeb) {
+      return _mergeInBrowser(
+        inputs: inputs,
+        outputPath: outputPath,
+        options: options,
+        onProgress: onProgress,
+        isCancelled: isCancelled,
+      );
+    }
     final ffmpeg = await _resolveFfmpeg();
     final work = await Directory.systemTemp.createTemp('neiroha_merge_');
     try {
@@ -90,7 +103,7 @@ class AudioMergeService {
       var done = 0;
       var next = 0;
       final workers = math.min(
-        (Platform.numberOfProcessors ~/ 2).clamp(1, 4),
+        ((kIsWeb ? 2 : Platform.numberOfProcessors) ~/ 2).clamp(1, 4),
         inputs.length,
       );
       Future<void> worker() async {
@@ -163,6 +176,38 @@ class AudioMergeService {
         await work.delete(recursive: true);
       } catch (_) {}
     }
+  }
+
+  /// Browsers have no FFmpeg: decode with the browser's codecs and write
+  /// a 16-bit WAV, whatever [outputPath]'s extension says.
+  Future<void> _mergeInBrowser({
+    required List<String> inputs,
+    required String outputPath,
+    required AudioMergeOptions options,
+    void Function(double progress)? onProgress,
+    bool Function()? isCancelled,
+  }) async {
+    final merger = WavMerger(
+      decode: (bytes, rate) => decodeAudioInBrowser(bytes, sampleRate: rate),
+    );
+    final Uint8List wav;
+    try {
+      wav = await merger.mergeClips(
+        count: inputs.length,
+        read: (i) => File(inputs[i]).readAsBytes(),
+        gapSeconds: options.gapSeconds,
+        fadeInMs: options.fadeInMs,
+        fadeOutMs: options.fadeOutMs,
+        onProgress: onProgress,
+        isCancelled: isCancelled,
+      );
+    } on WavMergeCancelled {
+      throw const AudioMergeCancelled();
+    } catch (error) {
+      throw AudioMergeException('$error');
+    }
+    await File(outputPath).parent.create(recursive: true);
+    await File(outputPath).writeAsBytes(wav, flush: true);
   }
 
   static String _tail(String stderr) {

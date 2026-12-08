@@ -21,6 +21,7 @@ import 'package:neiroha/presentation/widgets/voice_asset/trim_dialog.dart';
 import 'package:neiroha/providers/app_providers.dart';
 import 'package:neiroha/providers/playback_provider.dart';
 import 'package:neiroha/l10n/generated/app_localizations.dart';
+import 'package:neiroha/data/storage/media_sources.dart';
 
 part '../widgets/voice_asset/track_inspector.dart';
 
@@ -180,7 +181,7 @@ class VoiceAssetScreen extends ConsumerWidget {
     double? duration;
     try {
       final probe = AudioPlayer();
-      await probe.setSourceDeviceFile(dstPath);
+      await probe.setSource(audioFileSource(dstPath));
       final d = await probe.getDuration();
       if (d != null) duration = d.inMilliseconds / 1000.0;
       await probe.dispose();
@@ -217,7 +218,7 @@ class VoiceAssetScreen extends ConsumerWidget {
     double? duration;
     try {
       final probe = AudioPlayer();
-      await probe.setSourceDeviceFile(recordedPath);
+      await probe.setSource(audioFileSource(recordedPath));
       final d = await probe.getDuration();
       if (d != null) duration = d.inMilliseconds / 1000.0;
       await probe.dispose();

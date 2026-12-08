@@ -82,9 +82,7 @@ Future<void> exportVideoDubVideo({
   } catch (_) {
     // Some platforms don't implement saveFile — fall back to picking a
     // directory and synthesising the filename ourselves.
-    final dir = await FilePicker.getDirectoryPath(
-      dialogTitle: chooseExportFolderTitle,
-    );
+    final dir = await pickExportDirectory(dialogTitle: chooseExportFolderTitle);
     if (dir != null && dir.isNotEmpty) {
       outPath = p.join(dir, defaultName);
     }
@@ -236,9 +234,7 @@ Future<void> exportVideoDubAudio({
       type: FileType.audio,
     );
   } catch (_) {
-    final dir = await FilePicker.getDirectoryPath(
-      dialogTitle: chooseExportFolderTitle,
-    );
+    final dir = await pickExportDirectory(dialogTitle: chooseExportFolderTitle);
     if (dir != null && dir.isNotEmpty) outPath = p.join(dir, defaultName);
   }
   if (outPath == null || outPath.isEmpty) return;
@@ -297,7 +293,7 @@ Future<void> exportVideoDubSubtitlesAndTts({
   required List<db.SubtitleCue> cues,
 }) async {
   if (cues.isEmpty) return;
-  final dir = await FilePicker.getDirectoryPath(
+  final dir = await pickExportDirectory(
     dialogTitle: AppLocalizations.of(
       context,
     ).uiChooseExportFolderForSubtitlesTTSFiles,

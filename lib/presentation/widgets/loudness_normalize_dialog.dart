@@ -10,6 +10,7 @@ import 'package:neiroha/l10n/generated/app_localizations.dart';
 import 'package:neiroha/presentation/theme/app_theme.dart';
 import 'package:neiroha/providers/app_providers.dart';
 import 'package:neiroha/providers/playback_provider.dart';
+import 'package:flutter/foundation.dart' show kIsWeb;
 
 part 'loudness_dialog_sections.dart';
 
@@ -143,7 +144,7 @@ class _LoudnessDialogState extends ConsumerState<_LoudnessDialog> {
       .length;
 
   int get _concurrency =>
-      (Platform.numberOfProcessors ~/ 2).clamp(1, 4).toInt();
+      ((kIsWeb ? 2 : Platform.numberOfProcessors) ~/ 2).clamp(1, 4).toInt();
 
   double get _targetLufs => _preset.lufs ?? _customLufs;
 

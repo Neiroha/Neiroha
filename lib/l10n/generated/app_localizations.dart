@@ -113,7 +113,7 @@ abstract class AppLocalizations {
   /// No description provided for @webStorageDescription.
   ///
   /// In en, this message translates to:
-  /// **'Providers, voice settings, voice banks and preferences are stored in this browser. Generated audio is kept in memory until the page reloads or the tab closes.'**
+  /// **'Providers, voices, projects and generated audio are stored in this browser, separately for each browser profile and site. Clearing site data removes them, so download a backup first.'**
   String get webStorageDescription;
 
   /// No description provided for @webSessionAudio.
@@ -8041,6 +8041,90 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Pick a random seed'**
   String get voiceSeedRandomize;
+
+  /// No description provided for @webDownloadStarted.
+  ///
+  /// In en, this message translates to:
+  /// **'Export ready. Your browser is downloading {name}.'**
+  String webDownloadStarted(String name);
+
+  /// No description provided for @webExportMissing.
+  ///
+  /// In en, this message translates to:
+  /// **'The export produced no file.'**
+  String get webExportMissing;
+
+  /// No description provided for @webStorageFilesTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Browser files'**
+  String get webStorageFilesTitle;
+
+  /// No description provided for @webStorageFiles.
+  ///
+  /// In en, this message translates to:
+  /// **'{size} in {count} files'**
+  String webStorageFiles(String size, int count);
+
+  /// No description provided for @webStorageSite.
+  ///
+  /// In en, this message translates to:
+  /// **'Site storage: {used} of {quota} available'**
+  String webStorageSite(String used, String quota);
+
+  /// No description provided for @webStoragePersisted.
+  ///
+  /// In en, this message translates to:
+  /// **'The browser keeps this data until you clear it.'**
+  String get webStoragePersisted;
+
+  /// No description provided for @webStorageBestEffort.
+  ///
+  /// In en, this message translates to:
+  /// **'The browser may clear this data when space runs low. Download a backup to keep it.'**
+  String get webStorageBestEffort;
+
+  /// No description provided for @webStorageBackup.
+  ///
+  /// In en, this message translates to:
+  /// **'Download as ZIP'**
+  String get webStorageBackup;
+
+  /// No description provided for @webStorageClearAudio.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear generated audio'**
+  String get webStorageClearAudio;
+
+  /// No description provided for @webStorageClearAudioConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete every generated clip stored in this browser? Projects keep their text and can generate again.'**
+  String get webStorageClearAudioConfirm;
+
+  /// No description provided for @webStorageCleared.
+  ///
+  /// In en, this message translates to:
+  /// **'Generated audio cleared.'**
+  String get webStorageCleared;
+
+  /// No description provided for @webStorageWriteFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not save files in this browser: {error}'**
+  String webStorageWriteFailed(String error);
+
+  /// No description provided for @webApiUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Browsers cannot host a local server, so the local API and MCP endpoint need the desktop app.'**
+  String get webApiUnavailable;
+
+  /// No description provided for @webMediaDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'The browser decodes and merges audio itself and exports WAV. FFmpeg formats, video muxing and loudness matching need the desktop app.'**
+  String get webMediaDescription;
 }
 
 class _AppLocalizationsDelegate

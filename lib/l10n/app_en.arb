@@ -2,7 +2,7 @@
   "@@locale": "en",
   "webFeatureUnavailable": "This feature uses desktop files or media tools. Open Neiroha on desktop to use it.",
   "webStorageUnavailable": "Neiroha could not open browser storage. Allow site storage or try a current browser.",
-  "webStorageDescription": "Providers, voice settings, voice banks and preferences are stored in this browser. Generated audio is kept in memory until the page reloads or the tab closes.",
+  "webStorageDescription": "Providers, voices, projects and generated audio are stored in this browser, separately for each browser profile and site. Clearing site data removes them, so download a backup first.",
   "webSessionAudio": "Audio history is cleared when you reload. Download clips you want to keep.",
   "webLocalAudioUnavailable": "Reference audio and avatar files require the desktop app.",
   "webSpeechAdapterUnavailable": "This provider adapter is unavailable for web previews. Choose a browser-compatible provider in the character settings.",
@@ -2181,5 +2181,53 @@
   "voiceSeed": "Random seed (optional)",
   "voiceSeedHelper": "Same seed, same text → the same take. Keeps a cloned voice steady across lines. Leave empty for a new take each time.",
   "voiceSeedInvalid": "Enter a whole number from 0 to 4294967295.",
-  "voiceSeedRandomize": "Pick a random seed"
+  "voiceSeedRandomize": "Pick a random seed",
+  "webDownloadStarted": "Export ready. Your browser is downloading {name}.",
+  "@webDownloadStarted": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "webExportMissing": "The export produced no file.",
+  "webStorageFilesTitle": "Browser files",
+  "webStorageFiles": "{size} in {count} files",
+  "@webStorageFiles": {
+    "placeholders": {
+      "size": {
+        "type": "String"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "webStorageSite": "Site storage: {used} of {quota} available",
+  "@webStorageSite": {
+    "placeholders": {
+      "used": {
+        "type": "String"
+      },
+      "quota": {
+        "type": "String"
+      }
+    }
+  },
+  "webStoragePersisted": "The browser keeps this data until you clear it.",
+  "webStorageBestEffort": "The browser may clear this data when space runs low. Download a backup to keep it.",
+  "webStorageBackup": "Download as ZIP",
+  "webStorageClearAudio": "Clear generated audio",
+  "webStorageClearAudioConfirm": "Delete every generated clip stored in this browser? Projects keep their text and can generate again.",
+  "webStorageCleared": "Generated audio cleared.",
+  "webStorageWriteFailed": "Could not save files in this browser: {error}",
+  "@webStorageWriteFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "webApiUnavailable": "Browsers cannot host a local server, so the local API and MCP endpoint need the desktop app.",
+  "webMediaDescription": "The browser decodes and merges audio itself and exports WAV. FFmpeg formats, video muxing and loudness matching need the desktop app."
 }

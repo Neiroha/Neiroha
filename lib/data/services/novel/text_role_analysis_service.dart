@@ -1,5 +1,6 @@
 import 'package:drift/drift.dart' show Value;
-import 'package:drift/native.dart';
+import 'package:neiroha/data/database/database_connection.dart'
+    if (dart.library.js_interop) 'package:neiroha/data/database/database_connection_web.dart';
 import 'package:neiroha/data/ai/protocols/openai/llm_chat_adapter.dart';
 import 'package:neiroha/data/database/app_database.dart' as db;
 import 'package:neiroha/data/services/capabilities/capability_repository.dart';
@@ -46,7 +47,7 @@ class TextRoleAnalysisService {
     }
     cancellation.throwIfCancelled();
     final skill = await loadSkill();
-    final database = db.AppDatabase.temporary(NativeDatabase.memory());
+    final database = db.AppDatabase.temporary(openMemoryConnection());
     final characters = CharacterRepository(database);
     final service = RoleAnalysisService(
       database,

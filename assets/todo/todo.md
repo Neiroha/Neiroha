@@ -4,6 +4,24 @@
 
 基线：`dev@2d514adb`（最后一次上游提交为 2026-11-09 09:23，UTC+8）。本清单随 `dev` 分支版本管理；当前实现与验收结果见下文，提交状态以 Git 为准。本轮按核心功能、macOS、脚本/CI、文档交接四批提交。`[x]` 表示代码已实现且有本地检查；云端效果和 Mac 实机验收单列，不能由假服务测试替代。使用方法及兼容性见 [开发说明](../docs/streaming-and-roles-zh.md)。
 
+## 下一版待办（2026-12-08）
+
+- [x] [Issue #19](https://github.com/Neiroha/Neiroha/issues/19)：Azure 多语言音色（名称含 `Multilingual` 或 `:Dragon`）按文本文字选择朗读语言（假名 → `ja-JP`、谚文 → `ko-KR`、汉字 → `zh-CN`，角色语言 `ja` / `yue` 只在纯汉字时区分），与音色区域不同时 `<speak xml:lang>` 改用该语言并包一层 `<lang>`；角色语言填完整区域代码（如 `zh-TW`）时始终以它为准。普通音色保持原区域（否则 Azure 返回空流）。新角色默认 `promptLang = zh`，所以短代码 `zh` 不会把英文文本强制改读中文。`azure_ssml.dart` + `azure_ssml_test.dart`；真实 Azure 合成四种组合均成功。
+- [ ] #19 听感确认：用 Whisper 与 Gemini 自动评判，新旧 SSML 的中文口音评分差异落在噪声内（同句多次评分在 3–5 之间浮动），未能自动证实改善。需要指挥官试听 `en-US-AndrewMultilingualNeural` 读中英混排句，确认后关闭 issue。另外预设音色角色在界面上没有语言输入框，只能通过 MCP `prompt_lang` 设置完整区域代码，视需要再补。
+- [x] Gemini 4 Live（2026-12-02 发布）：目录加入 `gemini-4-live` 与 `gemini-4-live-translate`，标为 preview。同一个 AI Studio key 连 3.8 Live 正常，连这两个新模型都被服务端以 1008（terms of use）关闭，v1alpha 也一样，所以 3.8 Live 与 3.5 translate preview 仍是默认。官方弃用表中 3.8 Live 尚无停用日期。
+- [ ] 账号能连上 Gemini 4 Live 后：改为默认，3.8 Live / extended-thinking 标为弃用并以 `gemini-4-live` 替代；评估是否开放 `thinkingLevel`（4 Live 用一个端点取代 extended-thinking 变体）。
+- [x] MiniMax：推荐文本模型改为 `MiniMax-M4`（2026-12-03 发布，内置 models.dev 快照中还没有，traits 手写：工具调用、minimal–max 推理档位、不支持 `none`、无 `json_schema`）。实测发现 MiniMax 接受 `json_schema` 但不生效，结构化输出依靠提示词加 JSON 解析，M4 与 M3 均能解析。用错区域的 key 会得到 2049 `invalid api key`，错误信息现在会指向另一区域的地址。新增 `minimax_live_test.dart`（`MINIMAX_URL` 默认国内站）。TTS 型号 2.8 仍是最新，无需改动。
+- [x] Chat Completions 回复去掉开头的 `<think>…</think>`（MiniMax-M3 把思考写进 content，会导致 JSON 解析失败），适用于整段与工具调用两条路径。
+- [ ] 流式文本（`openai_text_stream.dart`）未处理内联 `<think>`；本次 M3 流式实测没有出现，暂不改。
+- [ ] OpenAI 计划于 2027-01-06 停用现有 Speech 模型（见下文 Web 快速试听一节），在此之前评估迁移。
+- [ ] 关闭 #13 / #14 / #16 / #17：均已发布修复并回复，报告人一周以上未回（需指挥官授权）。
+
+## v0.6.1（2026-12-01 发布）
+
+- [x] [Issue #16](https://github.com/Neiroha/Neiroha/issues/16)：小说本章、整本、逐章导出统一使用「设置 → 导出」的默认音频格式（`ab0a5a1`）。
+- [x] [Issue #17](https://github.com/Neiroha/Neiroha/issues/17)：再次导入 TXT 改为追加章节，保留已有章节、进度与缓存（`d328af4`）。
+- [ ] 跟进 #13 / #14 用户实测反馈（v0.6.0 发布后已重新打开并回复，确认后关闭）。
+
 ## v0.6.0 发布准备（2026-11-25）
 
 - [x] 版本号升到 0.6.0（`pubspec.yaml` 0.6.0+11 与 `lib/app_version.dart`，测试核对两者一致）；发布说明见 [`releases/v0.6.0.md`](../docs/releases/v0.6.0.md)。
@@ -17,7 +35,7 @@
 - [x] [Issue #14](https://github.com/Neiroha/Neiroha/issues/14)：小说阅读器可导出本章、整本书或逐章导出（选文件夹，每章一个文件，按章节序号命名）；新增“生成本章”，只缓存当前章节即可导出。
 - [x] [Issue #13](https://github.com/Neiroha/Neiroha/issues/13)：角色可设固定随机种子（schema v37 `voice_assets.seed`，0–4294967295，留空为随机），CosyVoice / GPT-SoVITS / Irodori 的预设与克隆请求均透传 `seed`（三个 Neiroha 后端均已支持）；本机 API 请求体 `seed` 可覆盖，MCP `update_voice_character` 可设置（-1 清除）；种子计入小说缓存指纹（未设种子的旧缓存不失效）。假服务测试覆盖三家适配器、API 覆盖与校验；全量测试 637 项通过、78 项跳过。
 - [ ] 实机确认：小说输出区按钮在窄设置栏的布局、逐章导出的文件命名；角色“音色”页种子输入框与随机按钮；用真实 CosyVoice 克隆音色验证同种子前后句音色一致。
-- [ ] 合入 `main`、打 `v0.6.0` 标签并由 CI 打包发布（需指挥官授权）。
+- [x] PR #15 合入 `main`，`v0.6.0` 标签由 CI 打包发布（2026-11-27，9 个产物）。
 - [ ] 实机确认：浅色模式下有数据的时间轴、段落卡片；角色聊天设置面板、重播与 Gemini Live 真实连接。
 
 ## AI 能力层与界面（2026-11-22）

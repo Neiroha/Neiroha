@@ -107,7 +107,7 @@ abstract class AppLocalizations {
   /// No description provided for @webStorageDescription.
   ///
   /// In en, this message translates to:
-  /// **'Providers, voices, projects and generated audio are stored in this browser, separately for each browser profile and site. Clearing site data removes them, so download a backup first.'**
+  /// **'Providers, voices, projects and generated audio are stored in this browser, separately for each browser profile and site. Clearing site data removes them. The ZIP holds the files (audio, imports, avatars); projects and settings stay in the browser database.'**
   String get webStorageDescription;
 
   /// No description provided for @webSpeechAdapterUnavailable.
@@ -8051,19 +8051,19 @@ abstract class AppLocalizations {
   /// No description provided for @webStorageBackup.
   ///
   /// In en, this message translates to:
-  /// **'Download as ZIP'**
+  /// **'Download files as ZIP'**
   String get webStorageBackup;
 
   /// No description provided for @webStorageClearAudio.
   ///
   /// In en, this message translates to:
-  /// **'Clear generated audio'**
+  /// **'Clear Quick Test audio'**
   String get webStorageClearAudio;
 
   /// No description provided for @webStorageClearAudioConfirm.
   ///
   /// In en, this message translates to:
-  /// **'Delete every generated clip stored in this browser? Projects keep their text and can generate again.'**
+  /// **'Delete every Quick Test clip and its history in this browser? Voice assets and project audio are kept.'**
   String get webStorageClearAudioConfirm;
 
   /// No description provided for @webStorageCleared.

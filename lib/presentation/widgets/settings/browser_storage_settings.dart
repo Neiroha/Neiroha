@@ -1,6 +1,7 @@
 import 'dart:async';
 
 import 'package:flutter/material.dart';
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'package:neiroha/data/storage/browser_fs/browser_file_system.dart';
 import 'package:neiroha/data/storage/path_service.dart';
@@ -8,19 +9,23 @@ import 'package:neiroha/l10n/generated/app_localizations.dart';
 import 'package:neiroha/presentation/actions/file_dialogs.dart';
 
 import 'settings_shared.dart';
+import 'package:path/path.dart' as p;
+import 'package:neiroha/providers/app_providers.dart';
+import 'package:neiroha/providers/playback_provider.dart';
+import 'package:neiroha/data/database/app_database.dart';
 
-/// Settings → Storage in the browser: what is stored, a ZIP backup and a
-/// way to free space taken by generated audio.
-class BrowserStorageSettingsCard extends StatefulWidget {
+/// Settings → Storage in the browser: what is stored, a ZIP of the files
+/// and a way to free space taken by Quick Test clips.
+class BrowserStorageSettingsCard extends ConsumerStatefulWidget {
   const BrowserStorageSettingsCard({super.key});
 
   @override
-  State<BrowserStorageSettingsCard> createState() =>
+  ConsumerState<BrowserStorageSettingsCard> createState() =>
       _BrowserStorageSettingsCardState();
 }
 
 class _BrowserStorageSettingsCardState
-    extends State<BrowserStorageSettingsCard> {
+    extends ConsumerState<BrowserStorageSettingsCard> {
   late Future<BrowserStorageUsage?> _usage = browserStorageUsage();
   bool _busy = false;
 
@@ -57,7 +62,15 @@ class _BrowserStorageSettingsCardState
     if (confirmed != true || !mounted) return;
     setState(() => _busy = true);
     try {
-      await clearBrowserFiles(PathService.instance.voiceAssetRoot.path);
+      // Only Quick Test clips: project audio, recordings and reference
+      // files are referenced by rows that would be left dangling.
+      await ref
+          .read(playbackNotifierProvider.notifier)
+          .stopIfSourceTag(voiceBankQuickTestPlaybackSource);
+      await ref.read(databaseProvider).clearQuickTtsHistory();
+      await clearBrowserFiles(
+        p.join(PathService.instance.voiceAssetRoot.path, 'quick_tts'),
+      );
     } finally {
       if (mounted) {
         setState(() => _busy = false);

@@ -370,6 +370,8 @@ Future<void> exportVideoDubSubtitlesAndTts({
     await File(
       p.join(outDir.path, 'manifest.tsv'),
     ).writeAsString(manifest.toString());
+    // Browsers zip the folder and download it.
+    await deliverExport(outDir.path, archiveName: '${stem}_export');
 
     if (context.mounted) {
       final l10n = AppLocalizations.of(context);

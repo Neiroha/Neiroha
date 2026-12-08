@@ -22,9 +22,7 @@ DecodedAudio mixAudio(List<PlacedAudio> clips, {int sampleRate = 48000}) {
   final right = Float32List(frames);
   for (final clip in clips) {
     final start = math.max(0, clip.startMs * sampleRate ~/ 1000);
-    final channels = clip.audio.channels;
-    final l = channels.first;
-    final r = channels.length > 1 ? channels[1] : l;
+    final (l, r) = _stereo(clip.audio.channels);
     for (var f = 0; f < l.length && start + f < frames; f++) {
       left[start + f] += l[f];
       right[start + f] += r[f];
@@ -42,6 +40,23 @@ DecodedAudio mixAudio(List<PlacedAudio> clips, {int sampleRate = 48000}) {
     }
   }
   return DecodedAudio(sampleRate, [left, right]);
+}
+
+/// Mono, stereo, or a Web Audio 5.1 layout (L R C LFE SL SR) as stereo,
+/// with the ITU downmix weights; other layouts keep their first two
+/// channels.
+(Float32List, Float32List) _stereo(List<Float32List> channels) {
+  if (channels.length == 1) return (channels[0], channels[0]);
+  if (channels.length != 6) return (channels[0], channels[1]);
+  const w = 0.7071;
+  final frames = channels[0].length;
+  final l = Float32List(frames), r = Float32List(frames);
+  for (var f = 0; f < frames; f++) {
+    final center = w * channels[2][f];
+    l[f] = channels[0][f] + center + w * channels[4][f];
+    r[f] = channels[1][f] + center + w * channels[5][f];
+  }
+  return (l, r);
 }
 
 double _tanh(double x) {

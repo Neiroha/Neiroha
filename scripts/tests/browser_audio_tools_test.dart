@@ -92,4 +92,19 @@ void main() {
     expect(loud.channels[0][10], lessThan(1.0));
     expect(loud.channels[0][10], greaterThan(0.9));
   });
+
+  test('5.1 sources keep their centre channel in the stereo mix', () {
+    Float32List level(double v) => Float32List(800)..fillRange(0, 800, v);
+    final surround = DecodedAudio(8000, [
+      level(0),
+      level(0),
+      level(0.5),
+      level(0.9),
+      level(0),
+      level(0),
+    ]);
+    final mix = mixAudio([(audio: surround, startMs: 0)], sampleRate: 8000);
+    expect(mix.channels[0][10], closeTo(0.354, 0.001));
+    expect(mix.channels[1][10], closeTo(0.354, 0.001));
+  });
 }

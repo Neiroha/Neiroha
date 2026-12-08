@@ -67,6 +67,7 @@ class _BrowserFileStore {
       if (operation == FileSystemOp.read || operation == FileSystemOp.exists) {
         return;
       }
+      if (operation == FileSystemOp.delete) _revokeUrl(path);
       _dirty.add(path);
       _scheduleSync();
     },
@@ -93,8 +94,14 @@ class _BrowserFileStore {
       // Files still work for this tab; they just will not survive a reload.
       debugPrint('Neiroha browser files are not persisted: $error');
       _db = null;
+      browserStorageWarning.value = '$error';
     }
     io.IOOverrides.global = _Overrides(fs);
+    // Renames and RandomAccessFile writes do not reach opHandle; a slow
+    // sweep catches them (the diff walk only stores what changed).
+    Timer.periodic(const Duration(seconds: 5), (_) {
+      if (_syncing == null) unawaited(flush());
+    });
     web.document.addEventListener(
       'visibilitychange',
       ((web.Event _) {
@@ -358,7 +365,15 @@ class _BrowserFileStore {
 
   static bool _isTemporary(String path) {
     final parts = p.posix.split(path);
-    return parts.length > 1 && parts[1].startsWith('.tmp_');
+    return (parts.length > 1 && parts[1].startsWith('.tmp_')) ||
+        path.endsWith('.partial');
+  }
+
+  void _revokeUrl(String path) {
+    for (final key in {path, fs.path.normalize(fs.path.absolute(path))}) {
+      final cached = _urls.remove(key);
+      if (cached != null) web.URL.revokeObjectURL(cached.url);
+    }
   }
 
   static String _stamp(FileStat stat) =>

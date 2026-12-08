@@ -14,7 +14,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get webStorageDescription =>
-      'Providers, voices, projects and generated audio are stored in this browser, separately for each browser profile and site. Clearing site data removes them, so download a backup first.';
+      'Providers, voices, projects and generated audio are stored in this browser, separately for each browser profile and site. Clearing site data removes them. The ZIP holds the files (audio, imports, avatars); projects and settings stay in the browser database.';
 
   @override
   String get webSpeechAdapterUnavailable =>
@@ -4538,14 +4538,14 @@ class AppLocalizationsEn extends AppLocalizations {
       'The browser may clear this data when space runs low. Download a backup to keep it.';
 
   @override
-  String get webStorageBackup => 'Download as ZIP';
+  String get webStorageBackup => 'Download files as ZIP';
 
   @override
-  String get webStorageClearAudio => 'Clear generated audio';
+  String get webStorageClearAudio => 'Clear Quick Test audio';
 
   @override
   String get webStorageClearAudioConfirm =>
-      'Delete every generated clip stored in this browser? Projects keep their text and can generate again.';
+      'Delete every Quick Test clip and its history in this browser? Voice assets and project audio are kept.';
 
   @override
   String get webStorageCleared => 'Generated audio cleared.';

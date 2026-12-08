@@ -59,7 +59,17 @@ Future<PlatformFile> _importIntoBrowser(
   Directory batch,
 ) async {
   final name = p.basename(picked.name).trim();
-  final target = File(p.join(batch.path, name.isEmpty ? 'file' : name));
+  final base = name.isEmpty ? 'file' : name;
+  // Two picks can share a name once trimmed; never overwrite one.
+  var target = File(p.join(batch.path, base));
+  for (var i = 2; await target.exists(); i++) {
+    target = File(
+      p.join(
+        batch.path,
+        '${p.basenameWithoutExtension(base)} ($i)${p.extension(base)}',
+      ),
+    );
+  }
   await target.writeAsBytes(await picked.readAsBytes(), flush: true);
   return BrowserStoredFile(target.path);
 }
@@ -203,7 +213,9 @@ Future<void> _pruneExportFolders(Directory dir) async {
   }
 }
 
-/// Downloads every browser file as one ZIP archive, leaving them in place.
+/// Downloads every browser file (audio, imports, avatars) as one ZIP
+/// archive, leaving them in place. Projects and settings live in the
+/// browser database and are not part of it.
 Future<void> downloadBrowserBackup() async {
   final root = Directory(PathService.webRoot);
   final exports = p.join(PathService.instance.dataRoot.path, 'exports');

@@ -213,9 +213,21 @@ class _QuickTtsPanelState extends ConsumerState<QuickTtsPanel> {
             _deleteAllConfirm
                 ? TextButton.icon(
                     onPressed: () async {
+                      final database = ref.read(databaseProvider);
                       await ref
-                          .read(databaseProvider)
-                          .clearQuickTtsHistoryForAsset(asset.id);
+                          .read(playbackNotifierProvider.notifier)
+                          .stopIfSourceTag(voiceBankQuickTestPlaybackSource);
+                      // Saved voice assets are copies, so the clips can go.
+                      final entries = historyAsync.value ?? const [];
+                      for (final entry in entries) {
+                        if (entry.voiceAssetId != asset.id) continue;
+                        final path = entry.audioPath;
+                        if (path == null) continue;
+                        try {
+                          await File(path).delete();
+                        } catch (_) {}
+                      }
+                      await database.clearQuickTtsHistoryForAsset(asset.id);
                       if (mounted) {
                         setState(() => _deleteAllConfirm = false);
                       }

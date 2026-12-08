@@ -176,9 +176,13 @@ class _SongStudioScreenState extends ConsumerState<SongStudioScreen> {
         );
         if (target == null) return;
         await File(song.audioPath).copy(target);
-        if (song.lrcPath != null) {
-          await File(song.lrcPath!).copy(p.setExtension(target, '.lrc'));
-        }
+        final lyrics = song.lrcPath == null
+            ? null
+            : p.setExtension(target, '.lrc');
+        if (lyrics != null) await File(song.lrcPath!).copy(lyrics);
+        // Browsers write to a staging folder; these download the files.
+        await deliverExport(target);
+        if (lyrics != null) await deliverExport(lyrics);
         if (mounted) {
           ScaffoldMessenger.of(
             context,

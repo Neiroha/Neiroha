@@ -13,7 +13,7 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get webStorageDescription =>
-      '服务商、音色、工程和生成的音频保存在当前浏览器，按浏览器配置和站点分别存放。清除站点数据会一并删除，请先下载备份。';
+      '服务商、音色、工程和生成的音频保存在当前浏览器，按浏览器配置和站点分别存放，清除站点数据会一并删除。ZIP 包含文件（音频、导入内容、头像），工程与设置保存在浏览器数据库中，不在 ZIP 里。';
 
   @override
   String get webSpeechAdapterUnavailable =>
@@ -4372,13 +4372,13 @@ class AppLocalizationsZh extends AppLocalizations {
   String get webStorageBestEffort => '空间不足时浏览器可能清除这些数据，需要留存请下载备份。';
 
   @override
-  String get webStorageBackup => '下载 ZIP 备份';
+  String get webStorageBackup => '下载文件 ZIP';
 
   @override
-  String get webStorageClearAudio => '清除生成的音频';
+  String get webStorageClearAudio => '清除快速试听音频';
 
   @override
-  String get webStorageClearAudioConfirm => '删除浏览器中保存的全部生成音频？工程文本会保留，可以重新生成。';
+  String get webStorageClearAudioConfirm => '删除浏览器中全部快速试听片段及其历史？语音素材和工程音频会保留。';
 
   @override
   String get webStorageCleared => '已清除生成的音频。';

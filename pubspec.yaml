@@ -1,7 +1,7 @@
 name: neiroha
 description: "AI audio middleware and dubbing workstation"
 publish_to: 'none'
-version: 0.6.1+12
+version: 0.6.2+13
 
 environment:
   sdk: ^3.12.0

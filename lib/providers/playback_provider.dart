@@ -5,11 +5,11 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 
 import 'app_providers.dart';
 import 'playback_loop.dart';
-import 'package:neiroha/data/services/synthesis/soloud_audio_sink.dart';
 import 'package:neiroha/data/services/synthesis/synthesis_service.dart';
 import 'package:neiroha/domain/synthesis/streaming_audio_sink.dart';
 import 'package:neiroha/domain/synthesis/tts_cancellation.dart';
 import 'package:neiroha/data/storage/media_sources.dart';
+import 'package:neiroha/data/services/synthesis/platform_audio_sink.dart';
 
 const voiceBankQuickTestPlaybackSource = 'voice_bank.quick_tts';
 const phaseTtsPlaybackSource = 'phase_tts.preview';
@@ -299,7 +299,7 @@ class PlaybackNotifier extends Notifier<PlaybackState> {
     }
     cancellation.throwIfCancelled();
     final run = ++_streamRunId;
-    final output = sink ?? SoloudAudioSink();
+    final output = sink ?? newPlatformAudioSink();
     _streamSink = output;
     _streamCancellation = cancellation;
     final removeCancel = cancellation.onCancel(() => unawaited(output.stop()));

@@ -17,10 +17,6 @@ class AppLocalizationsEn extends AppLocalizations {
       'Providers, voices, projects and generated audio are stored in this browser, separately for each browser profile and site. Clearing site data removes them, so download a backup first.';
 
   @override
-  String get webSessionAudio =>
-      'Audio history is cleared when you reload. Download clips you want to keep.';
-
-  @override
   String get webSpeechAdapterUnavailable =>
       'This provider adapter is unavailable for web previews. Choose a browser-compatible provider in the character settings.';
 
@@ -31,10 +27,6 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get webSpeechEndpointInvalid =>
       'The provider URL is invalid. Enter a full HTTP(S) address in the provider settings.';
-
-  @override
-  String get webRealtimeUnavailable =>
-      'OpenAI Realtime is unavailable on the web. Choose a Speech model in the character settings or use the desktop app.';
 
   @override
   String get webGeminiLiveUnavailable =>
@@ -68,9 +60,6 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get webProviderNetworkError =>
       'The browser could not reach the provider. Check the URL and allow the Neiroha site origin on the provider (CORS).';
-
-  @override
-  String get webDownloadAudio => 'Download audio';
 
   @override
   String get appTitle => 'Neiroha';

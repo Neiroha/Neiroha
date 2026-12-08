@@ -20,10 +20,8 @@ import 'package:neiroha/presentation/actions/browser_speech_message.dart';
 import 'package:neiroha/presentation/actions/voice_health_warning.dart';
 import 'package:neiroha/presentation/theme/app_theme.dart';
 import 'package:neiroha/providers/app_providers.dart';
-import 'package:neiroha/providers/browser_quick_tts.dart';
 import 'package:neiroha/providers/playback_provider.dart';
 import 'package:neiroha/providers/quick_tts_preferences.dart';
-import 'package:neiroha/providers/session_audio_provider.dart';
 import 'package:neiroha/l10n/generated/app_localizations.dart';
 
 /// Compact Quick TTS surface embedded in Voice Bank above the character
@@ -70,9 +68,7 @@ class _QuickTtsPanelState extends ConsumerState<QuickTtsPanel> {
   @override
   Widget build(BuildContext context) {
     final asset = widget.asset;
-    final historyAsync = kIsWeb
-        ? AsyncData(ref.watch(sessionAudioProvider))
-        : ref.watch(quickTtsHistoryStreamProvider);
+    final historyAsync = ref.watch(quickTtsHistoryStreamProvider);
 
     if (asset == null) {
       return _buildEmptyState();
@@ -123,14 +119,6 @@ class _QuickTtsPanelState extends ConsumerState<QuickTtsPanel> {
             onSave: _saveEntryAsVoiceAsset,
           ),
         ),
-        if (kIsWeb)
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 12),
-            child: Text(
-              l10n.webSessionAudio,
-              style: Theme.of(context).textTheme.bodySmall,
-            ),
-          ),
         if (unavailable != null)
           Padding(
             padding: const EdgeInsets.fromLTRB(12, 6, 12, 0),
@@ -225,20 +213,9 @@ class _QuickTtsPanelState extends ConsumerState<QuickTtsPanel> {
             _deleteAllConfirm
                 ? TextButton.icon(
                     onPressed: () async {
-                      if (kIsWeb) {
-                        final history = ref.read(sessionAudioProvider.notifier);
-                        final playback = ref.read(
-                          playbackNotifierProvider.notifier,
-                        );
-                        history.clearVoice(asset.id);
-                        await playback.stopIfSourceTag(
-                          voiceBankQuickTestPlaybackSource,
-                        );
-                      } else {
-                        await ref
-                            .read(databaseProvider)
-                            .clearQuickTtsHistoryForAsset(asset.id);
-                      }
+                      await ref
+                          .read(databaseProvider)
+                          .clearQuickTtsHistoryForAsset(asset.id);
                       if (mounted) {
                         setState(() => _deleteAllConfirm = false);
                       }
@@ -375,18 +352,6 @@ class _QuickTtsPanelState extends ConsumerState<QuickTtsPanel> {
     final cancellation = TtsCancelToken();
     _cancellation = cancellation;
     try {
-      if (kIsWeb) {
-        await generateBrowserQuickTts(
-          ref,
-          entryId: entryId,
-          provider: provider,
-          voice: asset,
-          text: text,
-          cancellation: cancellation,
-          stream: stream,
-        );
-        return;
-      }
       final service = ref.read(quickTtsServiceProvider);
       final playback = ref.read(playbackNotifierProvider.notifier);
       if (stream) {

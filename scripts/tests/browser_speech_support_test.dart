@@ -44,27 +44,29 @@ const _realtime = ['gpt-realtime-2.1', 'gpt-realtime-2.1-mini'];
 
 void main() {
   for (final model in _realtime) {
-    test('Web blocks explicit $model while desktop can still stream it', () {
-      final voice = _voice.copyWith(modelName: Value(model));
-      expect(browserSpeechModel(_provider, model), model);
-      expect(
-        browserSpeechBlockForVoice(_provider, voice),
-        BrowserSpeechBlock.realtime,
+    test('Web streams $model over a WebSocket like desktop', () {
+      final voice = _voice.copyWith(
+        modelName: Value(model),
+        presetVoiceName: const Value('Marin [marin]'),
       );
-      expect(supportsQuickTtsStreaming(_provider, voice, _web), isFalse);
+      expect(browserSpeechModel(_provider, model), model);
+      expect(browserSpeechBlockForVoice(_provider, voice), isNull);
+      expect(supportsQuickTtsStreaming(_provider, voice, _web), isTrue);
       expect(supportsQuickTtsStreaming(_provider, voice, _desktop), isTrue);
     });
   }
 
-  test('Web routes inherited OpenAI defaults to Speech and hides Realtime', () {
-    const speech = browserDefaultOpenAiSpeechModel;
-    expect(defaultSpeechModelForPlatform(AdapterType.openaiTts, _web), speech);
+  test('Web shares the desktop OpenAI defaults, Realtime included', () {
+    expect(
+      defaultSpeechModelForPlatform(AdapterType.openaiTts, _web),
+      _realtime.last,
+    );
     expect(
       defaultSpeechModelForPlatform(AdapterType.openaiTts, _desktop),
       _realtime.last,
     );
     for (final inherited in [null, '', 'default']) {
-      expect(browserSpeechModel(_provider, inherited), speech);
+      expect(browserSpeechModel(_provider, inherited), _realtime.last);
     }
     expect(
       browserSpeechModels(_provider, [
@@ -73,11 +75,8 @@ void main() {
         'tts-1',
         'tts-1',
       ]),
-      [speech, 'tts-1'],
+      [..._realtime, 'tts-1'],
     );
-    final fallback = browserSpeechModels(_provider, _realtime);
-    expect(fallback, contains(speech));
-    expect(fallback.where(_realtime.contains), isEmpty);
     expect(
       browserSpeechModel(
         _provider.copyWith(defaultModelName: 'tts-1-hd'),
@@ -133,7 +132,10 @@ void main() {
       BrowserSpeechBlock.invalidEndpoint,
     );
     // Reference audio is stored in the browser file system.
-    expect(block(localFile: '/neiroha/voice_asset/ref.wav'), isNull);
+    expect(
+      block(localFile: '/neiroha/voice_asset/ref.wav', preset: 'marin'),
+      isNull,
+    );
     expect(
       block(
         provider: _provider.copyWith(adapterType: 'gptSovits'),
@@ -276,7 +278,7 @@ void main() {
     },
   );
 
-  testWidgets('narrow model picker lets an existing Web role select Speech', (
+  testWidgets('narrow model picker offers Realtime to a Web role', (
     tester,
   ) async {
     final controller = TextEditingController(text: _realtime.first);
@@ -295,28 +297,26 @@ void main() {
         ),
       ),
     );
-    expect(find.textContaining('Realtime is unavailable'), findsOneWidget);
     expect(tester.getSize(find.byType(CharacterModelField)).width, 320);
     await tester.tap(find.byTooltip('Select Model'));
     await tester.pumpAndSettle();
-    expect(find.text(_realtime.last), findsNothing);
     await tester.tap(
-      find.widgetWithText(
-        PopupMenuItem<String>,
-        browserDefaultOpenAiSpeechModel,
-      ),
+      find.widgetWithText(PopupMenuItem<String>, _realtime.last),
     );
     await tester.pumpAndSettle();
-    expect(controller.text, browserDefaultOpenAiSpeechModel);
-    expect(find.textContaining('Realtime is unavailable'), findsNothing);
+    expect(controller.text, _realtime.last);
     expect(tester.takeException(), isNull);
   });
 
   testWidgets('preview shows a compact status and blocks unsupported roles', (
     tester,
   ) async {
+    // A preset-voice role without a voice cannot be previewed.
+    final ready = _voice.copyWith(
+      presetVoiceName: const Value('Marin [marin]'),
+    );
     final selected = ValueNotifier(
-      _voice.copyWith(modelName: Value(_realtime.first)),
+      _voice.copyWith(presetVoiceName: const Value(null)),
     );
     addTearDown(selected.dispose);
     await tester.pumpWidget(
@@ -348,14 +348,14 @@ void main() {
       IconButton,
       Icons.auto_awesome_rounded,
     );
-    expect(find.textContaining('Realtime is unavailable'), findsOneWidget);
+    expect(find.textContaining('preset voice'), findsOneWidget);
     expect(tester.widget<IconButton>(generate).onPressed, isNull);
     expect(find.byType(SwitchListTile), findsNothing);
-    selected.value = _voice;
+    selected.value = ready;
     await tester.pumpAndSettle();
     expect(find.text('Prefer streaming'), findsOneWidget);
     expect(tester.widget<IconButton>(generate).onPressed, isNotNull);
-    selected.value = _voice.copyWith(id: 'other');
+    selected.value = ready.copyWith(id: 'other');
     await tester.pumpAndSettle();
     expect(find.text('Generate full clip'), findsOneWidget);
     expect(tester.takeException(), isNull);

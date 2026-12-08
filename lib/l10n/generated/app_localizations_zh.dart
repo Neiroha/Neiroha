@@ -16,9 +16,6 @@ class AppLocalizationsZh extends AppLocalizations {
       '服务商、音色、工程和生成的音频保存在当前浏览器，按浏览器配置和站点分别存放。清除站点数据会一并删除，请先下载备份。';
 
   @override
-  String get webSessionAudio => '刷新后会清空试听历史。需要保留的片段可以下载。';
-
-  @override
   String get webSpeechAdapterUnavailable =>
       '此服务商适配器不支持 Web 试听。请在角色设置中选择可在浏览器使用的服务商。';
 
@@ -27,10 +24,6 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get webSpeechEndpointInvalid => '服务商地址无效。请在服务商设置中填写完整的 HTTP(S) 地址。';
-
-  @override
-  String get webRealtimeUnavailable =>
-      'Web 暂不支持 OpenAI Realtime。请在角色设置中选择 Speech 模型，或使用桌面端。';
 
   @override
   String get webGeminiLiveUnavailable =>
@@ -60,9 +53,6 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get webProviderNetworkError => '浏览器无法连接服务商。请检查地址，并在服务商侧允许本站来源（CORS）。';
-
-  @override
-  String get webDownloadAudio => '下载音频';
 
   @override
   String get appTitle => 'Neiroha';

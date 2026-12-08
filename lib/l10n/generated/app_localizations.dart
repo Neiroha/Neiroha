@@ -110,12 +110,6 @@ abstract class AppLocalizations {
   /// **'Providers, voices, projects and generated audio are stored in this browser, separately for each browser profile and site. Clearing site data removes them, so download a backup first.'**
   String get webStorageDescription;
 
-  /// No description provided for @webSessionAudio.
-  ///
-  /// In en, this message translates to:
-  /// **'Audio history is cleared when you reload. Download clips you want to keep.'**
-  String get webSessionAudio;
-
   /// No description provided for @webSpeechAdapterUnavailable.
   ///
   /// In en, this message translates to:
@@ -133,12 +127,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'The provider URL is invalid. Enter a full HTTP(S) address in the provider settings.'**
   String get webSpeechEndpointInvalid;
-
-  /// No description provided for @webRealtimeUnavailable.
-  ///
-  /// In en, this message translates to:
-  /// **'OpenAI Realtime is unavailable on the web. Choose a Speech model in the character settings or use the desktop app.'**
-  String get webRealtimeUnavailable;
 
   /// No description provided for @webGeminiLiveUnavailable.
   ///
@@ -193,12 +181,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'The browser could not reach the provider. Check the URL and allow the Neiroha site origin on the provider (CORS).'**
   String get webProviderNetworkError;
-
-  /// No description provided for @webDownloadAudio.
-  ///
-  /// In en, this message translates to:
-  /// **'Download audio'**
-  String get webDownloadAudio;
 
   /// Application title.
   ///

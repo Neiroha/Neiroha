@@ -1,12 +1,12 @@
 import 'dart:typed_data';
 
 import 'package:neiroha/data/services/recording/recording_backend.dart';
-import 'package:neiroha/data/services/synthesis/soloud_audio_sink.dart';
+import 'package:neiroha/data/services/synthesis/platform_audio_sink.dart';
 import 'package:neiroha/domain/synthesis/streaming_audio_sink.dart';
 
 import 'conversation_engine.dart';
 
-/// Desktop microphone (48 kHz PCM16 mono) and SoLoud speakers.
+/// Microphone (48 kHz PCM16 mono) and the platform's streaming speaker.
 class PlatformConversationAudio implements ConversationAudioIo {
   PlatformConversationAudio({RecordingBackend? recorder})
     : _recorder = recorder ?? RecordingBackend.platform();
@@ -36,7 +36,7 @@ class PlatformConversationAudio implements ConversationAudioIo {
   }
 
   @override
-  StreamingAudioSink newSink() => SoloudAudioSink();
+  StreamingAudioSink newSink() => newPlatformAudioSink();
 
   @override
   Future<void> dispose() => _recorder.dispose();

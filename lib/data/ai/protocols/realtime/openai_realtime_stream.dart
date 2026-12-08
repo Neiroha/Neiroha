@@ -1,9 +1,10 @@
 import 'dart:async';
 import 'dart:convert';
-import 'dart:io';
 
 import 'package:neiroha/domain/synthesis/tts_cancellation.dart';
 import 'package:neiroha/domain/synthesis/tts_event.dart';
+
+import 'realtime_socket.dart';
 
 /// The WebSocket transport owns its lifetime and emits raw PCM immediately.
 /// File/container assembly belongs to the synthesis session, not this parser.
@@ -20,8 +21,7 @@ Stream<TtsEvent> openAiRealtimeStream({
   required TtsCancelToken cancellation,
 }) async* {
   cancellation.throwIfCancelled();
-  final client = HttpClient()..connectionTimeout = const Duration(seconds: 30);
-  WebSocket? socket;
+  RealtimeSocket? socket;
   StreamSubscription<dynamic>? subscription;
   final events = StreamController<TtsEvent>(
     onPause: () => subscription?.pause(),
@@ -37,7 +37,6 @@ Stream<TtsEvent> openAiRealtimeStream({
     completed = true;
     events.addError(error, stack);
     unawaited(events.close());
-    client.close(force: true);
     unawaited(socket?.close());
   }
 
@@ -54,15 +53,10 @@ Stream<TtsEvent> openAiRealtimeStream({
     // controller so cancellation/timeouts can interrupt a pending connection.
     unawaited(() async {
       try {
-        final ws = await WebSocket.connect(
-          uri.toString(),
-          headers: {
-            if (apiKey.isNotEmpty)
-              apiKeyHeader: apiKeyHeader.toLowerCase() == 'authorization'
-                  ? 'Bearer $apiKey'
-                  : apiKey,
-          },
-          customClient: client,
+        final ws = await connectRealtimeSocket(
+          uri,
+          apiKey: apiKey,
+          apiKeyHeader: apiKeyHeader,
         );
         socket = ws;
         if (completed || cancellation.isCancelled) {
@@ -136,8 +130,10 @@ Stream<TtsEvent> openAiRealtimeStream({
           onError: fail,
           onDone: () {
             fail(
-              const HttpException(
-                'OpenAI Realtime: connection closed before the response finished.',
+              StateError(
+                'OpenAI Realtime: connection closed before the response '
+                'finished${ws.closeCode == null ? '' : ' (${ws.closeCode}'
+                          '${ws.closeReason?.isNotEmpty == true ? ': ${ws.closeReason}' : ''})'}.',
               ),
             );
           },
@@ -191,8 +187,7 @@ Stream<TtsEvent> openAiRealtimeStream({
     deadline.cancel();
     removeCancel();
     await subscription?.cancel();
-    await socket?.close(WebSocketStatus.normalClosure);
-    client.close(force: true);
+    await socket?.close();
     if (!events.isClosed) unawaited(events.close());
   }
 }

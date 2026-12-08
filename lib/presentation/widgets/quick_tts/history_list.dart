@@ -1,5 +1,4 @@
 import 'dart:io';
-import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:neiroha/data/database/app_database.dart' as db;
@@ -8,7 +7,6 @@ import 'package:neiroha/presentation/actions/audio_download.dart';
 import 'package:neiroha/presentation/theme/app_theme.dart';
 import 'package:neiroha/providers/app_providers.dart';
 import 'package:neiroha/providers/playback_provider.dart';
-import 'package:neiroha/providers/session_audio_provider.dart';
 
 class QuickTtsHistoryList extends ConsumerWidget {
   const QuickTtsHistoryList({
@@ -97,20 +95,6 @@ class QuickTtsHistoryList extends ConsumerWidget {
                           ),
                         IconButton(
                           onPressed: () async {
-                            if (kIsWeb) {
-                              if (hasAudio &&
-                                  playback.audioPath == entry.audioPath) {
-                                await ref
-                                    .read(playbackNotifierProvider.notifier)
-                                    .stop();
-                              }
-                              if (context.mounted) {
-                                ref
-                                    .read(sessionAudioProvider.notifier)
-                                    .delete(entry.id);
-                              }
-                              return;
-                            }
                             if (entry.audioPath != null) {
                               final file = File(entry.audioPath!);
                               if (file.existsSync()) {
@@ -232,38 +216,27 @@ class QuickTtsHistoryList extends ConsumerWidget {
       child: Row(
         mainAxisAlignment: MainAxisAlignment.end,
         children: [
-          if (!kIsWeb)
-            TextButton.icon(
-              onPressed: () => _download(context, ref, entry),
-              style: TextButton.styleFrom(
-                foregroundColor: context.fg.withValues(alpha: 0.70),
-                padding: const EdgeInsets.symmetric(horizontal: 8),
-                minimumSize: const Size(0, 24),
-                textStyle: const TextStyle(fontSize: 11),
-              ),
-              icon: const Icon(Icons.download_rounded, size: 14),
-              label: Text(AppLocalizations.of(context).playbackDownload),
-            ),
           TextButton.icon(
-            onPressed: kIsWeb
-                ? () =>
-                      ref.read(sessionAudioProvider.notifier).download(entry.id)
-                : () => onSave(entry),
+            onPressed: () => _download(context, ref, entry),
+            style: TextButton.styleFrom(
+              foregroundColor: context.fg.withValues(alpha: 0.70),
+              padding: const EdgeInsets.symmetric(horizontal: 8),
+              minimumSize: const Size(0, 24),
+              textStyle: const TextStyle(fontSize: 11),
+            ),
+            icon: const Icon(Icons.download_rounded, size: 14),
+            label: Text(AppLocalizations.of(context).playbackDownload),
+          ),
+          TextButton.icon(
+            onPressed: () => onSave(entry),
             style: TextButton.styleFrom(
               foregroundColor: AppTheme.accentColor,
               padding: const EdgeInsets.symmetric(horizontal: 8),
               minimumSize: const Size(0, 24),
               textStyle: const TextStyle(fontSize: 11),
             ),
-            icon: const Icon(
-              kIsWeb ? Icons.download_rounded : Icons.library_add_rounded,
-              size: 14,
-            ),
-            label: Text(
-              kIsWeb
-                  ? AppLocalizations.of(context).webDownloadAudio
-                  : AppLocalizations.of(context).uiSaveAsVoiceAsset,
-            ),
+            icon: const Icon(Icons.library_add_rounded, size: 14),
+            label: Text(AppLocalizations.of(context).uiSaveAsVoiceAsset),
           ),
         ],
       ),

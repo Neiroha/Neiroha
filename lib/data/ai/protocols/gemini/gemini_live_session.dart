@@ -1,9 +1,9 @@
 import 'dart:async';
 import 'dart:convert';
-import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:neiroha/data/ai/protocols/realtime/json_socket_session.dart';
+import 'package:neiroha/data/ai/protocols/realtime/realtime_socket.dart';
 import 'package:neiroha/domain/ai/ai.dart';
 
 import 'gemini_live_setup.dart';
@@ -52,7 +52,8 @@ class GeminiLiveSession extends JsonSocketSession
     required bool manualTurns,
     Duration timeout = const Duration(seconds: 30),
   }) async {
-    final socket = await WebSocket.connect(uri.toString()).timeout(timeout);
+    // The key travels in the URL (?key=), so browsers can connect too.
+    final socket = await connectRealtimeSocket(uri, timeout: timeout);
     final session = GeminiLiveSession._(socket, mode, manualTurns: manualTurns);
     session.send(setup);
     try {

@@ -6,7 +6,6 @@ String browserSpeechMessage(AppLocalizations l10n, BrowserSpeechBlock block) =>
       BrowserSpeechBlock.providerDisabled => l10n.webSpeechProviderDisabled,
       BrowserSpeechBlock.adapterUnavailable => l10n.webSpeechAdapterUnavailable,
       BrowserSpeechBlock.invalidEndpoint => l10n.webSpeechEndpointInvalid,
-      BrowserSpeechBlock.realtime => l10n.webRealtimeUnavailable,
       BrowserSpeechBlock.geminiLive => l10n.webGeminiLiveUnavailable,
       BrowserSpeechBlock.openAiRealtimeWrongAdapter =>
         l10n.webOpenAiRealtimeWrongAdapter,

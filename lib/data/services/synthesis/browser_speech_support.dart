@@ -11,7 +11,6 @@ enum BrowserSpeechBlock {
   providerDisabled,
   adapterUnavailable,
   invalidEndpoint,
-  realtime,
   geminiLive,
   openAiRealtimeWrongAdapter,
   retiredMiMo,
@@ -20,17 +19,16 @@ enum BrowserSpeechBlock {
   incompatibleVoice,
 }
 
-const browserDefaultOpenAiSpeechModel = 'gpt-4o-mini-tts';
-
+/// The model a new connection starts on. Browsers reach OpenAI Realtime
+/// through a WebSocket (realtime_socket.dart), so every platform shares the
+/// adapter's default.
 String defaultSpeechModelForPlatform(
   AdapterType adapter,
   PlatformCapabilities platform,
-) => platform.isWeb && adapter == AdapterType.openaiTts
-    ? browserDefaultOpenAiSpeechModel
-    : adapter.defaultModel;
+) => adapter.defaultModel;
 
-/// Only inherited defaults fall back. An explicit Realtime choice must be
-/// visible and actionable instead of silently sending it to a different model.
+/// The model a browser request uses: the character's own choice, else the
+/// connection's default, else the adapter's.
 String? browserSpeechModel(db.TtsProvider provider, String? requestedModel) {
   final requested = requestedModel?.trim() ?? '';
   if (provider.adapterType == 'chatCompletionsTts') {
@@ -41,10 +39,8 @@ String? browserSpeechModel(db.TtsProvider provider, String? requestedModel) {
   }
   if (requested.isNotEmpty && requested != 'default') return requested;
   final configured = provider.defaultModelName.trim();
-  return configured.isEmpty ||
-          configured == 'default' ||
-          OpenAiTtsAdapter.usesRealtime(configured)
-      ? browserDefaultOpenAiSpeechModel
+  return configured.isEmpty || configured == 'default'
+      ? AdapterType.openaiTts.defaultModel
       : configured;
 }
 
@@ -53,9 +49,6 @@ BrowserSpeechBlock? browserSpeechModelBlock(
   String model, {
   String baseUrl = '',
 }) {
-  if (adapter == 'openaiTts' && OpenAiTtsAdapter.usesRealtime(model)) {
-    return BrowserSpeechBlock.realtime;
-  }
   if (adapter == 'openaiCompatible' &&
       OpenAiTtsAdapter.isOfficialApiEndpoint(baseUrl) &&
       OpenAiTtsAdapter.usesRealtime(model)) {

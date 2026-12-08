@@ -25,6 +25,7 @@ import 'provider_screen.dart';
 import 'settings_screen.dart';
 import 'package:neiroha/presentation/widgets/update_dialog.dart';
 import 'workspaces/workspaces.dart';
+import 'package:neiroha/presentation/widgets/browser_storage_warning.dart';
 
 const double _compactShellBreakpoint = 840;
 
@@ -192,6 +193,7 @@ class _AppShellState extends ConsumerState<AppShell> {
                                     Expanded(
                                       child: _buildPageStack(selectedTab),
                                     ),
+                                    const BrowserStorageWarning(),
                                     const RetirementBanner(),
                                     ?globalPlayer,
                                   ],
@@ -201,7 +203,11 @@ class _AppShellState extends ConsumerState<AppShell> {
                           ),
                         ),
                 ),
-                if (compact) ...[const RetirementBanner(), ?globalPlayer],
+                if (compact) ...[
+                  const BrowserStorageWarning(),
+                  const RetirementBanner(),
+                  ?globalPlayer,
+                ],
               ],
             ),
           );

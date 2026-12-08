@@ -81,6 +81,9 @@ class _BrowserFileStore {
   final _dirty = <String>{};
   Timer? _syncTimer;
   Future<void>? _syncing;
+  Future<void>? _nextSync;
+  int _failures = 0;
+  int _skipped = 0;
   final _urls = <String, ({String stamp, String url})>{};
 
   Future<void> install() => _installing ??= _install();
@@ -98,11 +101,12 @@ class _BrowserFileStore {
     io.IOOverrides.global = _Overrides(fs);
     // Renames and RandomAccessFile writes do not reach opHandle; a slow
     // sweep catches them (the diff walk only stores what changed).
-    // After a failed write it waits for the next change or explicit flush.
+    // After failed writes it backs off, up to a minute between tries.
     Timer.periodic(const Duration(seconds: 5), (_) {
-      if (_syncing == null && browserStorageWarning.value == null) {
-        unawaited(flush());
-      }
+      if (_syncing != null) return;
+      if (_failures > 0 && ++_skipped < (1 << _failures.clamp(0, 4))) return;
+      _skipped = 0;
+      unawaited(flush());
     });
     web.document.addEventListener(
       'visibilitychange',
@@ -199,24 +203,26 @@ class _BrowserFileStore {
     });
   }
 
-  Future<void> flush() async {
+  Future<void> flush() {
     _syncTimer?.cancel();
     if (_db == null) {
       _dirty.clear();
-      return;
+      return Future.value();
     }
-    // A sync already running may have walked the tree before this
-    // caller's write; wait for it, then run one that sees the write.
-    for (var running = _syncing; running != null; running = _syncing) {
-      await running;
-    }
-    final run = _sync();
+    final running = _syncing;
+    if (running == null) return _startSync();
+    // The running sync may have walked the tree before this caller's
+    // write: every caller arriving now shares one sync that starts after.
+    return _nextSync ??= running.then((_) {
+      _nextSync = null;
+      return flush();
+    });
+  }
+
+  Future<void> _startSync() {
+    final run = _sync().whenComplete(() => _syncing = null);
     _syncing = run;
-    try {
-      await run;
-    } finally {
-      _syncing = null;
-    }
+    return run;
   }
 
   Future<void> _sync() async {
@@ -283,8 +289,10 @@ class _BrowserFileStore {
       _dirty.addAll(puts.keys);
       debugPrint('Neiroha could not store browser files: $error');
       browserStorageWarning.value = '$error';
+      _failures++;
       return;
     }
+    _failures = 0;
     browserStorageWarning.value = null;
   }
 

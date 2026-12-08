@@ -44,7 +44,7 @@ void main() {
         AdapterType.minimaxTts,
         'https://api.minimax.io',
         MiniMaxPlugin,
-        'MiniMax-M3',
+        'MiniMax-M4',
         AiProtocol.openAiChat,
       ),
       (

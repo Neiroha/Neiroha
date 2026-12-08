@@ -268,10 +268,27 @@ class MiniMaxTtsAdapter extends TtsAdapter implements VoiceCloneCapable {
     final code = base?['status_code'];
     if (code != null && code != 0) {
       throw Exception(
-        'MiniMax error $code: ${base?['status_msg'] ?? 'unknown'}',
+        'MiniMax error $code: ${base?['status_msg'] ?? 'unknown'}'
+        '${code == 2049 ? regionHint(_dio.options.baseUrl) : ''}',
       );
     }
     return data;
+  }
+
+  /// Keys only work in the region that issued them, and the wrong region
+  /// answers 2049 "invalid api key" (checked 2026-12-08), so point at the
+  /// other host.
+  static String regionHint(String baseUrl) {
+    final host = Uri.tryParse(baseUrl)?.host ?? '';
+    if (host == 'api.minimax.io') {
+      return ' — keys from a mainland China account need '
+          'https://api.minimaxi.com';
+    }
+    if (host == 'api.minimaxi.com' || host == 'api.minimax.cn') {
+      return ' — keys from an international account need '
+          'https://api.minimax.io';
+    }
+    return '';
   }
 
   static Uint8List _hexDecode(String hex) {

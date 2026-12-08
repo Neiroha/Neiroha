@@ -6,6 +6,8 @@ import 'package:neiroha/data/ai/protocols/http/http_speech_stream.dart';
 import 'package:neiroha/domain/synthesis/tts_cancellation.dart';
 import 'package:neiroha/domain/synthesis/tts_event.dart';
 
+import 'azure_ssml.dart';
+
 /// Adapter for Microsoft Azure Cognitive Services Speech (Text-to-Speech).
 ///
 /// Uses the REST API:
@@ -77,10 +79,7 @@ class AzureTtsAdapter extends TtsAdapter {
 
   /// `zh-CN` from `zh-CN-XiaoxiaoNeural`; the SSML language must match
   /// the voice or Azure returns an empty stream.
-  static String localeOf(String voice) {
-    final m = RegExp(r'^([a-z]{2,3}-[A-Za-z]{2,4})-').firstMatch(voice);
-    return m?.group(1) ?? 'en-US';
-  }
+  static String localeOf(String voice) => azureVoiceLocale(voice);
 
   String _speechSsml(TtsRequest request) {
     final named = request.presetVoiceName?.trim() ?? '';
@@ -90,19 +89,16 @@ class AzureTtsAdapter extends TtsAdapter {
         ? request.voice.trim()
         : _defaultVoice;
 
-    // Build SSML
     final rate = request.speed != 1.0
         ? '${((request.speed - 1.0) * 100).round()}%'
         : '0%';
-    return '''
-<speak version="1.0" xmlns="http://www.w3.org/2001/10/synthesis"
-       xmlns:mstts="https://www.w3.org/2001/mstts" xml:lang="${localeOf(voice)}">
-  <voice name="$voice">
-    <prosody rate="$rate">
-      ${_escapeXml(request.text)}
-    </prosody>
-  </voice>
-</speak>''';
+    final textLang = request.textLang?.trim() ?? '';
+    return buildAzureSsml(
+      voice: voice,
+      text: request.text,
+      rate: rate,
+      languageHint: textLang.isNotEmpty ? textLang : request.promptLang,
+    );
   }
 
   @override
@@ -210,15 +206,6 @@ class AzureTtsAdapter extends TtsAdapter {
       }
     } catch (_) {}
     return [];
-  }
-
-  String _escapeXml(String text) {
-    return text
-        .replaceAll('&', '&amp;')
-        .replaceAll('<', '&lt;')
-        .replaceAll('>', '&gt;')
-        .replaceAll('"', '&quot;')
-        .replaceAll("'", '&apos;');
   }
 
   /// Map user-facing format to Azure output format header value.

@@ -379,6 +379,8 @@ Microsoft Azure 认知服务文本转语音 REST API。免费层每月 50 万字
 
 **合成：** 使用 SSML 格式，包含语音名称、韵律速率和文本。支持输出格式：wav（默认）、mp3、opus/ogg、pcm。
 
+**语言：** SSML 的 `xml:lang` 取音色自身的区域（`zh-CN-XiaoxiaoNeural` → `zh-CN`）。多语言音色（名称含 `Multilingual` 或 `:Dragon`）会按文本选择朗读语言：含假名用 `ja-JP`，含谚文用 `ko-KR`，含汉字用 `zh-CN`（角色语言为 `ja` 时用 `ja-JP`，为 `yue` 时用 `zh-HK`）；与音色区域不同时，再在 `<voice>` 内包一层 `<lang xml:lang="…">`。角色的语言字段（`textLang`，否则 `prompt_lang`）若填写完整区域代码（如 `zh-TW`、`fr-CA`），则始终以它为准；`en`、`fr` 等短代码只在文本不含中日韩文字时生效。普通音色不受影响。
+
 ### 2.6 Windows 系统 TTS 适配器（`systemTts`）
 
 通过 PowerShell 调用内置 Windows SAPI（System.Speech.Synthesis）。零配置 — 适用于任何 Windows 10/11。

@@ -4,6 +4,7 @@ import 'package:dio/dio.dart';
 import 'package:neiroha/data/ai/core/tts_adapter.dart';
 import 'package:neiroha/data/ai/protocols/http/http_error_message.dart';
 import 'package:path/path.dart' as p;
+import 'package:neiroha/data/ai/protocols/http/multipart_upload.dart';
 
 /// The Irodori backend exposes voice sets through OpenAI Speech and accepts
 /// reference uploads through its native clone endpoint.
@@ -144,7 +145,7 @@ class IrodoriAdapter extends TtsAdapter {
       data: FormData.fromMap({
         'model_preset': modelPreset,
         'text': request.text,
-        'reference': await MultipartFile.fromFile(
+        'reference': await multipartFromPath(
           reference,
           filename: p.basename(reference),
         ),

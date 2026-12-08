@@ -65,8 +65,12 @@ class PlatformCapabilities {
 
   bool get supportsLocalAudioMuxing => supportsFfmpegCli;
 
+  /// Windows/macOS use the native record plugins; browsers use record_web
+  /// (getUserMedia).
   bool get supportsMicrophoneRecording =>
-      platform == NeirohaPlatform.windows || platform == NeirohaPlatform.macos;
+      platform == NeirohaPlatform.windows ||
+      platform == NeirohaPlatform.macos ||
+      platform == NeirohaPlatform.web;
 
   /// Only Windows SAPI is implemented today. Android/Apple system TTS should
   /// be added behind native MethodChannels before becoming visible here.
@@ -77,18 +81,9 @@ class PlatformCapabilities {
   }
 
   bool supportsTtsAdapter(AdapterType type) {
-    if (isWeb) {
-      return switch (type) {
-        AdapterType.openaiCompatible ||
-        AdapterType.openaiTts ||
-        AdapterType.chatCompletionsTts ||
-        AdapterType.azureTts ||
-        AdapterType.geminiTts ||
-        AdapterType.elevenLabs ||
-        AdapterType.minimaxTts => true,
-        _ => false,
-      };
-    }
+    // Browsers reach every HTTP engine, local ones included, as long as
+    // the server allows Neiroha's origin (CORS). Only the OS voice is out.
+    if (isWeb) return type != AdapterType.systemTts;
     return switch (type) {
       AdapterType.systemTts => supportsSystemTtsAdapter,
       _ => true,

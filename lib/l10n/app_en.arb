@@ -1,25 +1,19 @@
 {
   "@@locale": "en",
-  "webFeatureUnavailable": "This feature uses desktop files or media tools. Open Neiroha on desktop to use it.",
   "webStorageUnavailable": "Neiroha could not open browser storage. Allow site storage or try a current browser.",
-  "webStorageDescription": "Providers, voice settings, voice banks and preferences are stored in this browser. Generated audio is kept in memory until the page reloads or the tab closes.",
-  "webSessionAudio": "Audio history is cleared when you reload. Download clips you want to keep.",
-  "webLocalAudioUnavailable": "Reference audio and avatar files require the desktop app.",
+  "webStorageDescription": "Providers, voices, projects and generated audio are stored in this browser, separately for each browser profile and site. Clearing site data removes them. The ZIP holds the files (audio, imports, avatars); projects and settings stay in the browser database.",
   "webSpeechAdapterUnavailable": "This provider adapter is unavailable for web previews. Choose a browser-compatible provider in the character settings.",
   "webSpeechProviderDisabled": "The provider for this character is disabled. Enable it or choose another provider in the character settings.",
   "webSpeechEndpointInvalid": "The provider URL is invalid. Enter a full HTTP(S) address in the provider settings.",
-  "webRealtimeUnavailable": "OpenAI Realtime is unavailable on the web. Choose a Speech model in the character settings or use the desktop app.",
   "webGeminiLiveUnavailable": "This model requires Gemini Live. Choose a Gemini TTS model such as gemini-3.8-flash-tts.",
   "webOpenAiRealtimeWrongAdapter": "For Web playback with the official OpenAI endpoint, choose a Speech model. On desktop, choose the official OpenAI adapter for Realtime.",
   "webMiMoModelRetired": "MiMo V2 TTS has retired. Choose mimo-v2.5-tts.",
-  "webSpeechLocalReference": "This character requires local reference audio. Use the desktop app or choose a character with a preset voice.",
   "webSpeechPresetRequired": "Select an OpenAI preset voice in the character settings.",
   "webSpeechIncompatibleVoice": "This voice is incompatible with the selected model. Choose another voice in the character settings.",
   "quickTtsPlaybackMode": "Preview playback",
   "quickTtsStreamPlayback": "Prefer streaming",
   "quickTtsFullPlayback": "Generate full clip",
   "webProviderNetworkError": "The browser could not reach the provider. Check the URL and allow the Neiroha site origin on the provider (CORS).",
-  "webDownloadAudio": "Download audio",
   "appTitle": "Neiroha",
   "@appTitle": {
     "description": "Application title."
@@ -2181,5 +2175,54 @@
   "voiceSeed": "Random seed (optional)",
   "voiceSeedHelper": "Same seed, same text → the same take. Keeps a cloned voice steady across lines. Leave empty for a new take each time.",
   "voiceSeedInvalid": "Enter a whole number from 0 to 4294967295.",
-  "voiceSeedRandomize": "Pick a random seed"
+  "voiceSeedRandomize": "Pick a random seed",
+  "webDownloadStarted": "Export ready. Your browser is downloading {name}.",
+  "@webDownloadStarted": {
+    "placeholders": {
+      "name": {
+        "type": "String"
+      }
+    }
+  },
+  "webExportMissing": "The export produced no file.",
+  "webStorageFilesTitle": "Browser files",
+  "webStorageFiles": "{size} in {count} files",
+  "@webStorageFiles": {
+    "placeholders": {
+      "size": {
+        "type": "String"
+      },
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "webStorageSite": "Site storage: {used} of {quota} available",
+  "@webStorageSite": {
+    "placeholders": {
+      "used": {
+        "type": "String"
+      },
+      "quota": {
+        "type": "String"
+      }
+    }
+  },
+  "webStoragePersisted": "The browser keeps this data until you clear it.",
+  "webStorageBestEffort": "The browser may clear this data when space runs low. Download a backup to keep it.",
+  "webStorageBackup": "Download files as ZIP",
+  "webStorageClearAudio": "Clear Quick Test audio",
+  "webStorageClearAudioConfirm": "Delete every Quick Test clip and its history in this browser? Voice assets and project audio are kept.",
+  "webStorageCleared": "Generated audio cleared.",
+  "webStorageWriteFailed": "Could not save files in this browser: {error}",
+  "@webStorageWriteFailed": {
+    "placeholders": {
+      "error": {
+        "type": "String"
+      }
+    }
+  },
+  "webApiUnavailable": "Browsers cannot host a local server, so the local API and MCP endpoint need the desktop app.",
+  "webMediaDescription": "The browser decodes and merges audio itself and exports WAV. FFmpeg formats, video muxing and loudness matching need the desktop app.",
+  "webSpeechServerReference": "GPT-SoVITS clone mode reads the reference clip from the server''s own disk, which a browser cannot reach. Use a trained voice here, or the desktop app."
 }

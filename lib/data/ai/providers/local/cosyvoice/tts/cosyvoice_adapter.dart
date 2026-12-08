@@ -4,6 +4,8 @@ import 'dart:typed_data';
 
 import 'package:dio/dio.dart';
 import 'package:neiroha/data/ai/core/tts_adapter.dart';
+import 'package:path/path.dart' as p;
+import 'package:neiroha/data/ai/protocols/http/multipart_upload.dart';
 
 /// Adapter for CosyVoice native API.
 ///
@@ -128,17 +130,14 @@ class CosyVoiceAdapter extends TtsAdapter {
     required String mode,
   }) async {
     final file = File(request.refAudioPath!);
-    final fileName = file.path.split(Platform.pathSeparator).last;
+    final fileName = p.basename(file.path);
 
     final formData = FormData.fromMap({
       'text': request.text,
       'mode': mode,
       'speed': request.speed,
       'response_format': request.responseFormat ?? 'wav',
-      'prompt_audio': await MultipartFile.fromFile(
-        file.path,
-        filename: fileName,
-      ),
+      'prompt_audio': await multipartFromPath(file.path, filename: fileName),
       if (request.promptText != null && request.promptText!.isNotEmpty)
         'prompt_text': request.promptText,
       if (request.promptLang != null && request.promptLang!.isNotEmpty)

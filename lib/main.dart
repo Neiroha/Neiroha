@@ -15,6 +15,7 @@ import 'package:window_manager/window_manager.dart';
 
 import 'data/database/app_database.dart'
     show AppDatabaseAiQueries, AppDatabaseStorageQueries;
+import 'data/storage/browser_fs/browser_file_system.dart';
 import 'data/storage/path_service.dart';
 import 'l10n/app_locale.dart';
 import 'l10n/generated/app_localizations.dart';
@@ -31,6 +32,11 @@ void main() async {
   WidgetsFlutterBinding.ensureInitialized();
 
   if (kIsWeb) {
+    // Load the browser's stored files before anything reads a path.
+    await installBrowserFileSystem();
+    await PathService.instance.init();
+    // Video Dub plays through the browser's <video> element.
+    MediaKit.ensureInitialized();
     runApp(const ProviderScope(child: NeirohaApp()));
     return;
   }
@@ -79,16 +85,16 @@ class _NeirohaAppState extends ConsumerState<NeirohaApp> {
   void initState() {
     super.initState();
     // Every app synthesis path runs the character's processing chain.
-    // Desktop decodes encoded engines with FFmpeg so they stream by sentence.
+    // Encoded engines are decoded (FFmpeg, or Web Audio in browsers) so
+    // they stream by sentence.
     final ffmpeg = ref.read(ffmpegServiceProvider);
-    final decoder = kIsWeb ? null : MediaPcmDecoder(ffmpeg);
+    // Browsers decode with Web Audio instead.
+    final decoder = MediaPcmDecoder(ffmpeg);
     final chains = VoiceChainHook(
       ref.read(databaseProvider),
-      decode: decoder == null
-          ? null
-          : (bytes, format) =>
-                decodeSpeechBytes(decoder, bytes, format.extension),
-      decodeAvailable: ffmpeg.isAvailable,
+      decode: (bytes, format) =>
+          decodeSpeechBytes(decoder, bytes, format.extension),
+      decodeAvailable: decoder.isAvailable,
     );
     ref.read(ttsQueueServiceProvider)
       ..voiceChains = chains.wrap

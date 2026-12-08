@@ -103,6 +103,19 @@ final List<ModelDescriptor> geminiCatalog = [
     platforms: nativePlatforms,
     isDefault: true,
   ),
+  // Gemini 4 Live (2026-12-02) replaces 3.8 Live and its extended-thinking
+  // variant with one endpoint; leaving `thinkingLevel` unset keeps the 3.8
+  // behaviour. Developer access is still gated: a working AI Studio key got
+  // close 1008 ("terms of use") for both 4 models on 2026-12-08 while 3.8
+  // connected, so 3.8 stays the default until 4 opens up.
+  const ModelDescriptor(
+    id: 'gemini-4-live',
+    capability: AiCapability.realtime,
+    protocol: AiProtocol.geminiLive,
+    features: _live,
+    platforms: nativePlatforms,
+    lifecycle: ModelLifecycle.preview,
+  ),
   const ModelDescriptor(
     id: 'gemini-3.8-live-extended-thinking',
     capability: AiCapability.realtime,
@@ -126,6 +139,16 @@ final List<ModelDescriptor> geminiCatalog = [
     platforms: nativePlatforms,
     lifecycle: ModelLifecycle.preview,
     isDefault: true,
+  ),
+  // Drop-in upgrade of the 3.5 preview (same setup, new model string);
+  // gated like gemini-4-live.
+  const ModelDescriptor(
+    id: 'gemini-4-live-translate',
+    capability: AiCapability.translate,
+    protocol: AiProtocol.geminiLive,
+    features: {AiFeature.audioOutput, AiFeature.sourceTranscript},
+    platforms: nativePlatforms,
+    lifecycle: ModelLifecycle.preview,
   ),
   ..._lyria,
 ];

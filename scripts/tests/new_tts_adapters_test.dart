@@ -99,6 +99,18 @@ void main() {
     );
   });
 
+  test('MiniMax invalid-key errors point at the other region', () {
+    expect(
+      MiniMaxTtsAdapter.regionHint('https://api.minimax.io/'),
+      contains('https://api.minimaxi.com'),
+    );
+    expect(
+      MiniMaxTtsAdapter.regionHint('https://api.minimaxi.com/'),
+      contains('https://api.minimax.io'),
+    );
+    expect(MiniMaxTtsAdapter.regionHint('http://127.0.0.1:9/'), isEmpty);
+  });
+
   test('ElevenLabs posts to the voice id parsed from the label', () async {
     final (server, captured) = await _serve((req, body) async {
       req.response

@@ -1,11 +1,12 @@
 import 'dart:async';
 import 'dart:convert';
-import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:neiroha/domain/ai/ai_exception.dart';
 import 'package:neiroha/domain/ai/events/session_events.dart';
 import 'package:neiroha/domain/ai/models/capability_model.dart';
+
+import 'realtime_socket.dart';
 
 /// `wss://host/v1/<path>?…` derived from an HTTP(S) base URL.
 Uri websocketUri(String baseUrl, String path, Map<String, String> query) {
@@ -41,16 +42,13 @@ abstract class JsonSocketSession implements AudioStreamSession {
     );
   }
 
-  static Future<WebSocket> connectSocket(
+  static Future<RealtimeSocket> connectSocket(
     Uri uri,
     String apiKey, {
     Duration timeout = const Duration(seconds: 30),
-  }) => WebSocket.connect(
-    uri.toString(),
-    headers: {if (apiKey.isNotEmpty) 'Authorization': 'Bearer $apiKey'},
-  ).timeout(timeout);
+  }) => connectRealtimeSocket(uri, apiKey: apiKey, timeout: timeout);
 
-  final WebSocket socket;
+  final RealtimeSocket socket;
   late final StreamSubscription<dynamic> _subscription;
   final _events = StreamController<AiSessionEvent>();
   final _waiters = <_Waiter>[];
@@ -144,7 +142,7 @@ abstract class JsonSocketSession implements AudioStreamSession {
     }
     _waiters.clear();
     await _subscription.cancel();
-    await socket.close(WebSocketStatus.normalClosure);
+    await socket.close();
     // Never await: an unlistened controller's done future never completes.
     unawaited(_events.close());
   }

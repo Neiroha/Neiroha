@@ -27,6 +27,7 @@ import 'package:neiroha/presentation/widgets/video_dub/tracks.dart';
 import 'package:neiroha/providers/app_providers.dart';
 import 'package:path/path.dart' as p;
 import 'package:uuid/uuid.dart';
+import 'package:neiroha/data/storage/media_sources.dart';
 
 part 'generation_actions.dart';
 part 'media_actions.dart';
@@ -205,7 +206,7 @@ class _VideoDubEditorState extends ConsumerState<VideoDubEditor> {
       await _player.stop();
       return;
     }
-    await _player.open(Media(path), play: false);
+    await _player.open(Media(mediaLocation(path)), play: false);
     await _player.setVolume(_muteVideoAudio ? 0 : 100);
     unawaited(_refreshWaveform(path));
   }
@@ -315,7 +316,10 @@ class _VideoDubEditorState extends ConsumerState<VideoDubEditor> {
       // Offset into the cue audio = how far past cue.startMs the video is.
       final offsetMs = ms - active.startMs;
       try {
-        await _cuePlayer.open(Media(active.audioPath!), play: false);
+        await _cuePlayer.open(
+          Media(mediaLocation(active.audioPath!)),
+          play: false,
+        );
         if (offsetMs > 50) {
           await _cuePlayer.seek(Duration(milliseconds: offsetMs));
         }

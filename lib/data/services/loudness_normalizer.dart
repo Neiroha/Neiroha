@@ -5,6 +5,9 @@ import 'dart:math' as math;
 
 import 'package:flutter/foundation.dart' show visibleForTesting;
 import 'package:path/path.dart' as p;
+import 'package:neiroha/data/services/browser_audio/browser_audio_decoder.dart';
+import 'package:neiroha/data/services/browser_audio/decoded_audio.dart';
+import 'package:neiroha/data/services/browser_audio/loudness_meter.dart';
 
 /// Target for batch loudness normalization (EBU R128 / ITU-R BS.1770).
 class LoudnessTarget {
@@ -153,6 +156,13 @@ class LoudnessNormalizer {
   }
 
   Future<LoudnessMeasurement> measure(String path, {String? preFilter}) async {
+    if (canDecodeAudioInBrowser) {
+      final reading = measureLoudness(await _decodeInBrowser(path));
+      return LoudnessMeasurement(
+        integratedLufs: reading.lufs,
+        truePeakDb: reading.peakDb,
+      );
+    }
     final ffmpeg = await _resolveFfmpeg();
     final filter = [?preFilter, 'loudnorm=print_format=json'].join(',');
     final result = await Process.run(ffmpeg, [
@@ -205,6 +215,15 @@ class LoudnessNormalizer {
       }
 
       var gain = rawGain.toDouble();
+      if (canDecodeAudioInBrowser) {
+        return await _normalizeInBrowser(
+          path,
+          source,
+          target,
+          gain,
+          keepBackup,
+        );
+      }
       final needsLimiter = m.truePeakDb + gain > target.peakCeilingDb;
       if (needsLimiter && gain > 0) {
         gain = await _compensateForLimiter(source, target, gain, rawGain);
@@ -273,6 +292,42 @@ class LoudnessNormalizer {
     } catch (e) {
       return LoudnessOutcome.failed('$e');
     }
+  }
+
+  /// Browsers have no FFmpeg: decode with Web Audio and write a 16-bit WAV
+  /// back under the same name. There is no limiter, so the gain stops at
+  /// the peak ceiling.
+  Future<LoudnessOutcome> _normalizeInBrowser(
+    String path,
+    String source,
+    LoudnessTarget target,
+    double gain,
+    bool keepBackup,
+  ) async {
+    final rendered = applyGainToWav(
+      await _decodeInBrowser(source),
+      gain,
+      ceilingDb: target.peakCeilingDb,
+    );
+    final fromBackup = source != path;
+    if (keepBackup && !fromBackup) {
+      final backup = File(backupPathFor(path));
+      await backup.parent.create(recursive: true);
+      await File(path).copy(backup.path);
+    }
+    await File(path).writeAsBytes(rendered.wav, flush: true);
+    final stamp = File(_stampPathFor(path));
+    if (keepBackup || fromBackup) {
+      await stamp.writeAsString(_fingerprint(File(path)), flush: true);
+    } else {
+      await _deleteQuietly(stamp);
+    }
+    return LoudnessOutcome.adjusted(rendered.gainDb);
+  }
+
+  static Future<DecodedAudio> _decodeInBrowser(String path) async {
+    final bytes = await File(path).readAsBytes();
+    return decodeAudioInBrowser(bytes, sampleRate: decodeRateFor(bytes));
   }
 
   /// The limiter pulls integrated loudness down when it has to catch many

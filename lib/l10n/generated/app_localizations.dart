@@ -98,12 +98,6 @@ abstract class AppLocalizations {
     Locale('zh'),
   ];
 
-  /// No description provided for @webFeatureUnavailable.
-  ///
-  /// In en, this message translates to:
-  /// **'This feature uses desktop files or media tools. Open Neiroha on desktop to use it.'**
-  String get webFeatureUnavailable;
-
   /// No description provided for @webStorageUnavailable.
   ///
   /// In en, this message translates to:
@@ -113,20 +107,8 @@ abstract class AppLocalizations {
   /// No description provided for @webStorageDescription.
   ///
   /// In en, this message translates to:
-  /// **'Providers, voice settings, voice banks and preferences are stored in this browser. Generated audio is kept in memory until the page reloads or the tab closes.'**
+  /// **'Providers, voices, projects and generated audio are stored in this browser, separately for each browser profile and site. Clearing site data removes them. The ZIP holds the files (audio, imports, avatars); projects and settings stay in the browser database.'**
   String get webStorageDescription;
-
-  /// No description provided for @webSessionAudio.
-  ///
-  /// In en, this message translates to:
-  /// **'Audio history is cleared when you reload. Download clips you want to keep.'**
-  String get webSessionAudio;
-
-  /// No description provided for @webLocalAudioUnavailable.
-  ///
-  /// In en, this message translates to:
-  /// **'Reference audio and avatar files require the desktop app.'**
-  String get webLocalAudioUnavailable;
 
   /// No description provided for @webSpeechAdapterUnavailable.
   ///
@@ -146,12 +128,6 @@ abstract class AppLocalizations {
   /// **'The provider URL is invalid. Enter a full HTTP(S) address in the provider settings.'**
   String get webSpeechEndpointInvalid;
 
-  /// No description provided for @webRealtimeUnavailable.
-  ///
-  /// In en, this message translates to:
-  /// **'OpenAI Realtime is unavailable on the web. Choose a Speech model in the character settings or use the desktop app.'**
-  String get webRealtimeUnavailable;
-
   /// No description provided for @webGeminiLiveUnavailable.
   ///
   /// In en, this message translates to:
@@ -169,12 +145,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'MiMo V2 TTS has retired. Choose mimo-v2.5-tts.'**
   String get webMiMoModelRetired;
-
-  /// No description provided for @webSpeechLocalReference.
-  ///
-  /// In en, this message translates to:
-  /// **'This character requires local reference audio. Use the desktop app or choose a character with a preset voice.'**
-  String get webSpeechLocalReference;
 
   /// No description provided for @webSpeechPresetRequired.
   ///
@@ -211,12 +181,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'The browser could not reach the provider. Check the URL and allow the Neiroha site origin on the provider (CORS).'**
   String get webProviderNetworkError;
-
-  /// No description provided for @webDownloadAudio.
-  ///
-  /// In en, this message translates to:
-  /// **'Download audio'**
-  String get webDownloadAudio;
 
   /// Application title.
   ///
@@ -8041,6 +8005,96 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Pick a random seed'**
   String get voiceSeedRandomize;
+
+  /// No description provided for @webDownloadStarted.
+  ///
+  /// In en, this message translates to:
+  /// **'Export ready. Your browser is downloading {name}.'**
+  String webDownloadStarted(String name);
+
+  /// No description provided for @webExportMissing.
+  ///
+  /// In en, this message translates to:
+  /// **'The export produced no file.'**
+  String get webExportMissing;
+
+  /// No description provided for @webStorageFilesTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Browser files'**
+  String get webStorageFilesTitle;
+
+  /// No description provided for @webStorageFiles.
+  ///
+  /// In en, this message translates to:
+  /// **'{size} in {count} files'**
+  String webStorageFiles(String size, int count);
+
+  /// No description provided for @webStorageSite.
+  ///
+  /// In en, this message translates to:
+  /// **'Site storage: {used} of {quota} available'**
+  String webStorageSite(String used, String quota);
+
+  /// No description provided for @webStoragePersisted.
+  ///
+  /// In en, this message translates to:
+  /// **'The browser keeps this data until you clear it.'**
+  String get webStoragePersisted;
+
+  /// No description provided for @webStorageBestEffort.
+  ///
+  /// In en, this message translates to:
+  /// **'The browser may clear this data when space runs low. Download a backup to keep it.'**
+  String get webStorageBestEffort;
+
+  /// No description provided for @webStorageBackup.
+  ///
+  /// In en, this message translates to:
+  /// **'Download files as ZIP'**
+  String get webStorageBackup;
+
+  /// No description provided for @webStorageClearAudio.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear Quick Test audio'**
+  String get webStorageClearAudio;
+
+  /// No description provided for @webStorageClearAudioConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete every Quick Test clip and its history in this browser? Voice assets and project audio are kept.'**
+  String get webStorageClearAudioConfirm;
+
+  /// No description provided for @webStorageCleared.
+  ///
+  /// In en, this message translates to:
+  /// **'Generated audio cleared.'**
+  String get webStorageCleared;
+
+  /// No description provided for @webStorageWriteFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not save files in this browser: {error}'**
+  String webStorageWriteFailed(String error);
+
+  /// No description provided for @webApiUnavailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Browsers cannot host a local server, so the local API and MCP endpoint need the desktop app.'**
+  String get webApiUnavailable;
+
+  /// No description provided for @webMediaDescription.
+  ///
+  /// In en, this message translates to:
+  /// **'The browser decodes and merges audio itself and exports WAV. FFmpeg formats, video muxing and loudness matching need the desktop app.'**
+  String get webMediaDescription;
+
+  /// No description provided for @webSpeechServerReference.
+  ///
+  /// In en, this message translates to:
+  /// **'GPT-SoVITS clone mode reads the reference clip from the server\'\'s own disk, which a browser cannot reach. Use a trained voice here, or the desktop app.'**
+  String get webSpeechServerReference;
 }
 
 class _AppLocalizationsDelegate

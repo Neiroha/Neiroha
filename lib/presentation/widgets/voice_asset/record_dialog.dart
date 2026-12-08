@@ -13,6 +13,7 @@ import 'package:record_platform_interface/record_platform_interface.dart';
 import 'package:neiroha/data/storage/path_service.dart';
 import 'package:neiroha/presentation/theme/app_theme.dart';
 import 'package:neiroha/l10n/generated/app_localizations.dart';
+import 'package:neiroha/data/storage/media_sources.dart';
 
 /// Recording UI shared by Windows and macOS; capture/file lifetime is owned
 /// by RecordingTake and platform registration is hidden by RecordingBackend.
@@ -184,7 +185,7 @@ class _RecordDialogState extends State<RecordDialog>
     try {
       final path = await _finishRecording(keepFile: true);
       if (path != null && await File(path).exists()) {
-        await _previewer.setSource(DeviceFileSource(path));
+        await _previewer.setSource(audioFileSource(path));
         final duration = await _previewer.getDuration();
         if (!mounted) return;
         setState(() {

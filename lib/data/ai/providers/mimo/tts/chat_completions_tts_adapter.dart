@@ -8,6 +8,7 @@ import 'package:neiroha/data/ai/protocols/http/http_speech_stream.dart';
 import 'package:neiroha/domain/enums/adapter_type.dart';
 import 'package:neiroha/domain/synthesis/tts_cancellation.dart';
 import 'package:neiroha/domain/synthesis/tts_event.dart';
+import 'package:neiroha/data/ai/protocols/audio/wav_utils.dart';
 
 /// Adapter for TTS providers that use the Chat Completions API format.
 /// The text to synthesize goes in the `assistant` role message.
@@ -297,7 +298,9 @@ class ChatCompletionsTtsAdapter extends TtsAdapter {
     }
 
     final bytes = await file.readAsBytes();
-    return 'data:$mimeType;base64,${base64Encode(bytes)}';
+    // Browser edits rewrite clips as WAV under their old name.
+    final actual = isRiffWav(bytes) ? 'audio/wav' : mimeType;
+    return 'data:$actual;base64,${base64Encode(bytes)}';
   }
 
   String _decodeDioError(DioException e) {

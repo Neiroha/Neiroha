@@ -7,6 +7,7 @@ import 'package:neiroha/domain/platform/platform_capabilities.dart';
 import 'package:neiroha/l10n/generated/app_localizations.dart';
 import 'package:neiroha/providers/ai_capability_providers.dart';
 import 'package:neiroha/providers/app_providers.dart';
+import 'package:neiroha/data/services/browser_audio/browser_audio_decoder.dart';
 
 /// Reference-text field with a button that transcribes [audioPath] using
 /// the routed speech-to-text model and fills the text (and the language,
@@ -65,7 +66,9 @@ class _ReferenceTextFieldState extends ConsumerState<ReferenceTextField> {
         ? null
         : AudioFileTranscriber(
             router,
-            decoder: PlatformCapabilities.current().supportsFfmpegCli
+            decoder:
+                PlatformCapabilities.current().supportsFfmpegCli ||
+                    canDecodeAudioInBrowser
                 ? MediaPcmDecoder(ref.read(ffmpegServiceProvider))
                 : null,
           );

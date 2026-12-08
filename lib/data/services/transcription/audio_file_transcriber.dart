@@ -53,10 +53,15 @@ class AudioFileTranscriber {
     final type = _types[ext];
     final file = File(path);
     if (type != null && await file.length() <= uploadLimitBytes) {
+      final bytes = await file.readAsBytes();
+      // Browser edits may leave WAV content under a compressed name.
+      final wav = isRiffWav(bytes) && ext != '.wav';
       return AudioInput(
-        await file.readAsBytes(),
-        fileName: p.basename(path),
-        contentType: type,
+        bytes,
+        fileName: wav
+            ? p.setExtension(p.basename(path), '.wav')
+            : p.basename(path),
+        contentType: wav ? 'audio/wav' : type,
       );
     }
     final pcm = await _decoder.decode(path);

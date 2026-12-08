@@ -31,9 +31,7 @@ db.TimelineClip _clip(String id, int lane, String type, int start) =>
     );
 
 void main() {
-  testWidgets('shows cues and clips; tapping a cue reports it', (
-    tester,
-  ) async {
+  testWidgets('shows cues and clips; tapping a cue reports it', (tester) async {
     final tapped = <String>[];
     await tester.binding.setSurfaceSize(const Size(1200, 500));
     addTearDown(() => tester.binding.setSurfaceSize(null));

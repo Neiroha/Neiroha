@@ -5,6 +5,7 @@ import 'dart:typed_data';
 import 'package:dio/dio.dart';
 import 'package:neiroha/data/ai/core/tts_adapter.dart';
 import 'package:path/path.dart' as p;
+import 'package:neiroha/data/ai/protocols/http/multipart_upload.dart';
 
 /// Adapter for IndexTTS 2 / 2.5 running behind its official Gradio WebUI
 /// (`webui.py`).
@@ -168,7 +169,7 @@ class IndexTtsAdapter extends TtsAdapter {
     final resp = await _dio.post(
       '${prefix}upload',
       data: FormData.fromMap({
-        'files': await MultipartFile.fromFile(path, filename: p.basename(path)),
+        'files': await multipartFromPath(path, filename: p.basename(path)),
       }),
       options: Options(responseType: ResponseType.json),
     );

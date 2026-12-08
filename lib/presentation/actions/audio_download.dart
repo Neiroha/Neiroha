@@ -3,9 +3,9 @@ import 'dart:io';
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/foundation.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:neiroha/data/storage/session_audio_urls.dart';
-import 'package:neiroha/providers/session_audio_provider.dart';
+import 'package:neiroha/data/storage/browser_fs/browser_file_system.dart';
 import 'package:path/path.dart' as p;
+import 'package:neiroha/data/ai/protocols/audio/wav_utils.dart';
 
 /// Suggested download name for generated audio, derived from its title.
 @visibleForTesting
@@ -33,10 +33,16 @@ Future<bool> downloadGeneratedAudio(
   String? title,
 }) async {
   if (kIsWeb) {
-    final extension =
-        ref.read(sessionAudioProvider.notifier).extensionForUrl(audioPath) ??
-        '.wav';
-    downloadSessionAudio(audioPath, audioDownloadFileName(title, extension));
+    // Clips live in the browser file system; the browser downloads them.
+    // Loudness matching may have rewritten a clip as WAV under its old name.
+    final bytes = await File(audioPath).readAsBytes();
+    downloadBrowserBytes(
+      bytes,
+      audioDownloadFileName(
+        title,
+        isRiffWav(bytes) ? '.wav' : p.extension(audioPath),
+      ),
+    );
     return true;
   }
   final bytes = await File(audioPath).readAsBytes();

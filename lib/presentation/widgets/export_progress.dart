@@ -5,9 +5,11 @@ import 'dart:isolate';
 
 import 'package:flutter/material.dart';
 import 'package:neiroha/l10n/generated/app_localizations.dart';
+import 'package:neiroha/presentation/actions/file_dialogs.dart';
 import 'package:path/path.dart' as p;
 
 import 'package:neiroha/presentation/theme/app_theme.dart';
+import 'package:flutter/foundation.dart' show kIsWeb;
 
 /// One-shot result from [runFfmpegWithProgress]. `outputPath` is set on
 /// success; `stderrTail` carries the last few stderr lines on failure
@@ -377,6 +379,21 @@ Future<void> showExportSuccessDialog({
   required String filePath,
   String? extraNote,
 }) async {
+  if (kIsWeb) {
+    // Browser exports land in Neiroha's browser files; download them.
+    final l10n = AppLocalizations.of(context);
+    final messenger = ScaffoldMessenger.maybeOf(context);
+    final name = p.basename(filePath);
+    final delivered = await deliverExport(filePath, archiveName: name);
+    messenger?.showSnackBar(
+      SnackBar(
+        content: Text(
+          delivered ? l10n.webDownloadStarted(name) : l10n.webExportMissing,
+        ),
+      ),
+    );
+    return;
+  }
   await showDialog<void>(
     context: context,
     builder: (ctx) => AlertDialog(
@@ -424,6 +441,7 @@ Future<void> showExportSuccessDialog({
 /// back to opening the parent directory when reveal-in-folder isn't
 /// supported.
 Future<void> revealInFileManager(String filePath) async {
+  if (kIsWeb) return;
   try {
     if (Platform.isWindows) {
       // explorer's /select, requires the file path quoted; the comma

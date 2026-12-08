@@ -8,6 +8,7 @@ import 'package:neiroha/data/ai/protocols/http/http_speech_stream.dart';
 import 'package:neiroha/domain/synthesis/tts_cancellation.dart';
 import 'package:neiroha/domain/synthesis/tts_event.dart';
 import 'package:path/path.dart' as p;
+import 'package:neiroha/data/ai/protocols/http/multipart_upload.dart';
 
 /// Adapter for the MiniMax speech (T2A v2) API.
 ///
@@ -218,7 +219,7 @@ class MiniMaxTtsAdapter extends TtsAdapter implements VoiceCloneCapable {
         'v1/files/upload',
         data: FormData.fromMap({
           'purpose': 'voice_clone',
-          'file': await MultipartFile.fromFile(
+          'file': await multipartFromPath(
             audioPath,
             filename: p.basename(audioPath),
           ),
@@ -268,10 +269,27 @@ class MiniMaxTtsAdapter extends TtsAdapter implements VoiceCloneCapable {
     final code = base?['status_code'];
     if (code != null && code != 0) {
       throw Exception(
-        'MiniMax error $code: ${base?['status_msg'] ?? 'unknown'}',
+        'MiniMax error $code: ${base?['status_msg'] ?? 'unknown'}'
+        '${code == 2049 ? regionHint(_dio.options.baseUrl) : ''}',
       );
     }
     return data;
+  }
+
+  /// Keys only work in the region that issued them, and the wrong region
+  /// answers 2049 "invalid api key" (checked 2026-12-08), so point at the
+  /// other host.
+  static String regionHint(String baseUrl) {
+    final host = Uri.tryParse(baseUrl)?.host ?? '';
+    if (host == 'api.minimax.io') {
+      return ' — keys from a mainland China account need '
+          'https://api.minimaxi.com';
+    }
+    if (host == 'api.minimaxi.com' || host == 'api.minimax.cn') {
+      return ' — keys from an international account need '
+          'https://api.minimax.io';
+    }
+    return '';
   }
 
   static Uint8List _hexDecode(String hex) {

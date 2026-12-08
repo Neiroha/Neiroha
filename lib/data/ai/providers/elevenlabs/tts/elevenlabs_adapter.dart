@@ -8,6 +8,7 @@ import 'package:neiroha/data/ai/protocols/http/http_speech_stream.dart';
 import 'package:neiroha/domain/synthesis/tts_cancellation.dart';
 import 'package:neiroha/domain/synthesis/tts_event.dart';
 import 'package:path/path.dart' as p;
+import 'package:neiroha/data/ai/protocols/http/multipart_upload.dart';
 
 /// Adapter for the ElevenLabs Text-to-Speech REST API.
 ///
@@ -219,7 +220,7 @@ class ElevenLabsAdapter extends TtsAdapter implements VoiceCloneCapable {
       'name': name,
       if (description != null && description.trim().isNotEmpty)
         'description': description.trim(),
-      'files': await MultipartFile.fromFile(
+      'files': await multipartFromPath(
         audioPath,
         filename: p.basename(audioPath),
       ),

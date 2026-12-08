@@ -152,6 +152,8 @@ class _SubtitleStudioScreenState extends ConsumerState<SubtitleStudioScreen> {
     await File(
       target,
     ).writeAsString(writeSubtitles(_cues, _format, mode: mode));
+    // Browsers write to a staging folder; this downloads the file.
+    await deliverExport(target);
     if (mounted) {
       ScaffoldMessenger.of(
         context,

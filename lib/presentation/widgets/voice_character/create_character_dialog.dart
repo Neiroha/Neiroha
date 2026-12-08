@@ -24,6 +24,7 @@ import 'package:neiroha/l10n/generated/app_localizations.dart';
 import 'package:neiroha/presentation/actions/browser_speech_message.dart';
 import 'editable_character_avatar.dart';
 import 'preset_voice_style_fields.dart';
+import 'package:neiroha/data/storage/media_sources.dart';
 
 part 'create_character_loading.dart';
 part 'create_character_local_fields.dart';
@@ -215,14 +216,14 @@ class _CreateCharacterDialogState extends State<CreateCharacterDialog> {
                   SizedBox(height: 8),
                   Center(
                     child: EditableCharacterAvatar(
-                      onEdit: kIsWeb ? null : _pickAvatarForCreate,
+                      onEdit: _pickAvatarForCreate,
                       avatar: CircleAvatar(
                         radius: 36,
                         backgroundColor: AppTheme.accentColor.withValues(
                           alpha: 0.15,
                         ),
                         backgroundImage: _avatarPath != null
-                            ? FileImage(File(_avatarPath!))
+                            ? storedImage(_avatarPath!)
                             : null,
                         child: _avatarPath == null
                             ? Icon(

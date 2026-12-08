@@ -120,7 +120,13 @@ class _TrackInspectorState extends ConsumerState<_TrackInspector> {
 
   Future<void> _trim() async {
     final track = widget.track;
-    final duration = track.durationSec;
+    // Clips saved from Quick Test may not carry a duration yet.
+    final duration =
+        track.durationSec ??
+        (await File(track.audioPath).exists()
+            ? await measureAudioDuration(track.audioPath)
+            : null);
+    if (!mounted) return;
     if (duration == null || duration <= 0) {
       ScaffoldMessenger.of(context).showSnackBar(
         SnackBar(
@@ -421,7 +427,7 @@ class _Avatar extends StatelessWidget {
         ),
         image: hasAvatar
             ? DecorationImage(
-                image: FileImage(File(avatarPath!)),
+                image: storedImage(avatarPath!),
                 fit: BoxFit.cover,
               )
             : null,

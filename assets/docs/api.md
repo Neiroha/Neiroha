@@ -424,6 +424,8 @@ Microsoft Azure Cognitive Services Text-to-Speech REST API. Free tier provides 5
 
 **Synthesis:** Uses SSML format with voice name, prosody rate, and text. Supports output formats: wav (default), mp3, opus/ogg, pcm.
 
+**Language:** the SSML `xml:lang` is the voice's own locale (`zh-CN-XiaoxiaoNeural` → `zh-CN`). Multilingual voices (names containing `Multilingual` or `:Dragon`) pick the spoken language from the text: kana → `ja-JP`, Hangul → `ko-KR`, Han characters → `zh-CN` (`ja-JP` when the character language is `ja`, `zh-HK` for `yue`). When that differs from the voice locale the text is wrapped in `<lang xml:lang="…">` inside `<voice>`. A full locale in the character language (`textLang`, else `prompt_lang`), such as `zh-TW` or `fr-CA`, always wins; short codes such as `en` or `fr` apply only to text without CJK characters. Monolingual voices are unchanged.
+
 ### 2.6 Windows System TTS (`systemTts`)
 
 Built-in Windows SAPI (System.Speech.Synthesis) via PowerShell. Zero setup — works on any Windows 10/11 installation.

@@ -122,7 +122,7 @@ extension _PresetVoiceFields on _CreateCharacterDialogState {
             SizedBox(height: 8),
             ..._buildRefAudioPicker(),
           ],
-          if (_isIrodori && !kIsWeb) ...[
+          if (_isIrodori) ...[
             SizedBox(height: 16),
             ..._buildRefAudioPicker(),
             if (_effectiveRefAudioPath != null)

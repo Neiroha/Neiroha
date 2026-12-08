@@ -113,39 +113,45 @@ Future<bool> applyTrim({
   );
   if (result == null) return false;
 
-  final capabilities = ref.read(platformCapabilitiesProvider);
-  if (!capabilities.supportsFfmpegCli) {
-    if (context.mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(
-            AppLocalizations.of(
-              context,
-            ).uiFFmpegUnavailableOnPlatform(capabilities.platformLabel),
+  final inBrowser = canDecodeAudioInBrowser;
+  FFmpegService? svc;
+  if (!inBrowser) {
+    final capabilities = ref.read(platformCapabilitiesProvider);
+    if (!capabilities.supportsFfmpegCli) {
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              AppLocalizations.of(
+                context,
+              ).uiFFmpegUnavailableOnPlatform(capabilities.platformLabel),
+            ),
           ),
-        ),
-      );
+        );
+      }
+      return false;
     }
-    return false;
-  }
 
-  final svc = ref.read(ffmpegServiceProvider);
-  if (!await svc.isAvailable()) {
-    if (context.mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(
-            AppLocalizations.of(context).uiFFmpegRequiredForTrimming,
+    final ffmpeg = ref.read(ffmpegServiceProvider);
+    svc = ffmpeg;
+    if (!await ffmpeg.isAvailable()) {
+      if (context.mounted) {
+        ScaffoldMessenger.of(context).showSnackBar(
+          SnackBar(
+            content: Text(
+              AppLocalizations.of(context).uiFFmpegRequiredForTrimming,
+            ),
           ),
-        ),
-      );
+        );
+      }
+      return false;
     }
-    return false;
   }
 
   // Always cut to a sibling temp first; only swap onto the final path after
   // ffmpeg succeeds so we never half-overwrite the source on failure.
-  final ext = p.extension(audioPath);
+  // Browsers decode and cut in Dart; the cut is always a WAV.
+  final ext = inBrowser ? '.wav' : p.extension(audioPath);
   final dir = p.dirname(audioPath);
   final base = p.basenameWithoutExtension(audioPath);
   final tempPath = p.join(
@@ -153,12 +159,14 @@ Future<bool> applyTrim({
     '$base.trim_${DateTime.now().microsecondsSinceEpoch}$ext',
   );
 
-  final ok = await svc.trimAudio(
-    inputPath: audioPath,
-    outputPath: tempPath,
-    startSec: result.startSec,
-    endSec: result.endSec,
-  );
+  final ok = inBrowser
+      ? await _trimInBrowser(audioPath, tempPath, result)
+      : await svc!.trimAudio(
+          inputPath: audioPath,
+          outputPath: tempPath,
+          startSec: result.startSec,
+          endSec: result.endSec,
+        );
   if (!ok) {
     try {
       await File(tempPath).delete();
@@ -175,6 +183,8 @@ Future<bool> applyTrim({
 
   String finalPath;
   if (result.replaceOriginal) {
+    // The path stays the same so characters referencing this clip keep
+    // working; a browser cut is WAV, which playback and uploads detect.
     try {
       await File(audioPath).delete();
     } catch (_) {}
@@ -197,4 +207,22 @@ Future<bool> applyTrim({
     replaceOriginal: result.replaceOriginal,
   );
   return true;
+}
+
+Future<bool> _trimInBrowser(
+  String audioPath,
+  String tempPath,
+  TrimResult result,
+) async {
+  try {
+    await trimAudioInBrowser(
+      inputPath: audioPath,
+      outputPath: tempPath,
+      startSec: result.startSec,
+      endSec: result.endSec,
+    );
+    return true;
+  } catch (_) {
+    return false;
+  }
 }

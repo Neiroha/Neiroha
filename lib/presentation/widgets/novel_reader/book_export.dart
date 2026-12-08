@@ -131,6 +131,8 @@ extension _NovelReaderEditorExport on _NovelReaderEditorState {
   Future<bool> _canMergeAudio() async {
     final l10n = AppLocalizations.of(context);
     final capabilities = ref.read(platformCapabilitiesProvider);
+    // Browsers merge with their own decoders (AudioMergeService).
+    if (capabilities.isWeb) return true;
     if (!capabilities.supportsLocalAudioMuxing) {
       _snack(l10n.uiFFmpegUnavailableOnPlatform(capabilities.platformLabel));
       return false;
@@ -141,6 +143,9 @@ extension _NovelReaderEditorExport on _NovelReaderEditorState {
     }
     return true;
   }
+
+  /// Browsers write WAV whatever format the settings prefer.
+  String _exportExtension(String preferred) => kIsWeb ? '.wav' : preferred;
 
   /// Gap and de-click fades matching what the reader plays.
   AudioMergeOptions _exportMergeOptions(db.NovelProject project) =>
@@ -193,7 +198,8 @@ extension _NovelReaderEditorExport on _NovelReaderEditorState {
     if (!await _canMergeAudio() || !mounted) return;
     final outPath = await pickSavePath(
       dialogTitle: l10n.uiExportNovelAudio,
-      fileName: '${fileStem}_${PathService.formatTimestamp()}$extension',
+      fileName:
+          '${fileStem}_${PathService.formatTimestamp()}${_exportExtension(extension)}',
       type: FileType.audio,
     );
     if (outPath == null || outPath.isEmpty || !mounted) return;
@@ -202,7 +208,7 @@ extension _NovelReaderEditorExport on _NovelReaderEditorState {
       await outFile.parent.create(recursive: true);
     }
     final options = _exportMergeOptions(project);
-    if (!options.isPlain) {
+    if (!options.isPlain || kIsWeb) {
       await _mergeWithProgress([(file.inputs, outPath)], options, outPath);
       return;
     }
@@ -237,7 +243,7 @@ extension _NovelReaderEditorExport on _NovelReaderEditorState {
       return;
     }
     if (!await _canMergeAudio() || !mounted) return;
-    final dir = await FilePicker.getDirectoryPath(
+    final dir = await pickExportDirectory(
       dialogTitle: l10n.novelExportChaptersFolder,
     );
     if (dir == null || dir.isEmpty || !mounted) return;
@@ -253,7 +259,8 @@ extension _NovelReaderEditorExport on _NovelReaderEditorState {
             file.inputs,
             p.join(
               folder,
-              '${_chapterFileStem(project, chapter, chapters)}$extension',
+              '${_chapterFileStem(project, chapter, chapters)}'
+              '${_exportExtension(extension)}',
             ),
           ),
       ],
@@ -396,12 +403,5 @@ extension _NovelReaderEditorExport on _NovelReaderEditorState {
     return buffer.toString();
   }
 
-  String _stableHash(String input) {
-    var hash = 0xcbf29ce484222325;
-    for (final codeUnit in input.codeUnits) {
-      hash ^= codeUnit;
-      hash = (hash * 0x100000001b3) & 0xffffffffffffffff;
-    }
-    return hash.toRadixString(16).padLeft(16, '0');
-  }
+  String _stableHash(String input) => stableCacheHash(input);
 }

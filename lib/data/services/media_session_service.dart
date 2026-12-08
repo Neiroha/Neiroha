@@ -1,6 +1,7 @@
 import 'dart:async';
 import 'dart:io';
 import 'package:flutter/services.dart';
+import 'package:flutter/foundation.dart' show kIsWeb;
 
 /// Platform-neutral transport for the shared player's state and media keys.
 class MediaSessionService {
@@ -8,11 +9,12 @@ class MediaSessionService {
     : _channel =
           channel ??
           MethodChannel(
-            Platform.isMacOS
+            !kIsWeb && Platform.isMacOS
                 ? 'neiroha/macos_media_session'
                 : 'neiroha/android_media_session',
           ),
-      isSupported = supported ?? (Platform.isAndroid || Platform.isMacOS) {
+      isSupported =
+          supported ?? (!kIsWeb && (Platform.isAndroid || Platform.isMacOS)) {
     _channel.setMethodCallHandler(_handleMethodCall);
   }
   final MethodChannel _channel;

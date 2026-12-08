@@ -9,20 +9,11 @@ class AppLocalizationsZh extends AppLocalizations {
   AppLocalizationsZh([String locale = 'zh']) : super(locale);
 
   @override
-  String get webFeatureUnavailable => '这个功能依赖桌面文件或媒体工具，请在 Neiroha 桌面端使用。';
-
-  @override
   String get webStorageUnavailable => 'Neiroha 无法打开浏览器存储。请允许站点存储，或换用新版浏览器。';
 
   @override
   String get webStorageDescription =>
-      '服务商、音色、音色库和偏好保存在当前浏览器。生成的音频留在本页内存中，刷新或关闭标签页后清除。';
-
-  @override
-  String get webSessionAudio => '刷新后会清空试听历史。需要保留的片段可以下载。';
-
-  @override
-  String get webLocalAudioUnavailable => '参考音频和头像文件需要使用桌面端。';
+      '服务商、音色、工程和生成的音频保存在当前浏览器，按浏览器配置和站点分别存放，清除站点数据会一并删除。ZIP 包含文件（音频、导入内容、头像），工程与设置保存在浏览器数据库中，不在 ZIP 里。';
 
   @override
   String get webSpeechAdapterUnavailable =>
@@ -35,10 +26,6 @@ class AppLocalizationsZh extends AppLocalizations {
   String get webSpeechEndpointInvalid => '服务商地址无效。请在服务商设置中填写完整的 HTTP(S) 地址。';
 
   @override
-  String get webRealtimeUnavailable =>
-      'Web 暂不支持 OpenAI Realtime。请在角色设置中选择 Speech 模型，或使用桌面端。';
-
-  @override
   String get webGeminiLiveUnavailable =>
       '此模型需要 Gemini Live。请选择 gemini-3.8-flash-tts 等 Gemini TTS 模型。';
 
@@ -48,9 +35,6 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get webMiMoModelRetired => 'MiMo V2 TTS 已停用。请选择 mimo-v2.5-tts。';
-
-  @override
-  String get webSpeechLocalReference => '此角色的合成需要本地参考音频，请使用桌面端或选择预设音色角色。';
 
   @override
   String get webSpeechPresetRequired => '请在角色设置中选择 OpenAI 预设音色。';
@@ -69,9 +53,6 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get webProviderNetworkError => '浏览器无法连接服务商。请检查地址，并在服务商侧允许本站来源（CORS）。';
-
-  @override
-  String get webDownloadAudio => '下载音频';
 
   @override
   String get appTitle => 'Neiroha';
@@ -4362,4 +4343,59 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get voiceSeedRandomize => '随机生成一个种子';
+
+  @override
+  String webDownloadStarted(String name) {
+    return '导出完成，浏览器正在下载 $name。';
+  }
+
+  @override
+  String get webExportMissing => '导出没有生成文件。';
+
+  @override
+  String get webStorageFilesTitle => '浏览器文件';
+
+  @override
+  String webStorageFiles(String size, int count) {
+    return '$count 个文件，共 $size';
+  }
+
+  @override
+  String webStorageSite(String used, String quota) {
+    return '站点存储：已用 $used，可用上限 $quota';
+  }
+
+  @override
+  String get webStoragePersisted => '浏览器会保留这些数据，直到你手动清除。';
+
+  @override
+  String get webStorageBestEffort => '空间不足时浏览器可能清除这些数据，需要留存请下载备份。';
+
+  @override
+  String get webStorageBackup => '下载文件 ZIP';
+
+  @override
+  String get webStorageClearAudio => '清除快速试听音频';
+
+  @override
+  String get webStorageClearAudioConfirm => '删除浏览器中全部快速试听片段及其历史？语音素材和工程音频会保留。';
+
+  @override
+  String get webStorageCleared => '已清除生成的音频。';
+
+  @override
+  String webStorageWriteFailed(String error) {
+    return '无法在浏览器中保存文件：$error';
+  }
+
+  @override
+  String get webApiUnavailable => '浏览器无法运行本机服务，本机 API 与 MCP 需要使用桌面端。';
+
+  @override
+  String get webMediaDescription =>
+      '浏览器自行解码与合并音频，导出为 WAV。FFmpeg 格式转换、视频封装和响度统一需要使用桌面端。';
+
+  @override
+  String get webSpeechServerReference =>
+      'GPT-SoVITS 克隆模式从服务端自己的磁盘读取参考音频，浏览器无法提供。请在网页端使用已训练音色，或改用桌面端。';
 }

@@ -1,4 +1,3 @@
-import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -169,10 +168,7 @@ class _StartupSettingsCardState extends ConsumerState<StartupSettingsCard> {
     final tab = NavTab.fromName(stored);
     final value = AppNavigationSettings.isLastStartupValue(stored)
         ? AppNavigationSettings.startupLastValue
-        : (tab == null || (kIsWeb && tab.requiresDesktop)
-                  ? AppNavigationSettings.defaultStartupTab
-                  : tab)
-              .name;
+        : (tab ?? AppNavigationSettings.defaultStartupTab).name;
     if (!mounted) return;
     setState(() {
       _startupValue = value;
@@ -213,11 +209,10 @@ class _StartupSettingsCardState extends ConsumerState<StartupSettingsCard> {
                 child: Text(l10n.startupLastPage),
               ),
               for (final tab in NavTab.values)
-                if (!kIsWeb || !tab.requiresDesktop)
-                  DropdownMenuItem(
-                    value: tab.name,
-                    child: Text(tab.localizedLabel(l10n)),
-                  ),
+                DropdownMenuItem(
+                  value: tab.name,
+                  child: Text(tab.localizedLabel(l10n)),
+                ),
             ],
             onChanged: !_loaded
                 ? null

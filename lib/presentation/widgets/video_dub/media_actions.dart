@@ -10,7 +10,7 @@ extension _VideoDubEditorMediaActions on _VideoDubEditorState {
 
     final probe = Player();
     try {
-      await probe.open(Media(path), play: false);
+      await probe.open(Media(mediaLocation(path)), play: false);
       final duration = await probe.stream.duration
           .firstWhere((d) => d > Duration.zero)
           .timeout(const Duration(seconds: 2), onTimeout: () => Duration.zero);

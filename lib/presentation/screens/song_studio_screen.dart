@@ -22,6 +22,7 @@ import 'package:neiroha/providers/ai_capability_providers.dart';
 import 'package:neiroha/providers/playback_provider.dart';
 import 'package:neiroha/presentation/theme/app_colors.dart';
 import 'package:path/path.dart' as p;
+import 'package:flutter/foundation.dart' show kIsWeb;
 
 /// Song Studio: style prompt + lyrics (+ reference images) → a finished
 /// song from whichever enabled provider offers the music capability
@@ -176,8 +177,16 @@ class _SongStudioScreenState extends ConsumerState<SongStudioScreen> {
         );
         if (target == null) return;
         await File(song.audioPath).copy(target);
-        if (song.lrcPath != null) {
-          await File(song.lrcPath!).copy(p.setExtension(target, '.lrc'));
+        final lyrics = song.lrcPath == null
+            ? null
+            : p.setExtension(target, '.lrc');
+        if (lyrics != null) await File(song.lrcPath!).copy(lyrics);
+        // Browsers write to a staging folder of their own and download
+        // it: the song alone, or with its lyrics as one ZIP.
+        if (lyrics == null) {
+          await deliverExport(target);
+        } else if (kIsWeb) {
+          await deliverExport(p.dirname(target), archiveName: song.title);
         }
         if (mounted) {
           ScaffoldMessenger.of(

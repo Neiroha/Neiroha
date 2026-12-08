@@ -95,8 +95,9 @@ extension _NovelReaderEditorChapters on _NovelReaderEditorState {
   }
 
   Future<void> _importFolder(db.NovelProject project) async {
-    final path = await FilePicker.getDirectoryPath(
+    final path = await pickImportDirectory(
       dialogTitle: AppLocalizations.of(context).novelImportFolderTitle,
+      allowedExtensions: const ['txt', 'text', 'md'],
     );
     if (path == null || path.isEmpty) return;
     await _runImport(() {

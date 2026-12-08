@@ -9,24 +9,12 @@ class AppLocalizationsEn extends AppLocalizations {
   AppLocalizationsEn([String locale = 'en']) : super(locale);
 
   @override
-  String get webFeatureUnavailable =>
-      'This feature uses desktop files or media tools. Open Neiroha on desktop to use it.';
-
-  @override
   String get webStorageUnavailable =>
       'Neiroha could not open browser storage. Allow site storage or try a current browser.';
 
   @override
   String get webStorageDescription =>
-      'Providers, voice settings, voice banks and preferences are stored in this browser. Generated audio is kept in memory until the page reloads or the tab closes.';
-
-  @override
-  String get webSessionAudio =>
-      'Audio history is cleared when you reload. Download clips you want to keep.';
-
-  @override
-  String get webLocalAudioUnavailable =>
-      'Reference audio and avatar files require the desktop app.';
+      'Providers, voices, projects and generated audio are stored in this browser, separately for each browser profile and site. Clearing site data removes them. The ZIP holds the files (audio, imports, avatars); projects and settings stay in the browser database.';
 
   @override
   String get webSpeechAdapterUnavailable =>
@@ -41,10 +29,6 @@ class AppLocalizationsEn extends AppLocalizations {
       'The provider URL is invalid. Enter a full HTTP(S) address in the provider settings.';
 
   @override
-  String get webRealtimeUnavailable =>
-      'OpenAI Realtime is unavailable on the web. Choose a Speech model in the character settings or use the desktop app.';
-
-  @override
   String get webGeminiLiveUnavailable =>
       'This model requires Gemini Live. Choose a Gemini TTS model such as gemini-3.8-flash-tts.';
 
@@ -55,10 +39,6 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get webMiMoModelRetired =>
       'MiMo V2 TTS has retired. Choose mimo-v2.5-tts.';
-
-  @override
-  String get webSpeechLocalReference =>
-      'This character requires local reference audio. Use the desktop app or choose a character with a preset voice.';
 
   @override
   String get webSpeechPresetRequired =>
@@ -80,9 +60,6 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get webProviderNetworkError =>
       'The browser could not reach the provider. Check the URL and allow the Neiroha site origin on the provider (CORS).';
-
-  @override
-  String get webDownloadAudio => 'Download audio';
 
   @override
   String get appTitle => 'Neiroha';
@@ -4530,4 +4507,63 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get voiceSeedRandomize => 'Pick a random seed';
+
+  @override
+  String webDownloadStarted(String name) {
+    return 'Export ready. Your browser is downloading $name.';
+  }
+
+  @override
+  String get webExportMissing => 'The export produced no file.';
+
+  @override
+  String get webStorageFilesTitle => 'Browser files';
+
+  @override
+  String webStorageFiles(String size, int count) {
+    return '$size in $count files';
+  }
+
+  @override
+  String webStorageSite(String used, String quota) {
+    return 'Site storage: $used of $quota available';
+  }
+
+  @override
+  String get webStoragePersisted =>
+      'The browser keeps this data until you clear it.';
+
+  @override
+  String get webStorageBestEffort =>
+      'The browser may clear this data when space runs low. Download a backup to keep it.';
+
+  @override
+  String get webStorageBackup => 'Download files as ZIP';
+
+  @override
+  String get webStorageClearAudio => 'Clear Quick Test audio';
+
+  @override
+  String get webStorageClearAudioConfirm =>
+      'Delete every Quick Test clip and its history in this browser? Voice assets and project audio are kept.';
+
+  @override
+  String get webStorageCleared => 'Generated audio cleared.';
+
+  @override
+  String webStorageWriteFailed(String error) {
+    return 'Could not save files in this browser: $error';
+  }
+
+  @override
+  String get webApiUnavailable =>
+      'Browsers cannot host a local server, so the local API and MCP endpoint need the desktop app.';
+
+  @override
+  String get webMediaDescription =>
+      'The browser decodes and merges audio itself and exports WAV. FFmpeg formats, video muxing and loudness matching need the desktop app.';
+
+  @override
+  String get webSpeechServerReference =>
+      'GPT-SoVITS clone mode reads the reference clip from the server\'s own disk, which a browser cannot reach. Use a trained voice here, or the desktop app.';
 }

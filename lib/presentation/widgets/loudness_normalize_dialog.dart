@@ -10,6 +10,8 @@ import 'package:neiroha/l10n/generated/app_localizations.dart';
 import 'package:neiroha/presentation/theme/app_theme.dart';
 import 'package:neiroha/providers/app_providers.dart';
 import 'package:neiroha/providers/playback_provider.dart';
+import 'package:flutter/foundation.dart' show kIsWeb;
+import 'package:neiroha/data/services/browser_audio/browser_audio_decoder.dart';
 
 part 'loudness_dialog_sections.dart';
 
@@ -49,7 +51,7 @@ Future<bool> runLoudnessNormalization({
     return false;
   }
   final capabilities = ref.read(platformCapabilitiesProvider);
-  if (!capabilities.supportsLocalAudioMuxing) {
+  if (!canDecodeAudioInBrowser && !capabilities.supportsLocalAudioMuxing) {
     messenger.showSnackBar(
       SnackBar(
         content: Text(
@@ -59,7 +61,8 @@ Future<bool> runLoudnessNormalization({
     );
     return false;
   }
-  if (!await ref.read(ffmpegServiceProvider).isAvailable()) {
+  if (!canDecodeAudioInBrowser &&
+      !await ref.read(ffmpegServiceProvider).isAvailable()) {
     messenger.showSnackBar(
       SnackBar(content: Text(l10n.loudnessFfmpegRequired)),
     );
@@ -143,7 +146,7 @@ class _LoudnessDialogState extends ConsumerState<_LoudnessDialog> {
       .length;
 
   int get _concurrency =>
-      (Platform.numberOfProcessors ~/ 2).clamp(1, 4).toInt();
+      ((kIsWeb ? 2 : Platform.numberOfProcessors) ~/ 2).clamp(1, 4).toInt();
 
   double get _targetLufs => _preset.lufs ?? _customLufs;
 

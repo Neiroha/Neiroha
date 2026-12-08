@@ -1,6 +1,7 @@
 import 'dart:convert';
 
 import 'package:dio/dio.dart';
+import 'package:neiroha/data/ai/protocols/openai/think_block.dart';
 import 'package:neiroha/domain/llm/llm_contract.dart';
 import 'package:neiroha/domain/llm/tool_chat.dart';
 import 'package:neiroha/domain/synthesis/tts_cancellation.dart';
@@ -160,7 +161,7 @@ class OpenAiToolChat {
     }
     final calls = message['tool_calls'];
     return ToolChatTurn(
-      content: '${message['content'] ?? ''}',
+      content: stripThinkBlock('${message['content'] ?? ''}'),
       toolCalls: [
         if (calls is List)
           for (final c in calls.whereType<Map>())

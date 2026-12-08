@@ -184,7 +184,7 @@ extension _CharacterVoiceTab on _CharacterInspectorState {
         ),
         SizedBox(height: 12),
       ],
-      if (!kIsWeb && a.refAudioPath != null) ...[
+      if (a.refAudioPath != null) ...[
         Text(
           AppLocalizations.of(context).uiREFERENCEAUDIO,
           style: TextStyle(
@@ -246,7 +246,7 @@ extension _CharacterVoiceTab on _CharacterInspectorState {
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
                     Text(
-                      a.refAudioPath!.split(Platform.pathSeparator).last,
+                      p.basename(a.refAudioPath!),
                       style: const TextStyle(
                         fontSize: 13,
                         fontWeight: FontWeight.w500,

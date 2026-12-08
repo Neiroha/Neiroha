@@ -276,6 +276,6 @@ extension _VideoDubEditorSubtitleActions on _VideoDubEditorState {
       return;
     }
     _updateState(() => _previewCueId = cue.id);
-    await _previewPlayer.open(Media(cue.audioPath!), play: true);
+    await _previewPlayer.open(Media(mediaLocation(cue.audioPath!)), play: true);
   }
 }

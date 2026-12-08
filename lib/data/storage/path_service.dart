@@ -1,5 +1,6 @@
 import 'dart:io';
 
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:path/path.dart' as p;
 import 'package:path_provider/path_provider.dart';
 
@@ -33,6 +34,9 @@ class PathService {
   bool _portable = false;
   Future<void>? _initFuture;
 
+  /// Root of Neiroha's files inside the browser file system.
+  static const webRoot = '/neiroha';
+
   bool get isPortable => _portable;
   Directory get appRoot => _appRoot;
   Directory get dataRoot => _dataRoot;
@@ -48,11 +52,17 @@ class PathService {
   Future<void> init() => _initFuture ??= _init();
 
   Future<void> _init() async {
-    _legacyAppSupportDir = await getApplicationSupportDirectory();
-
-    final exeDir = File(Platform.resolvedExecutable).parent;
-    _portable = !Platform.isMacOS && await _isWritable(exeDir);
-    _appRoot = _portable ? exeDir : _legacyAppSupportDir;
+    if (kIsWeb) {
+      // The browser file system (see browser_file_system.dart) is private
+      // to this site; one fixed root keeps paths stable across reloads.
+      _legacyAppSupportDir = Directory(webRoot);
+      _appRoot = _legacyAppSupportDir;
+    } else {
+      _legacyAppSupportDir = await getApplicationSupportDirectory();
+      final exeDir = File(Platform.resolvedExecutable).parent;
+      _portable = !Platform.isMacOS && await _isWritable(exeDir);
+      _appRoot = _portable ? exeDir : _legacyAppSupportDir;
+    }
 
     // Flutter desktop bundles already use `{exeDir}/data` for app.so,
     // flutter_assets, and ICU data. Keep user state in a separate folder so

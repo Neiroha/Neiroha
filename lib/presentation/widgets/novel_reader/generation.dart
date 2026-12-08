@@ -364,6 +364,18 @@ extension _NovelReaderEditorSynthesis on _NovelReaderEditorState {
       return TtsResult(audioBytes: wavBytes, contentType: 'audio/wav');
     }
 
+    if (canDecodeAudioInBrowser) {
+      // Browsers decode the encoded slices and join them as one WAV.
+      final merged =
+          await WavMerger(
+            decode: (bytes, rate) =>
+                decodeAudioInBrowser(bytes, sampleRate: rate),
+          ).mergeClips(
+            count: results.length,
+            read: (i) async => results[i].audioBytes,
+          );
+      return TtsResult(audioBytes: merged, contentType: 'audio/wav');
+    }
     final capabilities = ref.read(platformCapabilitiesProvider);
     if (!capabilities.supportsLocalAudioMuxing) {
       throw StateError(

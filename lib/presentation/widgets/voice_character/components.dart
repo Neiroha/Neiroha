@@ -1,7 +1,6 @@
 import 'dart:io';
 
 import 'package:file_picker/file_picker.dart';
-import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:neiroha/presentation/actions/file_dialogs.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -9,6 +8,8 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:neiroha/presentation/theme/app_theme.dart';
 import 'package:neiroha/providers/playback_provider.dart';
 import 'package:neiroha/l10n/generated/app_localizations.dart';
+import 'package:path/path.dart' as p;
+import 'package:neiroha/data/storage/media_sources.dart';
 
 part 'mode_selectors.dart';
 
@@ -68,7 +69,7 @@ class VoiceCharacterRefAudioPicker extends ConsumerWidget {
                       crossAxisAlignment: CrossAxisAlignment.start,
                       children: [
                         Text(
-                          path!.split(Platform.pathSeparator).last,
+                          p.basename(path!),
                           style: const TextStyle(
                             fontSize: 13,
                             fontWeight: FontWeight.w500,
@@ -92,10 +93,7 @@ class VoiceCharacterRefAudioPicker extends ConsumerWidget {
                       if (isPlaying) {
                         await n.stop();
                       } else {
-                        await n.load(
-                          path!,
-                          path!.split(Platform.pathSeparator).last,
-                        );
+                        await n.load(path!, p.basename(path!));
                       }
                     },
                     icon: Icon(
@@ -132,10 +130,10 @@ class VoiceCharacterAvatar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    if (!kIsWeb && avatarPath != null && File(avatarPath!).existsSync()) {
+    if (avatarPath != null && File(avatarPath!).existsSync()) {
       return CircleAvatar(
         radius: radius,
-        backgroundImage: FileImage(File(avatarPath!)),
+        backgroundImage: storedImage(avatarPath!),
       );
     }
     return CircleAvatar(

@@ -1,6 +1,7 @@
 import 'package:neiroha/data/database/app_database.dart';
 import 'package:neiroha/data/services/loudness_normalizer.dart';
 import 'package:neiroha/data/storage/ffmpeg_service.dart';
+import 'package:neiroha/data/services/browser_audio/browser_audio_decoder.dart';
 
 /// Applies a project's "normalize after generation" setting to a freshly
 /// written clip, using the speaker's bank target + character offset.
@@ -47,7 +48,9 @@ class AutoLoudnessService {
     // A cache hit (Novel Reader reuses file names) is already our output.
     if (LoudnessNormalizer.hasRestorableBackup(path)) return null;
     try {
-      if (!await _ffmpeg.isAvailable()) return null;
+      if (!canDecodeAudioInBrowser && !await _ffmpeg.isAvailable()) {
+        return null;
+      }
       final lufs = await targetFor(bankId: bankId, voiceAssetId: voiceAssetId);
       return await _normalizer.normalizeFile(path, LoudnessTarget(lufs: lufs));
     } catch (_) {

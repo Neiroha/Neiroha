@@ -73,7 +73,8 @@ extension _VideoDubEditorLayout on _VideoDubEditorState {
                   ),
                   SizedBox(width: 12),
                 ],
-                if (capabilities.supportsLocalAudioMuxing) ...[
+                if (capabilities.supportsLocalAudioMuxing ||
+                    capabilities.isWeb) ...[
                   if (compact)
                     IconButton(
                       tooltip: l10n.uiExportAudio,

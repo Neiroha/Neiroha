@@ -90,7 +90,7 @@ Neiroha 也可以作为本地 OpenAI 兼容 TTS 服务运行，由当前激活�
 
 完整接口见 [assets/docs/api-zh.md](assets/docs/api-zh.md)。安装、后端默认值、API Key、模型配置和使用教程放在 [Wiki](https://github.com/Neiroha/Neiroha/wiki)。
 
-Neiroha Web 沿用原版界面。浏览器保存服务商、音色和音色库，快速试听音频使用会话内存。见 [Web 构建与使用](assets/docs/web-preview-zh.md)。
+Neiroha Web 把同一个应用编译为 WebAssembly：全部工作区、音色库、AI 服务，以及通过浏览器 WebSocket 直连的 OpenAI Realtime 与 Gemini Live。工程和生成的音频保存在浏览器里，合并导出、响度统一、裁剪、转写、录音和 ZIP 备份无需 FFmpeg。导出视频、系统语音和本机 API/MCP 服务仍在桌面端。见 [Web 构建与使用](assets/docs/web-preview-zh.md)。
 
 ## macOS
 

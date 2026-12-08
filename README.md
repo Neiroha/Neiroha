@@ -89,7 +89,7 @@ The full API reference lives in [assets/docs/api.md](assets/docs/api.md). Instal
 
 ## Web workspace
 
-The Web build includes provider and voice-bank management and Quick TTS. Browser SQLite keeps settings, and audio stays in the current tab until it closes or reloads. The OpenAI Speech adapter supports incremental playback and cancellation. See the [Web build and hosting guide](assets/docs/web-preview-zh.md).
+The Web build compiles the same app to WebAssembly: every workspace, the voice bank, AI services, and OpenAI Realtime or Gemini Live over a browser WebSocket. Projects and generated audio persist in the browser, and merged export, loudness matching, trimming, transcription, recording, and ZIP backups work without FFmpeg. Video export, system voices, and the local API/MCP server stay on desktop. See the [Web build and hosting guide](assets/docs/web-preview-zh.md).
 
 ## macOS
 

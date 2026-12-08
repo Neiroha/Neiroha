@@ -8,6 +8,7 @@ import 'package:neiroha/data/ai/protocols/http/http_speech_stream.dart';
 import 'package:neiroha/domain/synthesis/tts_cancellation.dart';
 import 'package:neiroha/domain/synthesis/tts_event.dart';
 import 'package:path/path.dart' as p;
+import 'package:neiroha/data/ai/protocols/http/multipart_upload.dart';
 
 /// Adapter for the MiniMax speech (T2A v2) API.
 ///
@@ -218,7 +219,7 @@ class MiniMaxTtsAdapter extends TtsAdapter implements VoiceCloneCapable {
         'v1/files/upload',
         data: FormData.fromMap({
           'purpose': 'voice_clone',
-          'file': await MultipartFile.fromFile(
+          'file': await multipartFromPath(
             audioPath,
             filename: p.basename(audioPath),
           ),

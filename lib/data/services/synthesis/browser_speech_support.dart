@@ -15,7 +15,7 @@ enum BrowserSpeechBlock {
   geminiLive,
   openAiRealtimeWrongAdapter,
   retiredMiMo,
-  localReference,
+  serverReference,
   missingVoice,
   incompatibleVoice,
 }
@@ -68,10 +68,6 @@ BrowserSpeechBlock? browserSpeechModelBlock(
       model.trim() == 'mimo-v2-tts' &&
       ChatCompletionsTtsAdapter.isOfficialMiMo(baseUrl)) {
     return BrowserSpeechBlock.retiredMiMo;
-  }
-  if (adapter == 'chatCompletionsTts' &&
-      model.toLowerCase().contains('voiceclone')) {
-    return BrowserSpeechBlock.localReference;
   }
   return null;
 }
@@ -176,8 +172,11 @@ BrowserSpeechBlock? browserSpeechBlock({
     baseUrl: provider.baseUrl,
   );
   if (modelBlock != null) return modelBlock;
-  if (refAudioPath?.trim().isNotEmpty == true) {
-    return BrowserSpeechBlock.localReference;
+  // Reference audio lives in the browser file system and is uploaded,
+  // except by GPT-SoVITS, which is sent a path on the server's disk.
+  if (provider.adapterType == 'gptSovits' &&
+      refAudioPath?.trim().isNotEmpty == true) {
+    return BrowserSpeechBlock.serverReference;
   }
   if (provider.adapterType == 'openaiTts') {
     final voice = browserOpenAiVoiceId(presetVoice, legacyName);

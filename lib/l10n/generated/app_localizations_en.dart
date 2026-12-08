@@ -9,10 +9,6 @@ class AppLocalizationsEn extends AppLocalizations {
   AppLocalizationsEn([String locale = 'en']) : super(locale);
 
   @override
-  String get webFeatureUnavailable =>
-      'This feature uses desktop files or media tools. Open Neiroha on desktop to use it.';
-
-  @override
   String get webStorageUnavailable =>
       'Neiroha could not open browser storage. Allow site storage or try a current browser.';
 
@@ -23,10 +19,6 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get webSessionAudio =>
       'Audio history is cleared when you reload. Download clips you want to keep.';
-
-  @override
-  String get webLocalAudioUnavailable =>
-      'Reference audio and avatar files require the desktop app.';
 
   @override
   String get webSpeechAdapterUnavailable =>
@@ -55,10 +47,6 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get webMiMoModelRetired =>
       'MiMo V2 TTS has retired. Choose mimo-v2.5-tts.';
-
-  @override
-  String get webSpeechLocalReference =>
-      'This character requires local reference audio. Use the desktop app or choose a character with a preset voice.';
 
   @override
   String get webSpeechPresetRequired =>
@@ -4585,4 +4573,8 @@ class AppLocalizationsEn extends AppLocalizations {
   @override
   String get webMediaDescription =>
       'The browser decodes and merges audio itself and exports WAV. FFmpeg formats, video muxing and loudness matching need the desktop app.';
+
+  @override
+  String get webSpeechServerReference =>
+      'GPT-SoVITS clone mode reads the reference clip from the server\'s own disk, which a browser cannot reach. Use a trained voice here, or the desktop app.';
 }

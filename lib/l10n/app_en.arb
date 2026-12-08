@@ -1,10 +1,8 @@
 {
   "@@locale": "en",
-  "webFeatureUnavailable": "This feature uses desktop files or media tools. Open Neiroha on desktop to use it.",
   "webStorageUnavailable": "Neiroha could not open browser storage. Allow site storage or try a current browser.",
   "webStorageDescription": "Providers, voices, projects and generated audio are stored in this browser, separately for each browser profile and site. Clearing site data removes them, so download a backup first.",
   "webSessionAudio": "Audio history is cleared when you reload. Download clips you want to keep.",
-  "webLocalAudioUnavailable": "Reference audio and avatar files require the desktop app.",
   "webSpeechAdapterUnavailable": "This provider adapter is unavailable for web previews. Choose a browser-compatible provider in the character settings.",
   "webSpeechProviderDisabled": "The provider for this character is disabled. Enable it or choose another provider in the character settings.",
   "webSpeechEndpointInvalid": "The provider URL is invalid. Enter a full HTTP(S) address in the provider settings.",
@@ -12,7 +10,6 @@
   "webGeminiLiveUnavailable": "This model requires Gemini Live. Choose a Gemini TTS model such as gemini-3.8-flash-tts.",
   "webOpenAiRealtimeWrongAdapter": "For Web playback with the official OpenAI endpoint, choose a Speech model. On desktop, choose the official OpenAI adapter for Realtime.",
   "webMiMoModelRetired": "MiMo V2 TTS has retired. Choose mimo-v2.5-tts.",
-  "webSpeechLocalReference": "This character requires local reference audio. Use the desktop app or choose a character with a preset voice.",
   "webSpeechPresetRequired": "Select an OpenAI preset voice in the character settings.",
   "webSpeechIncompatibleVoice": "This voice is incompatible with the selected model. Choose another voice in the character settings.",
   "quickTtsPlaybackMode": "Preview playback",
@@ -2229,5 +2226,6 @@
     }
   },
   "webApiUnavailable": "Browsers cannot host a local server, so the local API and MCP endpoint need the desktop app.",
-  "webMediaDescription": "The browser decodes and merges audio itself and exports WAV. FFmpeg formats, video muxing and loudness matching need the desktop app."
+  "webMediaDescription": "The browser decodes and merges audio itself and exports WAV. FFmpeg formats, video muxing and loudness matching need the desktop app.",
+  "webSpeechServerReference": "GPT-SoVITS clone mode reads the reference clip from the server''s own disk, which a browser cannot reach. Use a trained voice here, or the desktop app."
 }

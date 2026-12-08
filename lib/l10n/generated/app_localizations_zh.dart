@@ -9,9 +9,6 @@ class AppLocalizationsZh extends AppLocalizations {
   AppLocalizationsZh([String locale = 'zh']) : super(locale);
 
   @override
-  String get webFeatureUnavailable => '这个功能依赖桌面文件或媒体工具，请在 Neiroha 桌面端使用。';
-
-  @override
   String get webStorageUnavailable => 'Neiroha 无法打开浏览器存储。请允许站点存储，或换用新版浏览器。';
 
   @override
@@ -20,9 +17,6 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get webSessionAudio => '刷新后会清空试听历史。需要保留的片段可以下载。';
-
-  @override
-  String get webLocalAudioUnavailable => '参考音频和头像文件需要使用桌面端。';
 
   @override
   String get webSpeechAdapterUnavailable =>
@@ -48,9 +42,6 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get webMiMoModelRetired => 'MiMo V2 TTS 已停用。请选择 mimo-v2.5-tts。';
-
-  @override
-  String get webSpeechLocalReference => '此角色的合成需要本地参考音频，请使用桌面端或选择预设音色角色。';
 
   @override
   String get webSpeechPresetRequired => '请在角色设置中选择 OpenAI 预设音色。';
@@ -4413,4 +4404,8 @@ class AppLocalizationsZh extends AppLocalizations {
   @override
   String get webMediaDescription =>
       '浏览器自行解码与合并音频，导出为 WAV。FFmpeg 格式转换、视频封装和响度统一需要使用桌面端。';
+
+  @override
+  String get webSpeechServerReference =>
+      'GPT-SoVITS 克隆模式从服务端自己的磁盘读取参考音频，浏览器无法提供。请在网页端使用已训练音色，或改用桌面端。';
 }

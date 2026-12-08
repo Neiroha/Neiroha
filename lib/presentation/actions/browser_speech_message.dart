@@ -11,7 +11,7 @@ String browserSpeechMessage(AppLocalizations l10n, BrowserSpeechBlock block) =>
       BrowserSpeechBlock.openAiRealtimeWrongAdapter =>
         l10n.webOpenAiRealtimeWrongAdapter,
       BrowserSpeechBlock.retiredMiMo => l10n.webMiMoModelRetired,
-      BrowserSpeechBlock.localReference => l10n.webSpeechLocalReference,
+      BrowserSpeechBlock.serverReference => l10n.webSpeechServerReference,
       BrowserSpeechBlock.missingVoice => l10n.webSpeechPresetRequired,
       BrowserSpeechBlock.incompatibleVoice => l10n.webSpeechIncompatibleVoice,
     };

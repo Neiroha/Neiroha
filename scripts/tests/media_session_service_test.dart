@@ -83,7 +83,13 @@ void main() {
     });
   });
 
-  test('recording availability follows the installed native backends', () {
+  test('recording availability follows the installed backends', () {
+    expect(
+      const PlatformCapabilities(
+        NeirohaPlatform.web,
+      ).supportsMicrophoneRecording,
+      isTrue,
+    );
     expect(
       const PlatformCapabilities(
         NeirohaPlatform.windows,

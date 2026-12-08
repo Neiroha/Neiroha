@@ -98,12 +98,6 @@ abstract class AppLocalizations {
     Locale('zh'),
   ];
 
-  /// No description provided for @webFeatureUnavailable.
-  ///
-  /// In en, this message translates to:
-  /// **'This feature uses desktop files or media tools. Open Neiroha on desktop to use it.'**
-  String get webFeatureUnavailable;
-
   /// No description provided for @webStorageUnavailable.
   ///
   /// In en, this message translates to:
@@ -121,12 +115,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Audio history is cleared when you reload. Download clips you want to keep.'**
   String get webSessionAudio;
-
-  /// No description provided for @webLocalAudioUnavailable.
-  ///
-  /// In en, this message translates to:
-  /// **'Reference audio and avatar files require the desktop app.'**
-  String get webLocalAudioUnavailable;
 
   /// No description provided for @webSpeechAdapterUnavailable.
   ///
@@ -169,12 +157,6 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'MiMo V2 TTS has retired. Choose mimo-v2.5-tts.'**
   String get webMiMoModelRetired;
-
-  /// No description provided for @webSpeechLocalReference.
-  ///
-  /// In en, this message translates to:
-  /// **'This character requires local reference audio. Use the desktop app or choose a character with a preset voice.'**
-  String get webSpeechLocalReference;
 
   /// No description provided for @webSpeechPresetRequired.
   ///
@@ -8125,6 +8107,12 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'The browser decodes and merges audio itself and exports WAV. FFmpeg formats, video muxing and loudness matching need the desktop app.'**
   String get webMediaDescription;
+
+  /// No description provided for @webSpeechServerReference.
+  ///
+  /// In en, this message translates to:
+  /// **'GPT-SoVITS clone mode reads the reference clip from the server\'\'s own disk, which a browser cannot reach. Use a trained voice here, or the desktop app.'**
+  String get webSpeechServerReference;
 }
 
 class _AppLocalizationsDelegate

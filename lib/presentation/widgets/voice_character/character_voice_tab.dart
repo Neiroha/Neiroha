@@ -184,7 +184,7 @@ extension _CharacterVoiceTab on _CharacterInspectorState {
         ),
         SizedBox(height: 12),
       ],
-      if (!kIsWeb && a.refAudioPath != null) ...[
+      if (a.refAudioPath != null) ...[
         Text(
           AppLocalizations.of(context).uiREFERENCEAUDIO,
           style: TextStyle(

@@ -121,14 +121,26 @@ void main() {
       BrowserSpeechBlock.providerDisabled,
     );
     expect(
-      block(provider: _provider.copyWith(adapterType: 'indexTts')),
+      block(provider: _provider.copyWith(adapterType: 'systemTts')),
       BrowserSpeechBlock.adapterUnavailable,
+    );
+    expect(
+      block(provider: _provider.copyWith(adapterType: 'indexTts')),
+      isNot(BrowserSpeechBlock.adapterUnavailable),
     );
     expect(
       block(provider: _provider.copyWith(baseUrl: 'ws://localhost')),
       BrowserSpeechBlock.invalidEndpoint,
     );
-    expect(block(localFile: 'ref.wav'), BrowserSpeechBlock.localReference);
+    // Reference audio is stored in the browser file system.
+    expect(block(localFile: '/neiroha/voice_asset/ref.wav'), isNull);
+    expect(
+      block(
+        provider: _provider.copyWith(adapterType: 'gptSovits'),
+        localFile: '/neiroha/voice_asset/ref.wav',
+      ),
+      BrowserSpeechBlock.serverReference,
+    );
     expect(block(preset: null), BrowserSpeechBlock.missingVoice);
     expect(
       block(preset: 'marin', model: 'tts-1'),
@@ -146,10 +158,7 @@ void main() {
       browserSpeechBlock(provider: compatible, modelName: _realtime.first),
       isNull,
     );
-    expect(
-      browserSpeechBlock(provider: mimo, modelName: ''),
-      BrowserSpeechBlock.localReference,
-    );
+    expect(browserSpeechBlock(provider: mimo, modelName: ''), isNull);
   });
 
   test(

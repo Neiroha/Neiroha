@@ -311,9 +311,6 @@ extension _CreateCharacterLoading on _CreateCharacterDialogState {
 
   /// Build the reference audio picker with voice asset library support.
   List<Widget> _buildRefAudioPicker() {
-    if (kIsWeb) {
-      return [Text(AppLocalizations.of(context).webLocalAudioUnavailable)];
-    }
     return [
       VoiceCharacterSectionLabel(
         AppLocalizations.of(context).sectionReferenceAudio,

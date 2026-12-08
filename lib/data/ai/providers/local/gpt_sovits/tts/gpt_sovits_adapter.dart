@@ -3,6 +3,7 @@ import 'dart:typed_data';
 import 'package:dio/dio.dart';
 import 'package:neiroha/data/ai/core/tts_adapter.dart';
 import 'package:neiroha/data/ai/protocols/http/http_error_message.dart';
+import 'package:flutter/foundation.dart' show kIsWeb;
 
 /// Adapter for the Neiroha GPT-SoVITS launcher.
 ///
@@ -73,6 +74,13 @@ class GptSovitsAdapter extends TtsAdapter {
   }
 
   Future<TtsResult> _synthesizeClone(TtsRequest request) async {
+    if (kIsWeb) {
+      // The server opens ref_audio_path itself; browser files are not there.
+      throw UnsupportedError(
+        'GPT-SoVITS clone mode needs a reference file on the server disk; '
+        'use a trained voice in the browser.',
+      );
+    }
     final body = <String, dynamic>{
       'model': _openAiModelName,
       'input': request.text,

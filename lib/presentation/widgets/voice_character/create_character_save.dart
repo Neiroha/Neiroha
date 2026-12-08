@@ -53,9 +53,7 @@ extension _CreateCharacterSave on _CreateCharacterDialogState {
     // The first unmet requirement of the chosen engine and mode.
     final problem = [
       if (needsRefAudio && refAudio == null)
-        kIsWeb
-            ? l10n.webLocalAudioUnavailable
-            : _isCosyVoice && _cosyVoiceMode == 'cross_lingual'
+        _isCosyVoice && _cosyVoiceMode == 'cross_lingual'
             ? 'Cross Lingual mode requires a Reference Audio or a Profile Name'
             : _isVoxCpm2
             ? 'VoxCPM2 ${_voxcpmMode == 'ultimate_clone' ? 'Ultra Clone' : 'Clone'} needs a Reference Audio or a Registered Voice'

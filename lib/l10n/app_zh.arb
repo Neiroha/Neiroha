@@ -1,10 +1,8 @@
 {
   "@@locale": "zh",
-  "webFeatureUnavailable": "这个功能依赖桌面文件或媒体工具，请在 Neiroha 桌面端使用。",
   "webStorageUnavailable": "Neiroha 无法打开浏览器存储。请允许站点存储，或换用新版浏览器。",
   "webStorageDescription": "服务商、音色、工程和生成的音频保存在当前浏览器，按浏览器配置和站点分别存放。清除站点数据会一并删除，请先下载备份。",
   "webSessionAudio": "刷新后会清空试听历史。需要保留的片段可以下载。",
-  "webLocalAudioUnavailable": "参考音频和头像文件需要使用桌面端。",
   "webSpeechAdapterUnavailable": "此服务商适配器不支持 Web 试听。请在角色设置中选择可在浏览器使用的服务商。",
   "webSpeechProviderDisabled": "此角色的服务商已禁用。请启用服务商，或在角色设置中更换。",
   "webSpeechEndpointInvalid": "服务商地址无效。请在服务商设置中填写完整的 HTTP(S) 地址。",
@@ -12,7 +10,6 @@
   "webGeminiLiveUnavailable": "此模型需要 Gemini Live。请选择 gemini-3.8-flash-tts 等 Gemini TTS 模型。",
   "webOpenAiRealtimeWrongAdapter": "在 Web 使用 OpenAI 官方地址时请选择 Speech 模型。桌面端使用 Realtime 时请选择 OpenAI 官方适配器。",
   "webMiMoModelRetired": "MiMo V2 TTS 已停用。请选择 mimo-v2.5-tts。",
-  "webSpeechLocalReference": "此角色的合成需要本地参考音频，请使用桌面端或选择预设音色角色。",
   "webSpeechPresetRequired": "请在角色设置中选择 OpenAI 预设音色。",
   "webSpeechIncompatibleVoice": "此音色与所选模型不兼容。请在角色设置中重新选择音色。",
   "quickTtsPlaybackMode": "试听播放方式",
@@ -1396,5 +1393,6 @@
   "webStorageCleared": "已清除生成的音频。",
   "webStorageWriteFailed": "无法在浏览器中保存文件：{error}",
   "webApiUnavailable": "浏览器无法运行本机服务，本机 API 与 MCP 需要使用桌面端。",
-  "webMediaDescription": "浏览器自行解码与合并音频，导出为 WAV。FFmpeg 格式转换、视频封装和响度统一需要使用桌面端。"
+  "webMediaDescription": "浏览器自行解码与合并音频，导出为 WAV。FFmpeg 格式转换、视频封装和响度统一需要使用桌面端。",
+  "webSpeechServerReference": "GPT-SoVITS 克隆模式从服务端自己的磁盘读取参考音频，浏览器无法提供。请在网页端使用已训练音色，或改用桌面端。"
 }

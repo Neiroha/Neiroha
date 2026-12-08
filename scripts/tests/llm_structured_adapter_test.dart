@@ -4,6 +4,7 @@ import 'dart:io';
 
 import 'package:flutter_test/flutter_test.dart';
 import 'package:neiroha/data/ai/protocols/openai/llm_chat_adapter.dart';
+import 'package:neiroha/data/ai/protocols/openai/think_block.dart';
 import 'package:neiroha/domain/synthesis/tts_cancellation.dart';
 
 void main() {
@@ -139,5 +140,29 @@ void main() {
     token.cancel();
     await assertion;
     gate.complete();
+  });
+
+  test('inline <think> blocks are dropped before JSON parsing', () async {
+    final adapter = await server((request, _) async {
+      request.response
+        ..headers.contentType = ContentType.json
+        ..write(
+          jsonEncode({
+            'choices': [
+              {
+                'finish_reason': 'stop',
+                'message': {
+                  'content': '<think>\nShape: {}.\n</think>\n{"a": 1}',
+                },
+              },
+            ],
+          }),
+        );
+    });
+    expect((await call(adapter)).object, {'a': 1});
+    expect(
+      stripThinkBlock('plain <think>kept</think>'),
+      'plain <think>kept</think>',
+    );
   });
 }

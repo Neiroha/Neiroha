@@ -2,6 +2,7 @@ import 'dart:convert';
 
 import 'package:dio/dio.dart';
 import 'package:neiroha/data/ai/protocols/openai/responses_llm_transport.dart';
+import 'package:neiroha/data/ai/protocols/openai/think_block.dart';
 import 'package:neiroha/data/database/app_database.dart' as db;
 import 'package:neiroha/data/services/capabilities/role_ai_connection.dart';
 import 'package:neiroha/domain/capabilities/model_capability.dart';
@@ -319,7 +320,7 @@ class LlmChatAdapter {
     }
     final message = (choices.first as Map?)?['message'] as Map?;
     final content = message?['content'];
-    if (content is String) return content;
+    if (content is String) return stripThinkBlock(content);
     // OpenAI/Anthropic-style content parts: pick the text segments.
     if (content is List) {
       final parts = <String>[];
@@ -334,7 +335,7 @@ class LlmChatAdapter {
           parts.add(item.toString());
         }
       }
-      return parts.join();
+      return stripThinkBlock(parts.join());
     }
     throw const LlmChatException('LLM response had no string content');
   }

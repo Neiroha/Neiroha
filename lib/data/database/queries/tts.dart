@@ -35,6 +35,11 @@ extension AppDatabaseTtsQueries on AppDatabase {
 
   Future<int> clearQuickTtsHistory() => delete(quickTtsHistories).go();
 
+  Future<List<QuickTtsHistory>> getQuickTtsHistoryForAsset(String assetId) =>
+      (select(
+        quickTtsHistories,
+      )..where((t) => t.voiceAssetId.equals(assetId))).get();
+
   Future<int> clearQuickTtsHistoryForAsset(String assetId) => (delete(
     quickTtsHistories,
   )..where((t) => t.voiceAssetId.equals(assetId))).go();

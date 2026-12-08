@@ -217,12 +217,19 @@ class _QuickTtsPanelState extends ConsumerState<QuickTtsPanel> {
                       await ref
                           .read(playbackNotifierProvider.notifier)
                           .stopIfSourceTag(voiceBankQuickTestPlaybackSource);
-                      // Saved voice assets are copies, so the clips can go.
-                      final entries = historyAsync.value ?? const [];
-                      for (final entry in entries) {
-                        if (entry.voiceAssetId != asset.id) continue;
+                      // Only clips in the app's Quick Test cache go; MCP can
+                      // record files it wrote to the user's own folders.
+                      // Saved voice assets are copies elsewhere.
+                      final cache = p.join(
+                        PathService.instance.voiceAssetRoot.path,
+                        'quick_tts',
+                      );
+                      for (final entry
+                          in await database.getQuickTtsHistoryForAsset(
+                            asset.id,
+                          )) {
                         final path = entry.audioPath;
-                        if (path == null) continue;
+                        if (path == null || !p.isWithin(cache, path)) continue;
                         try {
                           await File(path).delete();
                         } catch (_) {}

@@ -81,7 +81,6 @@ class _BrowserFileStore {
   final _dirty = <String>{};
   Timer? _syncTimer;
   Future<void>? _syncing;
-  bool _syncAgain = false;
   final _urls = <String, ({String stamp, String url})>{};
 
   Future<void> install() => _installing ??= _install();
@@ -99,8 +98,11 @@ class _BrowserFileStore {
     io.IOOverrides.global = _Overrides(fs);
     // Renames and RandomAccessFile writes do not reach opHandle; a slow
     // sweep catches them (the diff walk only stores what changed).
+    // After a failed write it waits for the next change or explicit flush.
     Timer.periodic(const Duration(seconds: 5), (_) {
-      if (_syncing == null) unawaited(flush());
+      if (_syncing == null && browserStorageWarning.value == null) {
+        unawaited(flush());
+      }
     });
     web.document.addEventListener(
       'visibilitychange',
@@ -203,9 +205,10 @@ class _BrowserFileStore {
       _dirty.clear();
       return;
     }
-    if (_syncing != null) {
-      _syncAgain = true;
-      return _syncing;
+    // A sync already running may have walked the tree before this
+    // caller's write; wait for it, then run one that sees the write.
+    for (var running = _syncing; running != null; running = _syncing) {
+      await running;
     }
     final run = _sync();
     _syncing = run;
@@ -213,10 +216,6 @@ class _BrowserFileStore {
       await run;
     } finally {
       _syncing = null;
-    }
-    if (_syncAgain) {
-      _syncAgain = false;
-      await flush();
     }
   }
 

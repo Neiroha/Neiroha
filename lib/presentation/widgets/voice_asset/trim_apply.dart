@@ -183,22 +183,13 @@ Future<bool> applyTrim({
 
   String finalPath;
   if (result.replaceOriginal) {
-    // A browser cut is WAV; keep the name honest so uploads declare the
-    // right type. The caller stores the new path.
-    finalPath = p.extension(audioPath).toLowerCase() == ext
-        ? audioPath
-        : p.setExtension(audioPath, ext);
-    for (
-      var i = 2;
-      finalPath != audioPath && await File(finalPath).exists();
-      i++
-    ) {
-      finalPath = p.join(dir, '$base ($i)$ext');
-    }
+    // The path stays the same so characters referencing this clip keep
+    // working; a browser cut is WAV, which playback and uploads detect.
     try {
       await File(audioPath).delete();
     } catch (_) {}
-    await File(tempPath).rename(finalPath);
+    await File(tempPath).rename(audioPath);
+    finalPath = audioPath;
   } else {
     finalPath = p.join(dir, '${base}_trim$ext');
     // If a sibling already exists, keep bumping a counter.

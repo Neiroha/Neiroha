@@ -10,6 +10,7 @@ import 'package:path/path.dart' as p;
 import 'package:web/web.dart' as web;
 
 import 'browser_storage_usage.dart';
+import 'package:neiroha/data/ai/protocols/audio/wav_utils.dart';
 
 export 'browser_storage_usage.dart';
 
@@ -304,7 +305,10 @@ class _BrowserFileStore {
     final url = web.URL.createObjectURL(
       web.Blob(
         [bytes.toJS].toJS,
-        web.BlobPropertyBag(type: browserMimeType(path)),
+        // Loudness matching rewrites clips as WAV under their old name.
+        web.BlobPropertyBag(
+          type: isRiffWav(bytes) ? 'audio/wav' : browserMimeType(path),
+        ),
       ),
     );
     _urls[path] = (stamp: stamp, url: url);

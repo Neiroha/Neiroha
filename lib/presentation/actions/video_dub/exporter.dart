@@ -11,6 +11,10 @@ import 'package:neiroha/presentation/widgets/export_progress.dart';
 import 'package:neiroha/presentation/widgets/video_dub/tracks.dart';
 import 'package:neiroha/providers/app_providers.dart';
 import 'package:path/path.dart' as p;
+import 'package:neiroha/data/services/browser_audio/browser_audio_decoder.dart';
+import 'package:neiroha/data/services/browser_audio/browser_audio_edit.dart';
+import 'package:neiroha/data/services/browser_audio/audio_mixer.dart';
+import 'package:neiroha/data/services/browser_audio/decoded_audio.dart';
 
 /// Mux the project into a single MP4: V1 video + (optional) original
 /// audio + every generated TTS cue + every imported A3 audio clip,
@@ -181,7 +185,9 @@ Future<void> exportVideoDubAudio({
     context,
   ).uiNothingToExportNoGeneratedTTSA3AudioOrUnmutedV1;
   final capabilities = ref.read(platformCapabilitiesProvider);
-  if (!capabilities.supportsLocalAudioMuxing) {
+  // Browsers mix with Web Audio decoding and write a WAV.
+  final inBrowser = capabilities.isWeb && canDecodeAudioInBrowser;
+  if (!inBrowser && !capabilities.supportsLocalAudioMuxing) {
     _snack(
       context,
       AppLocalizations.of(
@@ -191,7 +197,7 @@ Future<void> exportVideoDubAudio({
     return;
   }
   final ffmpeg = ref.read(ffmpegServiceProvider);
-  if (!await ffmpeg.isAvailable()) {
+  if (!inBrowser && !await ffmpeg.isAvailable()) {
     if (!context.mounted) return;
     _snack(
       context,
@@ -224,7 +230,7 @@ Future<void> exportVideoDubAudio({
   }
 
   final prefs = await ref.read(exportPrefsServiceProvider).load();
-  final ext = prefs.audioExtension;
+  final ext = inBrowser ? '.wav' : prefs.audioExtension;
   final defaultName = '${safeFileStem(project.name)}_dub$ext';
   String? outPath;
   try {
@@ -239,6 +245,18 @@ Future<void> exportVideoDubAudio({
   }
   if (outPath == null || outPath.isEmpty) return;
   if (!outPath.toLowerCase().endsWith(ext)) outPath = '$outPath$ext';
+
+  if (inBrowser) {
+    if (!context.mounted) return;
+    await _exportDubAudioInBrowser(
+      context,
+      overlays: overlays,
+      originalPath: includeOriginal ? src : null,
+      outPath: outPath,
+      taskLabel: exportingAudioTaskLabel,
+    );
+    return;
+  }
 
   final ffmpegPath = await ffmpeg.resolvePath();
   final args = buildDubAudioExportArgs(
@@ -395,4 +413,38 @@ String _msToFilename(int ms) {
   final msR = d.inMilliseconds.remainder(1000);
   String two(int n) => n.toString().padLeft(2, '0');
   return '${two(m)}-${two(s)}-${msR.toString().padLeft(3, '0')}';
+}
+
+/// Mixes the dubbed lines (and the video's own track) in the browser.
+Future<void> _exportDubAudioInBrowser(
+  BuildContext context, {
+  required List<DubAudioOverlay> overlays,
+  required String? originalPath,
+  required String outPath,
+  required String taskLabel,
+}) async {
+  final messenger = ScaffoldMessenger.of(context);
+  final l10n = AppLocalizations.of(context);
+  messenger.showSnackBar(SnackBar(content: Text(taskLabel)));
+  try {
+    const rate = 48000;
+    Future<DecodedAudio> decode(String path) async =>
+        decodeAudioInBrowser(await File(path).readAsBytes(), sampleRate: rate);
+    final clips = <PlacedAudio>[
+      if (originalPath != null) (audio: await decode(originalPath), startMs: 0),
+      for (final o in overlays)
+        (audio: await decode(o.path), startMs: o.startMs),
+    ];
+    await File(
+      outPath,
+    ).writeAsBytes(encodeWav(mixAudio(clips, sampleRate: rate)), flush: true);
+    messenger.hideCurrentSnackBar();
+    if (!context.mounted) return;
+    await showExportSuccessDialog(context: context, filePath: outPath);
+  } catch (e) {
+    messenger.hideCurrentSnackBar();
+    messenger.showSnackBar(
+      SnackBar(content: Text(l10n.uiAudioExportFailed(e))),
+    );
+  }
 }

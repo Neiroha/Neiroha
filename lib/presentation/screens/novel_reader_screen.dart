@@ -45,6 +45,8 @@ import 'package:neiroha/providers/app_providers.dart';
 import 'package:neiroha/providers/playback_provider.dart';
 import 'package:path/path.dart' as p;
 import 'package:uuid/uuid.dart';
+import 'package:neiroha/data/services/browser_audio/browser_audio_decoder.dart';
+import 'package:neiroha/data/services/browser_audio/wav_merger.dart';
 
 part '../widgets/novel_reader/editor.dart';
 part '../widgets/novel_reader/playback.dart';

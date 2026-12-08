@@ -1,7 +1,6 @@
 import 'dart:async';
 import 'dart:convert';
 
-import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:neiroha/data/ai/registry/capability_router.dart';
@@ -144,15 +143,15 @@ class _ChatViewState extends ConsumerState<ChatView> {
     super.dispose();
   }
 
-  /// Phrase-by-phrase VC decodes encoded converters with FFmpeg, only when
-  /// it is installed; otherwise a reply is converted as one file.
+  /// Phrase-by-phrase VC decodes encoded converters with FFmpeg when it is
+  /// installed, or the browser's codecs on Web; otherwise a reply is
+  /// converted as one file.
   Future<ConversationFactory?> _factory() async {
     final router = ref.read(aiCapabilityRouterProvider).value;
     if (router == null) return null;
     final service = ref.read(ffmpegServiceProvider);
-    final ffmpeg = kIsWeb || !await service.isAvailable()
-        ? null
-        : MediaPcmDecoder(service);
+    final candidate = MediaPcmDecoder(service);
+    final ffmpeg = await candidate.isAvailable() ? candidate : null;
     return ConversationFactory(
       router,
       decode: ffmpeg == null

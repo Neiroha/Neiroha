@@ -2,13 +2,27 @@ import 'dart:io';
 import 'dart:typed_data';
 
 import 'package:neiroha/data/storage/ffmpeg_service.dart';
+import 'package:neiroha/data/services/browser_audio/browser_audio_decoder.dart';
+import 'package:neiroha/data/services/browser_audio/decoded_audio.dart';
 
-/// Decodes any audio or video file to PCM16 mono with FFmpeg (desktop).
+/// Decodes any audio or video file to PCM16 mono: with FFmpeg on desktop,
+/// with the browser's own codecs (Web Audio) on Web.
 class MediaPcmDecoder {
   const MediaPcmDecoder(this.ffmpeg);
   final FFmpegService ffmpeg;
 
+  /// Whether files can be decoded here at all.
+  Future<bool> isAvailable() async =>
+      canDecodeAudioInBrowser || await ffmpeg.isAvailable();
+
   Future<Uint8List> decode(String path, {int sampleRate = 16000}) async {
+    if (canDecodeAudioInBrowser) {
+      final audio = await decodeAudioInBrowser(
+        await File(path).readAsBytes(),
+        sampleRate: sampleRate,
+      );
+      return pcm16Mono(audio);
+    }
     if (!await ffmpeg.isAvailable()) {
       throw StateError('FFmpeg is required to read this media file.');
     }

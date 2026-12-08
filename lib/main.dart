@@ -85,16 +85,16 @@ class _NeirohaAppState extends ConsumerState<NeirohaApp> {
   void initState() {
     super.initState();
     // Every app synthesis path runs the character's processing chain.
-    // Desktop decodes encoded engines with FFmpeg so they stream by sentence.
+    // Encoded engines are decoded (FFmpeg, or Web Audio in browsers) so
+    // they stream by sentence.
     final ffmpeg = ref.read(ffmpegServiceProvider);
-    final decoder = kIsWeb ? null : MediaPcmDecoder(ffmpeg);
+    // Browsers decode with Web Audio instead.
+    final decoder = MediaPcmDecoder(ffmpeg);
     final chains = VoiceChainHook(
       ref.read(databaseProvider),
-      decode: decoder == null
-          ? null
-          : (bytes, format) =>
-                decodeSpeechBytes(decoder, bytes, format.extension),
-      decodeAvailable: ffmpeg.isAvailable,
+      decode: (bytes, format) =>
+          decodeSpeechBytes(decoder, bytes, format.extension),
+      decodeAvailable: decoder.isAvailable,
     );
     ref.read(ttsQueueServiceProvider)
       ..voiceChains = chains.wrap

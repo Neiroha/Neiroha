@@ -10,6 +10,9 @@ import 'package:neiroha/presentation/theme/app_theme.dart';
 import 'package:neiroha/providers/app_providers.dart';
 import 'package:neiroha/l10n/generated/app_localizations.dart';
 import 'package:neiroha/data/storage/media_sources.dart';
+import 'package:neiroha/data/services/browser_audio/browser_audio_decoder.dart';
+import 'package:neiroha/data/services/browser_audio/browser_audio_edit.dart';
+import 'package:neiroha/data/storage/ffmpeg_service.dart';
 
 part 'trim_apply.dart';
 
@@ -77,6 +80,19 @@ class _TrimDialogState extends ConsumerState<TrimDialog> {
 
   Future<void> _loadWaveform() async {
     final capabilities = ref.read(platformCapabilitiesProvider);
+    if (canDecodeAudioInBrowser) {
+      List<double>? peaks;
+      try {
+        peaks = await waveformPeaksInBrowser(widget.audioPath);
+      } catch (_) {}
+      if (mounted) {
+        setState(() {
+          _peaks = peaks;
+          _waveformLoading = false;
+        });
+      }
+      return;
+    }
     if (!capabilities.supportsFfmpegCli) {
       if (mounted) setState(() => _waveformLoading = false);
       return;

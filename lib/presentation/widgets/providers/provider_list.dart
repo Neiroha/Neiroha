@@ -12,6 +12,7 @@ import 'package:neiroha/presentation/widgets/providers/provider_draft.dart';
 import 'package:neiroha/providers/app_providers.dart';
 
 import 'provider_hub.dart';
+import 'provider_retirement_notice.dart';
 
 /// Asks for a new connection and opens it.
 void showAddProviderDialog(BuildContext context, WidgetRef ref) {
@@ -227,6 +228,7 @@ class _ProviderRow extends ConsumerWidget {
                         ),
                       ),
                       CapabilityBadges(provider: provider),
+                      ProviderRetirementChip(provider: provider),
                       if (!supported)
                         Text(
                           l10n.uiUnavailableOnThisPlatform,

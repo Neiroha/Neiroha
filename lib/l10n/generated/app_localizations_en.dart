@@ -3583,6 +3583,63 @@ class AppLocalizationsEn extends AppLocalizations {
   String get retireLater => 'Later';
 
   @override
+  String retireBannerPast(int count, Object date) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count characters use models',
+      one: '1 character uses a model',
+    );
+    return '$_temp0 that stopped working on $date.';
+  }
+
+  @override
+  String retireNotice(Object date, int days) {
+    String _temp0 = intl.Intl.pluralLogic(
+      days,
+      locale: localeName,
+      other: '$days days',
+      one: '1 day',
+    );
+    return 'Some speech models stop working on $date ($_temp0 left)';
+  }
+
+  @override
+  String retireNoticePast(Object date) {
+    return 'Some speech models stopped working on $date';
+  }
+
+  @override
+  String retireNoticeModels(Object models) {
+    return 'Affected: $models.';
+  }
+
+  @override
+  String retireNoticeUses(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count characters on this connection still use them.',
+      one: '1 character on this connection still uses them.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String retireNoticeDefault(Object model) {
+    return 'The default model of this connection is $model.';
+  }
+
+  @override
+  String get retireNoticeClear =>
+      'Nothing on this connection uses them, so there is nothing to change.';
+
+  @override
+  String retireNoticeOfficial(Object model) {
+    return 'This adapter cannot run the replacement, $model. Add an OpenAI TTS (Official) connection and move the characters there.';
+  }
+
+  @override
   String get chainTrim => 'Trim silence';
 
   @override

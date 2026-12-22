@@ -3466,6 +3466,44 @@ class AppLocalizationsZh extends AppLocalizations {
   String get retireLater => '稍后';
 
   @override
+  String retireBannerPast(int count, Object date) {
+    return '$count 个角色使用的模型已于 $date 停用。';
+  }
+
+  @override
+  String retireNotice(Object date, int days) {
+    return '部分语音合成模型将于 $date 停用（还剩 $days 天）';
+  }
+
+  @override
+  String retireNoticePast(Object date) {
+    return '部分语音合成模型已于 $date 停用';
+  }
+
+  @override
+  String retireNoticeModels(Object models) {
+    return '涉及模型：$models。';
+  }
+
+  @override
+  String retireNoticeUses(int count) {
+    return '此连接有 $count 个角色仍在使用。';
+  }
+
+  @override
+  String retireNoticeDefault(Object model) {
+    return '此连接的默认模型是 $model。';
+  }
+
+  @override
+  String get retireNoticeClear => '此连接没有使用这些模型，无需处理。';
+
+  @override
+  String retireNoticeOfficial(Object model) {
+    return '当前适配器无法使用替代模型 $model。请添加「OpenAI TTS (Official)」连接，并将角色改到该连接。';
+  }
+
+  @override
   String get chainTrim => '去静音';
 
   @override

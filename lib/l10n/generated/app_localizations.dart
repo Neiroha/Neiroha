@@ -6434,6 +6434,54 @@ abstract class AppLocalizations {
   /// **'Later'**
   String get retireLater;
 
+  /// No description provided for @retireBannerPast.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 character uses a model} other{{count} characters use models}} that stopped working on {date}.'**
+  String retireBannerPast(int count, Object date);
+
+  /// No description provided for @retireNotice.
+  ///
+  /// In en, this message translates to:
+  /// **'Some speech models stop working on {date} ({days, plural, =1{1 day} other{{days} days}} left)'**
+  String retireNotice(Object date, int days);
+
+  /// No description provided for @retireNoticePast.
+  ///
+  /// In en, this message translates to:
+  /// **'Some speech models stopped working on {date}'**
+  String retireNoticePast(Object date);
+
+  /// No description provided for @retireNoticeModels.
+  ///
+  /// In en, this message translates to:
+  /// **'Affected: {models}.'**
+  String retireNoticeModels(Object models);
+
+  /// No description provided for @retireNoticeUses.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 character on this connection still uses them.} other{{count} characters on this connection still use them.}}'**
+  String retireNoticeUses(int count);
+
+  /// No description provided for @retireNoticeDefault.
+  ///
+  /// In en, this message translates to:
+  /// **'The default model of this connection is {model}.'**
+  String retireNoticeDefault(Object model);
+
+  /// No description provided for @retireNoticeClear.
+  ///
+  /// In en, this message translates to:
+  /// **'Nothing on this connection uses them, so there is nothing to change.'**
+  String get retireNoticeClear;
+
+  /// No description provided for @retireNoticeOfficial.
+  ///
+  /// In en, this message translates to:
+  /// **'This adapter cannot run the replacement, {model}. Add an OpenAI TTS (Official) connection and move the characters there.'**
+  String retireNoticeOfficial(Object model);
+
   /// No description provided for @chainTrim.
   ///
   /// In en, this message translates to:

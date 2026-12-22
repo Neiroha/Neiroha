@@ -39,6 +39,18 @@ class _ProviderEditorState extends ConsumerState<ProviderEditor> {
     ref.read(platformCapabilitiesProvider),
   );
 
+  /// Migrating a retiring model rewrites the saved default; without this the
+  /// next save would put the old one back.
+  @override
+  void didUpdateWidget(ProviderEditor old) {
+    super.didUpdateWidget(old);
+    final was = old.provider.defaultModelName;
+    final saved = widget.provider.defaultModelName;
+    if (was != saved && _draft.model.text.trim() == was.trim()) {
+      _draft.model.text = saved;
+    }
+  }
+
   @override
   void dispose() {
     _draft.dispose();

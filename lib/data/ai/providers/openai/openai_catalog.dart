@@ -5,6 +5,7 @@ import 'package:neiroha/domain/ai/model_descriptor.dart';
 
 const _speechShutdown = OpenAiTtsAdapter.speechApiShutdown; // 2027-01-06
 const _sttShutdown = '2027-02-26';
+const _realtime2Shutdown = '2027-06-01';
 
 ModelDescriptor _m(
   String id,
@@ -12,7 +13,6 @@ ModelDescriptor _m(
   AiProtocol protocol, {
   String name = '',
   Set<String> features = const {},
-  Set<AiPlatform> platforms = allPlatforms,
   ModelLifecycle lifecycle = ModelLifecycle.ga,
   String? shutdownAt,
   String? replacement,
@@ -23,7 +23,6 @@ ModelDescriptor _m(
   protocol: protocol,
   displayName: name,
   features: features,
-  platforms: platforms,
   lifecycle: shutdownAt != null ? ModelLifecycle.deprecated : lifecycle,
   shutdownAt: shutdownAt,
   replacement: replacement,
@@ -63,7 +62,6 @@ final List<ModelDescriptor> openAiCatalog = [
     AiCapability.tts,
     AiProtocol.openAiRealtime,
     features: _realtimeTts,
-    platforms: nativePlatforms,
     isDefault: true,
   ),
   _m(
@@ -71,7 +69,6 @@ final List<ModelDescriptor> openAiCatalog = [
     AiCapability.tts,
     AiProtocol.openAiRealtime,
     features: _realtimeTts,
-    platforms: nativePlatforms,
   ),
   for (final id in const ['gpt-4o-mini-tts', 'tts-1-hd', 'tts-1'])
     _m(
@@ -103,14 +100,12 @@ final List<ModelDescriptor> openAiCatalog = [
     AiProtocol.openAiRealtimeTranscription,
     name: 'GPT Live Transcribe (streaming)',
     features: const {AiFeature.streamingTranscription},
-    platforms: nativePlatforms,
   ),
   _m(
     'gpt-realtime-whisper',
     AiCapability.stt,
     AiProtocol.openAiRealtimeTranscription,
     features: const {AiFeature.streamingTranscription},
-    platforms: nativePlatforms,
   ),
   _m(
     'gpt-4o-transcribe-diarize',
@@ -136,23 +131,28 @@ final List<ModelDescriptor> openAiCatalog = [
   for (final (id, isDefault) in const [
     ('gpt-realtime-2.1', true),
     ('gpt-realtime-2.1-mini', false),
-    ('gpt-realtime-2', false),
   ])
     _m(
       id,
       AiCapability.realtime,
       AiProtocol.openAiRealtime,
       features: _realtime,
-      platforms: nativePlatforms,
       isDefault: isDefault,
     ),
+  _m(
+    'gpt-realtime-2',
+    AiCapability.realtime,
+    AiProtocol.openAiRealtime,
+    features: _realtime,
+    shutdownAt: _realtime2Shutdown,
+    replacement: 'gpt-realtime-2.1',
+  ),
   // Speech translation.
   _m(
     'gpt-realtime-translate',
     AiCapability.translate,
     AiProtocol.openAiRealtimeTranslation,
     features: const {AiFeature.audioOutput, AiFeature.sourceTranscript},
-    platforms: nativePlatforms,
     isDefault: true,
   ),
 ];

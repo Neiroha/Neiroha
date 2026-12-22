@@ -17,6 +17,7 @@ import 'package:uuid/uuid.dart';
 
 import 'provider_draft.dart';
 import 'provider_models.dart';
+import 'provider_retirement_notice.dart';
 import 'package:neiroha/presentation/theme/app_colors.dart';
 
 /// Speech synthesis of one connection: its TTS models with their built-in
@@ -148,6 +149,7 @@ class _ProviderSpeechTabState extends ConsumerState<ProviderSpeechTab> {
     return ListView(
       padding: const EdgeInsets.fromLTRB(24, 8, 24, 24),
       children: [
+        ProviderRetirementNotice(provider: widget.provider),
         if (connection != null)
           CapabilitySwitch(connectionId: _id, cap: AiCapability.tts),
         SectionHeader(

@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
+import 'package:neiroha/data/database/app_database.dart' as db;
+import 'package:neiroha/data/ai/registry/plugin_registry.dart';
 import 'package:neiroha/data/services/capabilities/model_retirement.dart';
 import 'package:neiroha/domain/ai/ai.dart';
 import 'package:neiroha/l10n/generated/app_localizations.dart';
@@ -8,14 +10,19 @@ import 'package:neiroha/presentation/theme/app_colors.dart';
 
 /// Small red "Retires yyyy-MM-dd" tag for model rows.
 class RetirementChip extends StatelessWidget {
-  const RetirementChip({super.key, required this.shutdownAt});
+  const RetirementChip({
+    super.key,
+    required this.shutdownAt,
+    this.padding = const EdgeInsets.only(left: 4),
+  });
   final String shutdownAt;
+  final EdgeInsets padding;
 
   @override
   Widget build(BuildContext context) {
     final color = context.colors.danger;
     return Padding(
-      padding: const EdgeInsets.only(left: 4),
+      padding: padding,
       child: Container(
         padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
         decoration: BoxDecoration(
@@ -83,7 +90,9 @@ class _RetirementBannerState extends ConsumerState<RetirementBanner> {
             const SizedBox(width: 8),
             Expanded(
               child: Text(
-                l10n.retireBanner(uses.length, date, days < 0 ? 0 : days),
+                days > 0
+                    ? l10n.retireBanner(uses.length, date, days)
+                    : l10n.retireBannerPast(uses.length, date),
                 style: TextStyle(fontSize: 13, color: scheme.onSurface),
               ),
             ),
@@ -103,29 +112,47 @@ class _RetirementBannerState extends ConsumerState<RetirementBanner> {
   }
 
   Future<void> _migrate(List<RetiringUse> uses) async {
-    final platform = aiPlatformOf(ref.read(platformCapabilitiesProvider));
-    final ok = await showDialog<bool>(
-      context: context,
-      builder: (_) => RetirementMigrationDialog(uses: uses, platform: platform),
-    );
-    if (ok != true || !mounted) return;
     setState(() => _busy = true);
     try {
-      final moved = await migrateRetiring(
-        ref.read(databaseProvider),
-        uses,
-        platform: platform,
-      );
-      if (!mounted) return;
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(AppLocalizations.of(context).retireMigrated(moved)),
-        ),
-      );
+      await runRetirementMigration(context, ref, uses);
     } finally {
       if (mounted) setState(() => _busy = false);
     }
   }
+}
+
+/// Shows what would move, then moves the characters in [uses] and the
+/// default model of [defaults] once confirmed.
+Future<void> runRetirementMigration(
+  BuildContext context,
+  WidgetRef ref,
+  List<RetiringUse> uses, {
+  List<db.TtsProvider> defaults = const [],
+}) async {
+  final l10n = AppLocalizations.of(context);
+  final messenger = ScaffoldMessenger.of(context);
+  final database = ref.read(databaseProvider);
+  final platform = aiPlatformOf(ref.read(platformCapabilitiesProvider));
+  final ok = await showDialog<bool>(
+    context: context,
+    builder: (_) => RetirementMigrationDialog(
+      uses: uses,
+      defaults: defaults,
+      platform: platform,
+    ),
+  );
+  if (ok != true) return;
+  final moved = await migrateRetiring(
+    database,
+    uses,
+    platform: platform,
+    defaults: defaults,
+  );
+  messenger.showSnackBar(
+    SnackBar(
+      content: Text(moved == 0 ? l10n.uiSaved : l10n.retireMigrated(moved)),
+    ),
+  );
 }
 
 /// Lists what each character moves to; characters without a replacement on
@@ -135,8 +162,12 @@ class RetirementMigrationDialog extends StatelessWidget {
     super.key,
     required this.uses,
     required this.platform,
+    this.defaults = const [],
   });
   final List<RetiringUse> uses;
+
+  /// Providers whose default model moves as well.
+  final List<db.TtsProvider> defaults;
   final AiPlatform platform;
 
   @override
@@ -149,6 +180,13 @@ class RetirementMigrationDialog extends StatelessWidget {
     final manual = [
       for (final u in uses)
         if (u.move(platform) == null) u,
+    ];
+    final defaultMoves = [
+      for (final p in defaults)
+        if (retiringDescriptor(connectionForProvider(p), p.defaultModelName)
+            case final model?)
+          if (replacementFor(p, model, platform: platform) case final move?)
+            (provider: p, move: move),
     ];
     String target(RetirementMove m) =>
         m.voice == null ? m.model : '${m.model} · ${m.voice}';
@@ -164,6 +202,14 @@ class RetirementMigrationDialog extends StatelessWidget {
                 dense: true,
                 title: Text(r.use.asset.name),
                 subtitle: Text('${r.use.model.id} → ${target(r.move)}'),
+              ),
+            for (final d in defaultMoves)
+              ListTile(
+                dense: true,
+                title: Text('${d.provider.name} · ${l10n.uiDefaultModelName}'),
+                subtitle: Text(
+                  '${d.provider.defaultModelName} → ${d.move.model}',
+                ),
               ),
             if (manual.isNotEmpty) ...[
               Padding(
@@ -186,7 +232,7 @@ class RetirementMigrationDialog extends StatelessWidget {
           child: Text(l10n.uiCancel),
         ),
         FilledButton(
-          onPressed: movable.isEmpty
+          onPressed: movable.isEmpty && defaultMoves.isEmpty
               ? null
               : () => Navigator.pop(context, true),
           child: Text(l10n.retireMigrate),

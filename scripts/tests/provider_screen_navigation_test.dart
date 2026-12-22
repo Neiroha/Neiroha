@@ -46,6 +46,7 @@ void main() {
             (_) => Stream.value(const []),
           ),
           providerModelsProvider.overrideWith((_) => Stream.value(const [])),
+          voiceAssetsStreamProvider.overrideWith((_) => Stream.value(const [])),
           capabilityDefaultsProvider.overrideWith(
             (_) => Stream.value(const []),
           ),

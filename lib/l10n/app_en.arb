@@ -1650,6 +1650,57 @@
     }
   },
   "retireLater": "Later",
+  "retireBannerPast": "{count, plural, =1{1 character uses a model} other{{count} characters use models}} that stopped working on {date}.",
+  "@retireBannerPast": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      },
+      "date": {}
+    }
+  },
+  "retireNotice": "Some speech models stop working on {date} ({days, plural, =1{1 day} other{{days} days}} left)",
+  "@retireNotice": {
+    "placeholders": {
+      "date": {},
+      "days": {
+        "type": "int"
+      }
+    }
+  },
+  "retireNoticePast": "Some speech models stopped working on {date}",
+  "@retireNoticePast": {
+    "placeholders": {
+      "date": {}
+    }
+  },
+  "retireNoticeModels": "Affected: {models}.",
+  "@retireNoticeModels": {
+    "placeholders": {
+      "models": {}
+    }
+  },
+  "retireNoticeUses": "{count, plural, =1{1 character on this connection still uses them.} other{{count} characters on this connection still use them.}}",
+  "@retireNoticeUses": {
+    "placeholders": {
+      "count": {
+        "type": "int"
+      }
+    }
+  },
+  "retireNoticeDefault": "The default model of this connection is {model}.",
+  "@retireNoticeDefault": {
+    "placeholders": {
+      "model": {}
+    }
+  },
+  "retireNoticeClear": "Nothing on this connection uses them, so there is nothing to change.",
+  "retireNoticeOfficial": "This adapter cannot run the replacement, {model}. Add an OpenAI TTS (Official) connection and move the characters there.",
+  "@retireNoticeOfficial": {
+    "placeholders": {
+      "model": {}
+    }
+  },
   "chainTrim": "Trim silence",
   "chainVerify": "ASR check",
   "chainTrimHint": "Cuts silence at both ends of each sentence and shortens pauses longer than 0.35 s.",

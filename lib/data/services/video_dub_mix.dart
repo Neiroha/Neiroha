@@ -89,6 +89,70 @@ String cuesToSrt(List<db.SubtitleCue> cues) =>
 String msToSrtStamp(int ms) =>
     subtitleClock(Duration(milliseconds: ms), separator: ',');
 
+/// Inspect the selected FFmpeg build before starting a progress dialog or
+/// writing any output. Backports don't always match a version number.
+class DubMixFilters {
+  const DubMixFilters({
+    this.normalize = true,
+    this.latency = true,
+    this.level = true,
+    this.allChannels = true,
+  });
+
+  final bool normalize;
+  final bool latency;
+  final bool level;
+  final bool allChannels;
+
+  static Future<DubMixFilters> probe(String ffmpegPath) async {
+    Future<Set<String>> options(String filter) async {
+      final result = await Process.run(ffmpegPath, [
+        '-hide_banner',
+        '-h',
+        'filter=$filter',
+      ]);
+      final help = '${result.stdout}\n${result.stderr}';
+      return RegExp(
+        r'^\s*(\w+)\s+<',
+        multiLine: true,
+      ).allMatches(help).map((match) => match[1]!).toSet();
+    }
+
+    final help = await Future.wait([
+      options('amix'),
+      options('alimiter'),
+      options('adelay'),
+    ]);
+    return DubMixFilters(
+      normalize: help[0].contains('normalize'),
+      latency: help[1].contains('latency'),
+      level: help[1].contains('level'),
+      allChannels: help[2].contains('all'),
+    );
+  }
+
+  String delay(int ms) => allChannels
+      ? 'adelay=$ms:all=1'
+      : 'adelay=${List.filled(8, ms).join('|')}';
+
+  String mix(int count) {
+    // Older amix always divides by the number of active inputs. Freeze its
+    // gain across dropouts (a transition longer than any project) and undo
+    // the initial division while the samples are still floating point.
+    final gain = normalize
+        ? 'normalize=0'
+        : 'dropout_transition=1000000000,volume=$count';
+    final mixer = 'amix=inputs=$count:duration=longest:$gain';
+    final limiter = 'alimiter=limit=0.97${level ? ':level=false' : ''}';
+    if (latency) return '$mixer,$limiter:latency=true';
+
+    // Old limiters delay the output by attack_samples - 1 and don't flush
+    // the tail. For 5 ms at 48 kHz, pad the end and trim 239 leading samples.
+    return '$mixer,aresample=48000,apad=pad_len=239,$limiter:attack=5,'
+        'atrim=start_sample=239,asetpts=N/SR/TB';
+  }
+}
+
 /// Delayed clips include silence before their start. FFmpeg's default
 /// normalization divides the first word by *every later clip* in the
 /// project. Sum at unity gain, then limit overlaps without a timing shift.
@@ -96,20 +160,18 @@ String _mixFilter(
   List<DubAudioOverlay> overlays, {
   required bool video,
   required bool original,
+  required DubMixFilters profile,
 }) {
   final inputs = <String>[if (original) '[0:a:0]'];
   final filters = <String>[];
   final offset = video || original ? 1 : 0;
   for (final (i, clip) in overlays.indexed) {
     final tag = '[d$i]';
-    filters.add('[${i + offset}:a:0]adelay=${clip.startMs}:all=1$tag');
+    filters.add('[${i + offset}:a:0]${profile.delay(clip.startMs)}$tag');
     inputs.add(tag);
   }
   if (inputs.isEmpty) throw ArgumentError('No audio inputs');
-  filters.add(
-    '${inputs.join('')}amix=inputs=${inputs.length}:duration=longest:'
-    'normalize=0,alimiter=limit=0.97:level=false:latency=true[aout]',
-  );
+  filters.add('${inputs.join('')}${profile.mix(inputs.length)}[aout]');
   return filters.join(';');
 }
 
@@ -120,6 +182,7 @@ List<String> buildDubVideoExportArgs({
   required bool includeOriginalAudio,
   required List<DubAudioOverlay> overlays,
   required String outPath,
+  DubMixFilters profile = const DubMixFilters(),
   String videoCodec = 'copy',
   String audioCodec = 'aac',
 }) {
@@ -131,7 +194,12 @@ List<String> buildDubVideoExportArgs({
     for (final clip in overlays) ...['-i', clip.path],
     if (!silent) ...[
       '-filter_complex',
-      _mixFilter(overlays, video: true, original: includeOriginalAudio),
+      _mixFilter(
+        overlays,
+        video: true,
+        original: includeOriginalAudio,
+        profile: profile,
+      ),
     ],
     '-map',
     '0:v:0',
@@ -148,13 +216,19 @@ List<String> buildDubAudioExportArgs({
   required String? sourceVideoPath,
   required List<DubAudioOverlay> overlays,
   required String outPath,
+  DubMixFilters profile = const DubMixFilters(),
   String audioCodec = 'pcm_s16le',
 }) => [
   '-y',
   if (sourceVideoPath != null) ...['-i', sourceVideoPath],
   for (final clip in overlays) ...['-i', clip.path],
   '-filter_complex',
-  _mixFilter(overlays, video: false, original: sourceVideoPath != null),
+  _mixFilter(
+    overlays,
+    video: false,
+    original: sourceVideoPath != null,
+    profile: profile,
+  ),
   '-map',
   '[aout]',
   '-c:a',

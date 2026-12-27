@@ -143,27 +143,75 @@ void main() {
     );
   });
 
+  test('older filter options are avoided in both audio and video graphs', () {
+    const old = DubMixFilters(
+      normalize: false,
+      latency: false,
+      level: false,
+      allChannels: false,
+    );
+    const overlays = [DubAudioOverlay(path: 'sample.wav', startMs: 12)];
+    final audio = buildDubAudioExportArgs(
+      sourceVideoPath: 'movie.mp4',
+      overlays: overlays,
+      outPath: 'mix.wav',
+      profile: old,
+    );
+    final video = buildDubVideoExportArgs(
+      videoPath: 'movie.mp4',
+      includeOriginalAudio: true,
+      overlays: overlays,
+      outPath: 'mix.mp4',
+      profile: old,
+    );
+    String graph(List<String> args) =>
+        args[args.indexOf('-filter_complex') + 1];
+    expect(graph(audio), graph(video));
+    expect(
+      graph(audio),
+      isNot(matches(RegExp('.*(normalize|latency|level|all)='))),
+    );
+    expect(graph(audio), contains('volume=2,'));
+    expect(graph(audio), contains('adelay=12|12'));
+    expect(graph(audio), contains('atrim=start_sample=239'));
+    const intermediate = DubMixFilters(latency: false);
+    expect(intermediate.mix(4), contains('normalize=0'));
+    expect(intermediate.mix(4), isNot(contains('latency=')));
+    expect(const DubMixFilters().mix(4), contains('latency=true'));
+  });
+
   final hasEncoder = _available('ffmpeg');
   test(
     'non-overlapping clips have equal peaks, equal duration and exact delays',
     () async {
-      for (final original in [false, true]) {
-        final out = p.join(root.path, 'output-$original.wav');
-        await _encode(
-          buildDubAudioExportArgs(
-            sourceVideoPath: original ? tone : null,
-            overlays: [
-              for (int i = original ? 1 : 0; i < 4; i++)
-                DubAudioOverlay(path: tone, startMs: i * 200),
-            ],
-            outPath: out,
-          ),
-        );
-        final wav = await _decode(out);
-        expect(wav, hasLength(33600));
-        for (var i = 0; i < 4; i++) {
-          expect(_peak(wav.skip(i * 9600).take(4800)), closeTo(3000, 1));
-          if (i < 3) expect(_peak(wav.skip(i * 9600 + 4800).take(4800)), 0);
+      final actual = await DubMixFilters.probe('ffmpeg');
+      for (final profile in [
+        actual,
+        const DubMixFilters(
+          normalize: false,
+          latency: false,
+          allChannels: false,
+        ),
+      ]) {
+        for (final original in [false, true]) {
+          final out = p.join(root.path, 'output-$original.wav');
+          await _encode(
+            buildDubAudioExportArgs(
+              sourceVideoPath: original ? tone : null,
+              profile: profile,
+              overlays: [
+                for (int i = original ? 1 : 0; i < 4; i++)
+                  DubAudioOverlay(path: tone, startMs: i * 200),
+              ],
+              outPath: out,
+            ),
+          );
+          final wav = await _decode(out);
+          expect(wav, hasLength(33600));
+          for (var i = 0; i < 4; i++) {
+            expect(_peak(wav.skip(i * 9600).take(4800)), closeTo(3000, 1));
+            if (i < 3) expect(_peak(wav.skip(i * 9600 + 4800).take(4800)), 0);
+          }
         }
       }
     },
@@ -173,19 +221,26 @@ void main() {
   test(
     'overlap is limited below clipping without delaying the output',
     () async {
-      final out = p.join(root.path, 'overlap.wav');
-      await _encode(
-        buildDubAudioExportArgs(
-          sourceVideoPath: null,
-          overlays: List.filled(14, DubAudioOverlay(path: tone, startMs: 10)),
-          outPath: out,
-        ),
-      );
-      final wav = await _decode(out);
-      expect(wav, hasLength(5280));
-      expect(_peak(wav.take(480)), 0);
-      expect(_peak(wav.skip(480).take(120)), inInclusiveRange(29000, 32500));
-      expect(_peak(wav), lessThan(32767));
+      final actual = await DubMixFilters.probe('ffmpeg');
+      for (final profile in [
+        actual,
+        const DubMixFilters(normalize: false, latency: false),
+      ]) {
+        final out = p.join(root.path, 'overlap.wav');
+        await _encode(
+          buildDubAudioExportArgs(
+            sourceVideoPath: null,
+            profile: profile,
+            overlays: List.filled(14, DubAudioOverlay(path: tone, startMs: 10)),
+            outPath: out,
+          ),
+        );
+        final wav = await _decode(out);
+        expect(wav, hasLength(5280));
+        expect(_peak(wav.take(480)), 0);
+        expect(_peak(wav.skip(480).take(120)), inInclusiveRange(29000, 32500));
+        expect(_peak(wav), lessThan(32767));
+      }
     },
     skip: !hasEncoder ? 'ffmpeg not on PATH' : false,
   );
@@ -216,6 +271,7 @@ void main() {
       await _encode(
         buildDubVideoExportArgs(
           videoPath: input,
+          profile: await DubMixFilters.probe('ffmpeg'),
           includeOriginalAudio: false,
           overlays: [DubAudioOverlay(path: tone, startMs: 110)],
           outPath: output,

@@ -340,6 +340,10 @@ extension _DubHandlers on NeirohaMcpTools {
         File(src).existsSync() &&
         await _ffmpeg.hasAudioStream(src) != false;
     final prefs = await _exportPrefs.load();
+    final ffmpegPath = await _ffmpeg.resolvePath();
+    final profile = !includeOriginal && overlays.isEmpty
+        ? const DubMixFilters()
+        : await DubMixFilters.probe(ffmpegPath);
     List<String> ffArgs;
     if (kind == 'video') {
       if (src == null || !File(src).existsSync()) {
@@ -351,6 +355,7 @@ extension _DubHandlers on NeirohaMcpTools {
       ffArgs = buildDubVideoExportArgs(
         videoPath: src,
         includeOriginalAudio: includeOriginal,
+        profile: profile,
         overlays: overlays,
         outPath: outPath,
         videoCodec: prefs.videoFfmpegCodec,
@@ -364,6 +369,7 @@ extension _DubHandlers on NeirohaMcpTools {
       }
       ffArgs = buildDubAudioExportArgs(
         sourceVideoPath: includeOriginal ? src : null,
+        profile: profile,
         overlays: overlays,
         outPath: outPath,
         audioCodec: _codecForExt(p.extension(outPath).toLowerCase()),
@@ -372,7 +378,7 @@ extension _DubHandlers on NeirohaMcpTools {
       throw McpToolError('Unknown kind "$kind"');
     }
 
-    final result = await Process.run(await _ffmpeg.resolvePath(), ffArgs);
+    final result = await Process.run(ffmpegPath, ffArgs);
     if (result.exitCode != 0) {
       final err = '${result.stderr}';
       throw McpToolError(

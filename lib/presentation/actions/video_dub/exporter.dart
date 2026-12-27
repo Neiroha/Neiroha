@@ -113,10 +113,16 @@ Future<void> exportVideoDubMedia({
         if (browser) {
           return _renderInBrowser(context, audio.overlays, original, path);
         }
+        final ffmpegPath = await ffmpeg.resolvePath();
+        final profile = original == null && audio.overlays.isEmpty
+            ? const DubMixFilters()
+            : await DubMixFilters.probe(ffmpegPath);
+        if (!context.mounted) return false;
         final args = video
             ? buildDubVideoExportArgs(
                 videoPath: source!,
                 includeOriginalAudio: choice.original,
+                profile: profile,
                 overlays: audio.overlays,
                 outPath: path,
                 videoCodec: prefs.videoFfmpegCodec,
@@ -124,12 +130,11 @@ Future<void> exportVideoDubMedia({
               )
             : buildDubAudioExportArgs(
                 sourceVideoPath: original,
+                profile: profile,
                 overlays: audio.overlays,
                 outPath: path,
                 audioCodec: prefs.audioFfmpegCodec,
               );
-        final ffmpegPath = await ffmpeg.resolvePath();
-        if (!context.mounted) return false;
         final result = await runFfmpegWithProgress(
           context: context,
           ffmpegPath: ffmpegPath,

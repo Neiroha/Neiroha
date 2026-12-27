@@ -19,7 +19,7 @@ class CueCard extends StatelessWidget {
   final ValueChanged<String?> onVoiceChanged;
   final VoidCallback? onGenerate;
   final VoidCallback onEdit;
-  final VoidCallback onDelete;
+  final VoidCallback? onDelete;
   final VoidCallback onPreview;
   final Future<void> Function()? beforeLivePreview;
 
@@ -42,9 +42,17 @@ class CueCard extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final l = AppLocalizations.of(context);
     final bankHasVoice = bankAssets.any((a) => a.id == cue.voiceAssetId);
     final canGenerate =
-        cue.voiceAssetId != null && bankHasVoice && !isGenerating;
+        cue.voiceAssetId != null &&
+        bankHasVoice &&
+        !isGenerating &&
+        onGenerate != null;
+    final hasTake = cue.audioPath != null && !cue.missing;
+    final issue =
+        cue.error ??
+        (cue.missing ? AppLocalizations.of(context).videoMissingAudio : null);
     return Card(
       margin: const EdgeInsets.only(bottom: 6),
       color: isSelected ? AppTheme.accentColor.withValues(alpha: 0.16) : null,
@@ -90,18 +98,21 @@ class CueCard extends StatelessWidget {
                     SizedBox(
                       width: 16,
                       height: 16,
-                      child: CircularProgressIndicator(strokeWidth: 2),
+                      child: CircularProgressIndicator(
+                        strokeWidth: 2,
+                        semanticsLabel: l.videoInProgress,
+                      ),
                     )
-                  else if (cue.error != null)
+                  else if (issue != null)
                     Tooltip(
-                      message: cue.error!,
+                      message: issue,
                       child: Icon(
                         Icons.error_rounded,
                         size: 16,
                         color: context.colors.danger,
                       ),
-                    )
-                  else if (cue.audioPath != null)
+                    ),
+                  if (hasTake && !isGenerating)
                     IconButton(
                       padding: EdgeInsets.zero,
                       constraints: const BoxConstraints.tightFor(
@@ -117,7 +128,7 @@ class CueCard extends StatelessWidget {
                       tooltip: AppLocalizations.of(context).uiPreview,
                       onPressed: onPreview,
                     )
-                  else
+                  else if (!isGenerating && issue == null)
                     LiveSentencePreviewButton(
                       kind: SentenceProjectKind.video,
                       projectId: cue.projectId,
@@ -133,7 +144,7 @@ class CueCard extends StatelessWidget {
                       height: 24,
                     ),
                     icon: Icon(
-                      cue.audioPath != null
+                      hasTake
                           ? Icons.refresh_rounded
                           : Icons.auto_awesome_rounded,
                       size: 14,
@@ -141,9 +152,13 @@ class CueCard extends StatelessWidget {
                           ? AppTheme.accentColor
                           : context.fg.withValues(alpha: 0.18),
                     ),
-                    tooltip: cue.audioPath != null
-                        ? AppLocalizations.of(context).uiRegenerate
-                        : AppLocalizations.of(context).uiGenerate,
+                    tooltip: isGenerating
+                        ? l.videoInProgress
+                        : !bankHasVoice
+                        ? l.videoNeedsVoice
+                        : hasTake
+                        ? l.uiRegenerate
+                        : l.uiGenerate,
                     onPressed: canGenerate ? onGenerate : null,
                   ),
                   IconButton(
@@ -171,7 +186,8 @@ class CueCard extends StatelessWidget {
                       size: 14,
                       color: context.fg.withValues(alpha: 0.35),
                     ),
-                    onPressed: onDelete,
+                    tooltip: AppLocalizations.of(context).uiDelete,
+                    onPressed: isGenerating ? null : onDelete,
                   ),
                 ],
               ),
@@ -183,9 +199,10 @@ class CueCard extends StatelessWidget {
                 style: const TextStyle(fontSize: 13),
               ),
               SizedBox(height: 6),
-              SizedBox(
-                height: 30,
-                child: DropdownButtonFormField<String>(
+              ConstrainedBox(
+                constraints: const BoxConstraints(minHeight: 36),
+                child: DropdownButtonFormField<String?>(
+                  key: ValueKey((cue.voiceAssetId, bankHasVoice)),
                   decoration: InputDecoration(
                     hintText: AppLocalizations.of(context).uiVoice,
                     isDense: true,
@@ -196,18 +213,28 @@ class CueCard extends StatelessWidget {
                   ),
                   isExpanded: true,
                   initialValue: bankHasVoice ? cue.voiceAssetId : null,
-                  items: bankAssets
-                      .map(
-                        (a) => DropdownMenuItem(
-                          value: a.id,
-                          child: Text(
-                            a.name,
-                            style: const TextStyle(fontSize: 12),
-                            overflow: TextOverflow.ellipsis,
-                          ),
+                  items: [
+                    DropdownMenuItem<String?>(
+                      value: null,
+                      child: Text(
+                        AppLocalizations.of(context).uiLeaveUnassigned,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          fontSize: 12,
+                          color: context.fg.withValues(alpha: .65),
                         ),
-                      )
-                      .toList(),
+                      ),
+                    ),
+                    for (final a in bankAssets)
+                      DropdownMenuItem<String?>(
+                        value: a.id,
+                        child: Text(
+                          a.name,
+                          style: const TextStyle(fontSize: 12),
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ),
+                  ],
                   onChanged: onVoiceChanged,
                 ),
               ),

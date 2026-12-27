@@ -133,6 +133,7 @@ class _VideoDubScreenState extends ConsumerState<VideoDubScreen> {
             error: (e, _) =>
                 Center(child: Text(AppLocalizations.of(context).uiError2(e))),
             data: (projects) => ProjectCardGrid(
+              key: const PageStorageKey<String>('video_dub.projects'),
               emptyLabel: AppLocalizations.of(context).uiNoVideoDubProjectsYet,
               projects: [
                 for (final p in projects)

@@ -1,3 +1,5 @@
+import 'package:flutter/foundation.dart' show ValueListenable;
+import 'package:flutter/gestures.dart' show DragStartBehavior;
 import 'package:flutter/material.dart';
 import 'package:neiroha/data/database/app_database.dart' as db;
 import 'package:neiroha/presentation/theme/app_theme.dart';
@@ -5,13 +7,15 @@ import 'package:neiroha/presentation/widgets/video_dub/tracks.dart';
 import 'package:neiroha/l10n/generated/app_localizations.dart';
 
 part 'timeline_lanes.dart';
+part 'timeline_cues.dart';
+part 'timeline_controls.dart';
 part 'timeline_painters.dart';
 part 'timeline_scrubber.dart';
 
 const double _trackHeight = 44.0;
 const double _rulerHeight = 18.0;
 const double _scrubberHeight = 38.0;
-const double _headerWidth = 82.0;
+const double _headerWidth = 102.0;
 
 /// Multi-track timeline for Video Dub. Shows:
 ///   • V1 — imported video (from TimelineClips)
@@ -28,6 +32,9 @@ class VideoDubTimeline extends StatefulWidget {
   final List<db.TimelineClip> clips;
   final Map<String, db.VoiceAsset> assetMap;
   final Duration position;
+
+  /// When supplied, only the two position markers follow the player clock.
+  final ValueListenable<Duration>? playhead;
   final Duration duration;
   final String? selectedCueId;
   final String? selectedClipId;
@@ -50,6 +57,8 @@ class VideoDubTimeline extends StatefulWidget {
   final bool a1Muted;
   final VoidCallback? onToggleA1Mute;
   final List<double>? waveformPeaks;
+  final bool importing;
+  final bool busy;
   final bool ffmpegSupported;
   final bool ffmpegAvailable;
   final VoidCallback onConfigureFfmpeg;
@@ -60,6 +69,7 @@ class VideoDubTimeline extends StatefulWidget {
     required this.clips,
     required this.assetMap,
     required this.position,
+    this.playhead,
     required this.duration,
     required this.selectedCueId,
     required this.selectedClipId,
@@ -74,6 +84,8 @@ class VideoDubTimeline extends StatefulWidget {
     required this.onConfigureFfmpeg,
     this.onMoveCue,
     this.v1Occupied = false,
+    this.importing = false,
+    this.busy = false,
     this.a1Muted = false,
     this.onToggleA1Mute,
   });
@@ -87,7 +99,8 @@ class _VideoDubTimelineState extends State<VideoDubTimeline> {
 
   // Visible window in ms — the range scrubber drives these.
   int _viewLeftMs = 0;
-  int? _viewRightMs; // null = fit to content on first build
+  int? _viewRightMs;
+  int? _lastEndMs;
 
   // Cue drag state — id of the cue currently being dragged on A2, plus
   // the running pixel delta so we can render the block at its in-flight
@@ -95,7 +108,10 @@ class _VideoDubTimelineState extends State<VideoDubTimeline> {
   String? _dragCueId;
   double _dragCueDxPx = 0.0;
 
-  int get _contentTotalMs {
+  int _mediaEndMs = 0;
+  int get _contentTotalMs => _lastEndMs!;
+
+  int _measureEndMs() {
     final durMs = widget.duration.inMilliseconds;
     var maxEnd = durMs;
     for (final c in widget.cues) {
@@ -105,7 +121,7 @@ class _VideoDubTimelineState extends State<VideoDubTimeline> {
       final end = c.startTimeMs + ((c.durationSec ?? 0) * 1000).round();
       if (end > maxEnd) maxEnd = end;
     }
-    return maxEnd > 0 ? maxEnd : 60000;
+    return maxEnd;
   }
 
   int get _viewSpanMs {
@@ -125,24 +141,29 @@ class _VideoDubTimelineState extends State<VideoDubTimeline> {
 
   @override
   Widget build(BuildContext context) {
-    final total = _contentTotalMs;
-    _viewRightMs ??= total;
-
-    // If content grew past the scrubber's right edge, nudge it out.
-    if (_viewRightMs! < total &&
-        _viewRightMs! == total /* no-op — keep for clarity */ ) {
-      // keep
-    }
-    _viewRightMs = _viewRightMs!.clamp(0, total);
-    _viewLeftMs = _viewLeftMs.clamp(0, _viewRightMs! - 500).clamp(0, total);
+    _mediaEndMs = _measureEndMs();
+    final total = _mediaEndMs <= 0
+        ? 60000
+        : (_mediaEndMs < 500 ? 500 : _mediaEndMs);
+    // Follow newly appended content only while showing the whole project.
+    final fit = _viewLeftMs == 0 && _viewRightMs == _lastEndMs;
+    _lastEndMs = total;
+    _viewRightMs = fit ? total : (_viewRightMs ?? total).clamp(500, total);
+    _viewLeftMs = _viewLeftMs.clamp(0, _viewRightMs! - 500);
 
     return LayoutBuilder(
       builder: (context, constraints) {
-        final bodyWidth = (constraints.maxWidth - _headerWidth).clamp(
-          120.0,
-          constraints.maxWidth,
+        final bodyWidth = (constraints.maxWidth - _headerWidth - 1).clamp(
+          1.0,
+          double.infinity,
         );
         final pxPerMs = bodyWidth / _viewSpanMs;
+        final needsSetup = widget.ffmpegSupported && !widget.ffmpegAvailable;
+        final banner =
+            needsSetup &&
+            constraints.maxHeight > 210 &&
+            constraints.maxWidth > 570 &&
+            MediaQuery.textScalerOf(context).scale(11) <= 16;
 
         final tracks = _buildTrackList();
         final trackContentHeight = _rulerHeight + tracks.length * _trackHeight;
@@ -151,9 +172,11 @@ class _VideoDubTimelineState extends State<VideoDubTimeline> {
           color: context.colors.panel,
           child: Column(
             children: [
-              _buildToolbar(),
-              const Divider(height: 1),
-              if (!widget.ffmpegAvailable) _buildFfmpegBanner(),
+              if (constraints.maxHeight >= 64) ...[
+                _buildToolbar(needsSetup && !banner),
+                const Divider(height: 1),
+              ],
+              if (banner) _buildFfmpegBanner(),
               Expanded(
                 child: LayoutBuilder(
                   builder: (context, viewport) {
@@ -191,74 +214,11 @@ class _VideoDubTimelineState extends State<VideoDubTimeline> {
                   },
                 ),
               ),
-              _buildRangeScrubber(total),
+              if (constraints.maxHeight >= 130) _buildRangeScrubber(total),
             ],
           ),
         );
       },
-    );
-  }
-
-  // ─────────────── toolbar ───────────────
-
-  Widget _buildToolbar() {
-    final v1Tooltip = widget.v1Occupied
-        ? 'Only one video allowed — delete the V1 clip to import another'
-        : 'Import a video onto V1 (its audio appears on A1)';
-    return SizedBox(
-      height: 44,
-      child: LayoutBuilder(
-        builder: (context, constraints) {
-          return SingleChildScrollView(
-            scrollDirection: Axis.horizontal,
-            child: ConstrainedBox(
-              constraints: BoxConstraints(minWidth: constraints.maxWidth),
-              child: Padding(
-                padding: const EdgeInsets.symmetric(
-                  horizontal: 10,
-                  vertical: 6,
-                ),
-                child: Row(
-                  children: [
-                    Text(
-                      AppLocalizations.of(context).uiDubTimeline,
-                      style: TextStyle(
-                        fontSize: 12,
-                        color: context.fg.withValues(alpha: 0.54),
-                      ),
-                    ),
-                    SizedBox(width: 12),
-                    Text(
-                      '${widget.cues.length} cues · ${widget.clips.length} clips · ${_fmtMs(_contentTotalMs)}',
-                      style: TextStyle(
-                        fontSize: 11,
-                        color: context.fg.withValues(alpha: 0.38),
-                      ),
-                    ),
-                    SizedBox(width: 24),
-                    Tooltip(
-                      message: v1Tooltip,
-                      child: OutlinedButton.icon(
-                        onPressed: widget.v1Occupied
-                            ? null
-                            : () => widget.onImport(DubImportKind.video),
-                        icon: const Icon(Icons.movie_rounded, size: 16),
-                        label: Text(AppLocalizations.of(context).uiImportVideo),
-                      ),
-                    ),
-                    SizedBox(width: 8),
-                    OutlinedButton.icon(
-                      onPressed: () => widget.onImport(DubImportKind.audio),
-                      icon: const Icon(Icons.audiotrack_rounded, size: 16),
-                      label: Text(AppLocalizations.of(context).uiImportAudio),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-          );
-        },
-      ),
     );
   }
 
@@ -278,13 +238,9 @@ class _VideoDubTimelineState extends State<VideoDubTimeline> {
           SizedBox(width: 6),
           Expanded(
             child: Text(
-              widget.ffmpegSupported
-                  ? AppLocalizations.of(
-                      context,
-                    ).uiFFmpegNotDetectedWaveformsAndMediaProbingAreSkipped
-                  : AppLocalizations.of(
-                      context,
-                    ).uiFFmpegUnavailableWaveformsAndLocalExportsAreDisabled,
+              AppLocalizations.of(
+                context,
+              ).uiFFmpegNotDetectedWaveformsAndMediaProbingAreSkipped,
               style: TextStyle(
                 fontSize: 11,
                 color: context.fg.withValues(alpha: 0.70),
@@ -313,11 +269,12 @@ class _VideoDubTimelineState extends State<VideoDubTimeline> {
 
   List<_TrackRow> _buildTrackList() {
     // Simplified 1V3A: V1 video + three audio rails.
-    return const [
-      _TrackRow.video(kind: _TrackKind.v1, label: 'V1 · Video'),
-      _TrackRow.videoAudio(label: 'A1 · Video'),
-      _TrackRow.tts(label: 'A2 · TTS'),
-      _TrackRow.audio(kind: _TrackKind.a3, label: 'A3 · Audio'),
+    final l = AppLocalizations.of(context);
+    return [
+      _TrackRow.video(kind: _TrackKind.v1, label: 'V1 · ${l.videoTrackVideo}'),
+      _TrackRow.videoAudio(label: 'A1 · ${l.videoTrackOriginal}'),
+      const _TrackRow.tts(label: 'A2 · TTS'),
+      _TrackRow.audio(kind: _TrackKind.a3, label: 'A3 · ${l.videoTrackAudio}'),
     ];
   }
 
@@ -335,7 +292,11 @@ class _VideoDubTimelineState extends State<VideoDubTimeline> {
                 children: [
                   Expanded(
                     child: Text(
-                      t.label,
+                      MediaQuery.textScalerOf(context).scale(11) > 15
+                          ? t.label.split(' · ').first
+                          : t.label,
+                      semanticsLabel: t.label,
+                      maxLines: 1,
                       style: TextStyle(
                         fontSize: 11,
                         fontWeight: FontWeight.w600,
@@ -349,8 +310,8 @@ class _VideoDubTimelineState extends State<VideoDubTimeline> {
                   if (t.kind == _TrackKind.a1 && widget.onToggleA1Mute != null)
                     Tooltip(
                       message: widget.a1Muted
-                          ? 'A1 muted (original video audio off)'
-                          : 'Mute A1 (silence original video audio)',
+                          ? AppLocalizations.of(context).videoUnmute
+                          : AppLocalizations.of(context).videoMute,
                       child: InkWell(
                         onTap: widget.onToggleA1Mute,
                         borderRadius: BorderRadius.circular(4),

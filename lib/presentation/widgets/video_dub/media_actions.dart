@@ -11,6 +11,8 @@ extension _VideoDubEditorMediaActions on _VideoDubEditorState {
     final probe = Player();
     try {
       await probe.open(Media(mediaLocation(path)), play: false);
+      final ready = probe.state.duration;
+      if (ready > Duration.zero) return ready.inMilliseconds / 1000.0;
       final duration = await probe.stream.duration
           .firstWhere((d) => d > Duration.zero)
           .timeout(const Duration(seconds: 2), onTimeout: () => Duration.zero);
@@ -22,169 +24,138 @@ extension _VideoDubEditorMediaActions on _VideoDubEditorState {
     }
   }
 
-  /// Import video, image, or audio onto the multi-track timeline.
-  /// Files are copied into `{voiceAssetRoot}/video_dub/{slug}/assets/`
-  /// and registered as TimelineClips under `projectType='videodub'`.
-  /// Start time = end of the last clip on the same lane (stacked append).
-  /// Duration is probed via ffprobe first, then media_kit as a local fallback;
-  /// image clips default to 3 s so they have something visible until stretched.
-  /// Premiere-style import: references the source file in place (no
-  /// copy into the project folder). The DB row stores the absolute path;
-  /// a missing source later lights up as a red "missing" clip.
-  ///
-  /// A `video` import inserts **two** linked rows — V1 (video) + A1
-  /// (video-audio) — sharing a `linkGroupId` so subsequent drag/trim
-  /// work can move them in lock-step.
   Future<void> _importMedia(
     db.VideoDubProject project,
     DubImportKind kind,
     List<db.TimelineClip> existing,
   ) async {
-    // Single-video constraint: refuse a second V1 import. The toolbar
-    // disables the button too, but guard here in case it's invoked
-    // programmatically.
-    if (kind == DubImportKind.video &&
-        existing.any((c) => c.laneIndex == DubLanes.v1)) {
-      _snack(AppLocalizations.of(context).videoDubDeleteV1First);
+    if (_mediaBusy) return;
+    final l = AppLocalizations.of(context);
+    final video = kind == DubImportKind.video;
+    if (video && existing.any((c) => c.laneIndex == DubLanes.v1)) {
+      _snack(l.videoDubDeleteV1First);
       return;
     }
 
-    final typeForPicker = switch (kind) {
-      DubImportKind.video => FileType.video,
-      DubImportKind.audio => FileType.audio,
-    };
-    final picked = await pickFiles(type: typeForPicker, allowMultiple: false);
-    final src = picked?.files.single.path;
-    if (src == null) return;
-    if (!await File(src).exists()) return;
-
-    final base = p.basenameWithoutExtension(src);
-    double? duration;
-    switch (kind) {
-      case DubImportKind.video:
-        duration = await _probeMediaDuration(src);
-        break;
-      case DubImportKind.audio:
-        duration = await _probeMediaDuration(src);
-        break;
-    }
-
-    final assignment = laneAndSourceForImport(kind);
-
-    // Stack append on the target lane: start at the end of the last clip
-    // already on it, so successive imports don't stack on top of each other.
-    var startMs = 0;
-    for (final c in existing) {
-      if (c.laneIndex != assignment.lane) continue;
-      final end = c.startTimeMs + ((c.durationSec ?? 0) * 1000).round();
-      if (end > startMs) startMs = end;
-    }
-
-    final database = ref.read(databaseProvider);
-    final uuid = const Uuid();
-    _markDirty();
-
-    if (kind == DubImportKind.video) {
-      final linkId = uuid.v4();
-      await database.insertTimelineClip(
-        makeDubClipCompanion(
-          id: uuid.v4(),
-          projectId: project.id,
-          lane: DubLanes.v1,
-          startTimeMs: startMs,
-          sourceType: 'video',
-          audioPath: src,
-          label: base,
-          durationSec: duration,
-          linkGroupId: linkId,
-        ),
-      );
-      await database.insertTimelineClip(
-        makeDubClipCompanion(
-          id: uuid.v4(),
-          projectId: project.id,
-          lane: DubLanes.a1,
-          startTimeMs: startMs,
-          sourceType: 'video-audio',
-          audioPath: src,
-          label: base,
-          durationSec: duration,
-          linkGroupId: linkId,
-        ),
-      );
-      // Promote the imported clip to the active video for the central
-      // surface. Without this the clip lands on V1 but the player has
-      // nothing to render, so the timeline appears wired up to nothing.
-      await database.updateVideoDubProject(
-        project.copyWith(videoPath: Value(src), updatedAt: DateTime.now()),
-      );
-    } else {
-      await database.insertTimelineClip(
-        makeDubClipCompanion(
-          id: uuid.v4(),
-          projectId: project.id,
-          lane: assignment.lane,
-          startTimeMs: startMs,
-          sourceType: assignment.sourceType,
-          audioPath: src,
-          label: base,
-          durationSec: duration,
-        ),
-      );
-    }
-
-    if (mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(AppLocalizations.of(context).uiImported(base))),
-      );
-    }
-  }
-
-  Future<void> _exportVideo(db.VideoDubProject project) async {
-    final cues =
-        ref.read(subtitleCuesStreamProvider(widget.projectId)).value ??
-        const <db.SubtitleCue>[];
-    final clips =
-        ref
-            .read(timelineClipsStreamProvider('videodub:${widget.projectId}'))
-            .value ??
-        const <db.TimelineClip>[];
-    _updateState(() => _exporting = true);
+    _updateState(() => _importingMedia = true);
     try {
-      await exportVideoDubVideo(
-        context: context,
-        ref: ref,
-        project: project,
-        cues: cues,
-        clips: clips,
-        muteVideoAudio: _muteVideoAudio,
-        playerDuration: _duration,
+      final picked = await pickFiles(
+        type: video ? FileType.video : FileType.audio,
+        allowMultiple: false,
       );
+      if (!mounted || picked == null) return;
+      final src = picked.files.single.path;
+      if (src == null || !await File(src).exists()) {
+        if (mounted) _snack(l.videoImportFailed);
+        return;
+      }
+      if (!mounted) return;
+      final duration = await _probeMediaDuration(src);
+      if (!mounted) return;
+      if (duration == null || !duration.isFinite || duration <= 0) {
+        _snack(l.videoImportFailed);
+        return;
+      }
+      final added = await DubTimelineEditor(
+        ref.read(databaseProvider),
+      ).attach(project: project, kind: kind, path: src, seconds: duration);
+      if (!mounted) return;
+      if (!added) {
+        _snack(l.subtitleVideoChanged);
+        return;
+      }
+      _markDirty();
+      _snack(l.uiImported(p.basenameWithoutExtension(src)));
+    } catch (_) {
+      if (mounted) _snack(l.videoImportFailed);
     } finally {
-      if (mounted) _updateState(() => _exporting = false);
+      if (mounted) _updateState(() => _importingMedia = false);
     }
   }
 
-  Future<void> _exportAudio(db.VideoDubProject project) async {
-    final cues =
-        ref.read(subtitleCuesStreamProvider(widget.projectId)).value ??
-        const <db.SubtitleCue>[];
-    final clips =
-        ref
-            .read(timelineClipsStreamProvider('videodub:${widget.projectId}'))
-            .value ??
-        const <db.TimelineClip>[];
+  Future<void> _removeClip(
+    db.VideoDubProject project,
+    db.TimelineClip clip,
+  ) async {
+    if (_mediaBusy) return;
+    final l = AppLocalizations.of(context);
+    final linked =
+        clip.laneIndex == DubLanes.v1 || clip.laneIndex == DubLanes.a1;
+    final confirm = await showDialog<bool>(
+      context: context,
+      builder: (dialog) => AlertDialog(
+        scrollable: true,
+        title: Text(l.videoRemoveClip),
+        content: SizedBox(
+          width: 420,
+          child: Text(linked ? l.videoRemovePair : l.videoRemoveAudio),
+        ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(dialog),
+            child: Text(l.uiCancel),
+          ),
+          FilledButton(
+            onPressed: () => Navigator.pop(dialog, true),
+            child: Text(l.videoRemoveClip),
+          ),
+        ],
+      ),
+    );
+    if (!mounted || confirm != true || _mediaBusy) return;
+    try {
+      final removed = await DubTimelineEditor(
+        ref.read(databaseProvider),
+      ).remove(project, clip);
+      if (!mounted) return;
+      if (!removed) {
+        _snack(l.subtitleVideoChanged);
+        return;
+      }
+      _updateState(() {
+        _selectedClipId = null;
+        _dirty = true;
+      });
+    } catch (e) {
+      if (mounted) _snack(l.uiFailedToSave(e));
+    }
+  }
+
+  Future<void> _exportMedia(
+    db.VideoDubProject project, {
+    required bool video,
+  }) async {
+    if (_mediaBusy) return;
+    final database = ref.read(databaseProvider);
+    final l = AppLocalizations.of(context);
     _updateState(() => _exporting = true);
     try {
-      await exportVideoDubAudio(
+      // Stream values may still be loading or one notification behind.
+      final snapshot = await database.transaction(
+        () async => (
+          project: await database.getVideoDubProjectById(project.id),
+          cues: await database.getSubtitleCues(project.id),
+          clips: await database.getTimelineClips(project.id, 'videodub'),
+        ),
+      );
+      if (!mounted) return;
+      final fresh = snapshot.project;
+      if (fresh == null || fresh.videoPath != project.videoPath) {
+        _snack(l.subtitleVideoChanged);
+        return;
+      }
+      await exportVideoDubMedia(
+        video: video,
         context: context,
         ref: ref,
-        project: project,
-        cues: cues,
-        clips: clips,
+        project: fresh,
+        cues: snapshot.cues,
+        clips: snapshot.clips,
         muteVideoAudio: _muteVideoAudio,
         playerDuration: _duration,
       );
+    } catch (e) {
+      if (mounted) _snack(l.uiExportFailed(e));
     } finally {
       if (mounted) _updateState(() => _exporting = false);
     }
@@ -211,9 +182,8 @@ extension _VideoDubEditorMediaActions on _VideoDubEditorState {
       ],
       // Release media_kit's handles so the files can be rewritten.
       beforeApply: () async {
-        await _cuePlayer.stop();
+        await _stopSyncedCue();
         await _previewPlayer.stop();
-        _activeCueId = null;
         _updateState(() => _previewCueId = null);
       },
     );
@@ -242,28 +212,15 @@ extension _VideoDubEditorMediaActions on _VideoDubEditorState {
   /// a follow-up drag if needed.
   Future<void> _syncCueLengthsToAudio(List<db.SubtitleCue> cues) async {
     _updateState(() => _syncingCueLengths = true);
-    final db_ = ref.read(databaseProvider);
-    var adjusted = 0;
-    var skipped = 0;
+    final l = AppLocalizations.of(context);
     try {
-      for (final cue in cues) {
-        final dur = cue.audioDuration;
-        if (dur == null || dur <= 0) {
-          skipped++;
-          continue;
-        }
-        final newEnd = cue.startMs + (dur * 1000).round();
-        if (newEnd == cue.endMs) continue;
-        await db_.updateSubtitleCue(cue.copyWith(endMs: newEnd));
-        adjusted++;
-      }
-      if (adjusted > 0) _markDirty();
-      if (mounted) {
-        _snack(
-          'Synced $adjusted cue(s) to audio length'
-          '${skipped > 0 ? ' ($skipped without audio skipped)' : ''}',
-        );
-      }
+      final result = await VideoCueEditor(
+        ref.read(databaseProvider),
+      ).syncLengths(cues);
+      if (result.changed > 0) _markDirty();
+      if (mounted) _snack(l.videoSyncCount(result.changed, result.skipped));
+    } catch (e) {
+      if (mounted) _snack(l.uiFailedToSave(e));
     } finally {
       if (mounted) _updateState(() => _syncingCueLengths = false);
     }
@@ -274,12 +231,7 @@ extension _VideoDubEditorMediaActions on _VideoDubEditorState {
   Future<void> _moveCueTo(db.SubtitleCue cue, int newStartMs) async {
     final clamped = newStartMs < 0 ? 0 : newStartMs;
     final dur = cue.endMs - cue.startMs;
-    await ref
-        .read(databaseProvider)
-        .updateSubtitleCue(
-          cue.copyWith(startMs: clamped, endMs: clamped + dur),
-        );
-    _markDirty();
+    await _changeCue(cue, startMs: clamped, endMs: clamped + dur);
   }
 
   void _snack(String msg) {

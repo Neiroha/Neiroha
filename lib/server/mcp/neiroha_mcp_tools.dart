@@ -19,10 +19,11 @@ import 'package:neiroha/data/storage/ffmpeg_service.dart';
 import 'package:neiroha/data/storage/path_service.dart';
 import 'package:neiroha/data/storage/storage_service.dart';
 import 'package:neiroha/data/storage/subtitle_parser.dart';
+import 'package:neiroha/data/services/subtitles/video_cue_editor.dart';
 import 'package:neiroha/domain/enums/adapter_type.dart';
 import 'package:neiroha/domain/enums/task_mode.dart';
 import 'package:neiroha/domain/platform/platform_capabilities.dart';
-import 'package:neiroha/presentation/widgets/video_dub/tracks.dart';
+import 'package:neiroha/data/services/video_dub_tracks.dart';
 import 'package:neiroha/server/mcp/mcp_server.dart';
 import 'package:neiroha/server/mcp/mcp_synthesis.dart';
 

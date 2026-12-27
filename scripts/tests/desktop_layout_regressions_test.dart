@@ -3,7 +3,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
 import 'package:neiroha/data/database/app_database.dart' as db;
 import 'package:neiroha/data/storage/split_rules_service.dart';
+import 'package:neiroha/domain/platform/platform_capabilities.dart';
 import 'package:neiroha/l10n/generated/app_localizations.dart';
+import 'package:neiroha/presentation/navigation/app_navigation.dart';
+import 'package:neiroha/presentation/screens/settings_screen.dart';
 import 'package:neiroha/presentation/screens/voice_asset_screen.dart';
 import 'package:neiroha/presentation/theme/app_theme.dart';
 import 'package:neiroha/presentation/widgets/dialog_tts/create_project_dialog.dart';
@@ -11,7 +14,13 @@ import 'package:neiroha/presentation/widgets/layout/page_header.dart';
 import 'package:neiroha/presentation/widgets/phase_tts/create_project_dialog.dart';
 import 'package:neiroha/presentation/widgets/phase_tts/script_workspace.dart';
 import 'package:neiroha/presentation/widgets/providers/add_provider_dialog.dart';
+import 'package:neiroha/presentation/widgets/settings/general_settings.dart';
 import 'package:neiroha/providers/app_providers.dart';
+import 'package:neiroha/providers/nav_order_provider.dart';
+
+import 'support/voice_database_fixture.dart';
+
+part 'support/settings_flows.dart';
 
 Widget _app(Widget body) => MaterialApp(
   locale: const Locale('en'),
@@ -23,6 +32,8 @@ Widget _app(Widget body) => MaterialApp(
 
 void main() {
   final l10n = lookupAppLocalizations(const Locale('en'));
+
+  _settingsFlows(l10n);
 
   final bank = db.VoiceBank(
     id: 'qa-bank',

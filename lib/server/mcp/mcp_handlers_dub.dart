@@ -13,15 +13,9 @@ extension _DubHandlers on NeirohaMcpTools {
       parsed = await SubtitleParser.parseFile(f);
     } else if (inline != null && inline.trim().isNotEmpty) {
       final format = _opt(args, 'format') ?? 'srt';
-      final tmp = File(
-        p.join(Directory.systemTemp.path, 'neiroha_sub_${_uuid.v4()}.$format'),
-      );
-      await tmp.writeAsString(inline);
-      try {
-        parsed = await SubtitleParser.parseFile(tmp);
-      } finally {
-        await tmp.delete();
-      }
+      parsed = format.toLowerCase() == 'lrc'
+          ? SubtitleParser.parseLrc(inline)
+          : SubtitleParser.parseSrt(inline);
     } else {
       throw const McpToolError('Pass file_path or subtitle_text');
     }
@@ -31,29 +25,16 @@ extension _DubHandlers on NeirohaMcpTools {
     if (_opt(args, 'character_id') case final ref?) {
       voiceId = (await _character(ref)).id;
     }
-    final existing = await db.getSubtitleCues(project.id);
-    var nextOrder = 0;
-    if (_bool0(args, 'replace') == true) {
-      await db.clearSubtitleCues(project.id);
-    } else if (existing.isNotEmpty) {
-      nextOrder =
-          existing.map((c) => c.orderIndex).reduce((a, b) => a > b ? a : b) + 1;
+    final added = await VideoCueEditor(db).importCues(
+      project,
+      parsed,
+      replace: _bool0(args, 'replace') == true,
+      voiceId: voiceId,
+      requireBankVoice: false,
+    );
+    if (added == null) {
+      throw const McpToolError('Project changed during import');
     }
-    for (var i = 0; i < parsed.length; i++) {
-      final c = parsed[i];
-      await db.insertSubtitleCue(
-        SubtitleCuesCompanion(
-          id: Value(_uuid.v4()),
-          projectId: Value(project.id),
-          orderIndex: Value(nextOrder + i),
-          startMs: Value(c.startMs),
-          endMs: Value(c.endMs),
-          cueText: Value(c.text),
-          voiceAssetId: Value(voiceId),
-        ),
-      );
-    }
-    await _touch(project);
     return {
       'project_id': project.id,
       'imported': parsed.length,
@@ -190,7 +171,7 @@ extension _DubHandlers on NeirohaMcpTools {
       for (final c in cues)
         if ((only.isEmpty || only.contains(c.id)) &&
             c.voiceAssetId != null &&
-            (regenerate || c.audioPath == null))
+            (regenerate || c.audioPath == null || c.missing))
           c,
     ];
     final unassigned = cues
@@ -229,20 +210,19 @@ extension _DubHandlers on NeirohaMcpTools {
               bankId: project.bankId,
               voiceAssetId: asset.id,
             );
-            final newEnd = sync && r.durationSec != null
-                ? cue.startMs + (r.durationSec! * 1000).round()
-                : cue.endMs;
-            await db.updateSubtitleCue(
-              cue.copyWith(
-                audioPath: Value(r.path),
-                audioDuration: Value(r.durationSec),
-                error: const Value(null),
-                endMs: newEnd,
-              ),
-            );
-            done++;
+            final published = await VideoCueEditor(
+              db,
+            ).publish(cue, r.path, r.durationSec, syncLength: sync);
+            if (published) {
+              done++;
+            } else {
+              failures.add({
+                'cue_id': cue.id,
+                'error': 'Cue changed while generating',
+              });
+            }
           } catch (e) {
-            await db.updateSubtitleCue(cue.copyWith(error: Value('$e')));
+            await VideoCueEditor(db).fail(cue, '$e');
             failures.add({'cue_id': cue.id, 'error': '$e'});
           }
         }(),
@@ -348,16 +328,17 @@ extension _DubHandlers on NeirohaMcpTools {
       );
     }
     final clips = await db.getTimelineClips(project.id, 'videodub');
-    final overlays = <DubAudioOverlay>[
-      for (final c in cues)
-        if (c.audioPath != null && File(c.audioPath!).existsSync())
-          DubAudioOverlay(path: c.audioPath!, startMs: c.startMs),
-      for (final c in clips)
-        if (c.laneIndex == DubLanes.a3 && File(c.audioPath).existsSync())
-          DubAudioOverlay(path: c.audioPath, startMs: c.startTimeMs),
-    ];
-    final includeOriginal = _bool0(args, 'include_original_audio') ?? false;
+    final audio = await DubAudioPlan.collect(
+      cues,
+      clips.where((c) => c.laneIndex == DubLanes.a3),
+    );
+    final overlays = audio.overlays;
     final src = project.videoPath;
+    final includeOriginal =
+        _bool0(args, 'include_original_audio') == true &&
+        src != null &&
+        File(src).existsSync() &&
+        await _ffmpeg.hasAudioStream(src) != false;
     final prefs = await _exportPrefs.load();
     List<String> ffArgs;
     if (kind == 'video') {
@@ -376,15 +357,13 @@ extension _DubHandlers on NeirohaMcpTools {
         audioCodec: prefs.videoAudioFfmpegCodec,
       );
     } else if (kind == 'audio') {
-      final withOriginal =
-          includeOriginal && src != null && File(src).existsSync();
-      if (overlays.isEmpty && !withOriginal) {
+      if (overlays.isEmpty && !includeOriginal) {
         throw const McpToolError(
           'Nothing to export: generate cue audio first.',
         );
       }
       ffArgs = buildDubAudioExportArgs(
-        sourceVideoPath: withOriginal ? src : null,
+        sourceVideoPath: includeOriginal ? src : null,
         overlays: overlays,
         outPath: outPath,
         audioCodec: _codecForExt(p.extension(outPath).toLowerCase()),
@@ -409,7 +388,7 @@ extension _DubHandlers on NeirohaMcpTools {
       'path': outPath,
       'srt_path': ?srtPath,
       'mixed_clips': overlays.length,
-      'cues_without_audio': cues.where((c) => c.audioPath == null).length,
+      'cues_without_audio': cues.length - audio.voiced,
     };
   }
 }

@@ -10,51 +10,27 @@ extension _Internals on NeirohaMcpTools {
     if (!await File(videoPath).exists()) {
       throw McpToolError('Video not found: $videoPath');
     }
+    final project = await _project(projectId);
     final clips = await db.getTimelineClips(projectId, 'videodub');
     final v1 = clips.where((c) => c.laneIndex == DubLanes.v1).toList();
-    if (v1.isNotEmpty) {
-      if (!replace) {
-        throw const McpToolError(
-          'Project already has a video; pass replace=true to swap it.',
-        );
-      }
-      final groups = v1.map((c) => c.linkGroupId).whereType<String>().toSet();
-      for (final c in clips) {
-        if (c.laneIndex == DubLanes.v1 ||
-            (c.laneIndex == DubLanes.a1 && groups.contains(c.linkGroupId))) {
-          await db.deleteTimelineClip(c.id);
-        }
-      }
-    }
-    final duration = await _probeDuration(videoPath);
-    final label = p.basenameWithoutExtension(videoPath);
-    final linkId = _uuid.v4();
-    for (final (lane, type) in [
-      (DubLanes.v1, 'video'),
-      (DubLanes.a1, 'video-audio'),
-    ]) {
-      await db.insertTimelineClip(
-        makeDubClipCompanion(
-          id: _uuid.v4(),
-          projectId: projectId,
-          lane: lane,
-          startTimeMs: 0,
-          sourceType: type,
-          audioPath: videoPath,
-          label: label,
-          durationSec: duration,
-          linkGroupId: linkId,
-        ),
+    if (!replace && v1.isNotEmpty) {
+      throw const McpToolError(
+        'Project already has a video. Pass replace=true to swap it.',
       );
     }
-    final project = await _project(projectId);
-    await db.updateVideoDubProject(
-      project.copyWith(
-        videoPath: Value(videoPath),
-        videoDurationSec: Value(duration),
-        updatedAt: DateTime.now(),
-      ),
+    final duration = await _probeDuration(videoPath);
+    final added = await DubTimelineEditor(db).attach(
+      project: project,
+      kind: DubImportKind.video,
+      path: videoPath,
+      seconds: duration,
+      replaceVideo: replace ? v1 : null,
     );
+    if (!added) {
+      throw const McpToolError(
+        'The video project changed during import. Reload and retry.',
+      );
+    }
   }
 
   Future<void> _extractAudio(

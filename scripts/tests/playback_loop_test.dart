@@ -68,6 +68,19 @@ void main() {
     await pumpEventQueue();
   }
 
+  test(
+    'late editor disposal is harmless after its playback scope closes',
+    () async {
+      final scope = ProviderContainer(
+        overrides: [audioPlayerProvider.overrideWithValue(player)],
+      );
+      final notifier = scope.read(playbackNotifierProvider.notifier);
+      scope.dispose();
+      await notifier.stopIfSourceTag('novel:project');
+      await notifier.stopIfSourceTagPrefix('novel:');
+    },
+  );
+
   test('single clips stop at the end while loop is off', () async {
     final notifier = container.read(playbackNotifierProvider.notifier);
     await notifier.load('a.wav', 'A', sourceTag: 'test');

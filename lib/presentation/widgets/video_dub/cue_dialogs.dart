@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:neiroha/data/database/app_database.dart' as db;
+import 'package:neiroha/domain/text/subtitle_time.dart';
 import 'package:neiroha/l10n/generated/app_localizations.dart';
 import 'package:neiroha/presentation/theme/app_colors.dart';
 
@@ -40,9 +41,9 @@ Future<CueEdit?> showCueEditDialog({
   List<db.VoiceAsset>? voiceAssets,
   String? initialVoiceId,
 }) async {
-  final startCtrl = TextEditingController(text: _msToStamp(initialStartMs));
-  final endCtrl = TextEditingController(text: _msToStamp(initialEndMs));
-  final textCtrl = TextEditingController(text: initialText);
+  var startInput = _msToStamp(initialStartMs);
+  var endInput = _msToStamp(initialEndMs);
+  var cueText = initialText;
   String? errorMsg;
   var autoTts = initialAutoTts;
   var autoSync = initialAutoSync;
@@ -54,171 +55,173 @@ Future<CueEdit?> showCueEditDialog({
     selectedVoiceId = has ? initialVoiceId : voiceAssets.first.id;
   }
 
-  try {
-    return await showDialog<CueEdit>(
-      context: context,
-      builder: (ctx) => StatefulBuilder(
-        builder: (ctx, setDialogState) => AlertDialog(
-          title: Text(title),
-          content: SizedBox(
-            width: 420,
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              children: [
-                Row(
-                  children: [
-                    Expanded(
-                      child: TextField(
-                        controller: startCtrl,
+  return showDialog<CueEdit>(
+    context: context,
+    builder: (ctx) => StatefulBuilder(
+      builder: (ctx, setDialogState) => AlertDialog(
+        scrollable: true,
+        insetPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 16),
+        title: Text(title),
+        content: SizedBox(
+          width: 420,
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Wrap(
+                spacing: 12,
+                runSpacing: 12,
+                children: [
+                  for (final start in [true, false])
+                    SizedBox(
+                      width: MediaQuery.sizeOf(ctx).width < 492 ? 420 : 204,
+                      child: TextFormField(
+                        initialValue: start ? startInput : endInput,
+                        keyboardType: TextInputType.datetime,
+                        textInputAction: TextInputAction.next,
+                        onChanged: (v) {
+                          if (start) {
+                            startInput = v;
+                          } else {
+                            endInput = v;
+                          }
+                        },
                         decoration: InputDecoration(
-                          labelText: AppLocalizations.of(context).uiStartMmSsMs,
+                          labelText: start
+                              ? AppLocalizations.of(ctx).uiStartMmSsMs
+                              : AppLocalizations.of(ctx).uiEndMmSsMs,
                         ),
                       ),
                     ),
-                    SizedBox(width: 12),
-                    Expanded(
-                      child: TextField(
-                        controller: endCtrl,
-                        decoration: InputDecoration(
-                          labelText: AppLocalizations.of(context).uiEndMmSsMs,
-                        ),
-                      ),
-                    ),
-                  ],
+                ],
+              ),
+              const SizedBox(height: 14),
+              TextFormField(
+                initialValue: cueText,
+                onChanged: (v) => cueText = v,
+                autofocus: true,
+                maxLines: 4,
+                minLines: 2,
+                decoration: InputDecoration(
+                  labelText: AppLocalizations.of(context).uiSubtitleText,
                 ),
+              ),
+              if (voiceAssets != null && voiceAssets.isNotEmpty) ...[
                 SizedBox(height: 14),
-                TextField(
-                  controller: textCtrl,
-                  autofocus: true,
-                  maxLines: 4,
-                  minLines: 2,
+                DropdownButtonFormField<String>(
                   decoration: InputDecoration(
-                    labelText: AppLocalizations.of(context).uiSubtitleText,
+                    labelText: AppLocalizations.of(context).uiVoice,
+                    isDense: true,
+                  ),
+                  isExpanded: true,
+                  initialValue: selectedVoiceId,
+                  items: [
+                    for (final a in voiceAssets)
+                      DropdownMenuItem(
+                        value: a.id,
+                        child: Text(a.name, overflow: TextOverflow.ellipsis),
+                      ),
+                  ],
+                  onChanged: (v) => setDialogState(() => selectedVoiceId = v),
+                ),
+              ],
+              if (showAutoSwitches) ...[
+                SizedBox(height: 8),
+                SwitchListTile(
+                  contentPadding: EdgeInsets.zero,
+                  dense: true,
+                  title: Text(AppLocalizations.of(context).uiAutoGenerateTTS),
+                  subtitle: Text(
+                    AppLocalizations.of(
+                      context,
+                    ).uiRunTTSForThisCueImmediatelyAfterSavingNeedsAVoiceIn,
+                    style: TextStyle(fontSize: 11),
+                  ),
+                  value: autoTts,
+                  onChanged: (v) => setDialogState(() => autoTts = v),
+                ),
+                SwitchListTile(
+                  contentPadding: EdgeInsets.zero,
+                  dense: true,
+                  title: Text(
+                    AppLocalizations.of(context).uiAutoSyncLengthToAudio,
+                  ),
+                  subtitle: Text(
+                    AppLocalizations.of(
+                      context,
+                    ).uiAfterGeneratingSnapTheEndTimeToTheActualTTSLength,
+                    style: TextStyle(fontSize: 11),
+                  ),
+                  value: autoSync,
+                  onChanged: (v) => setDialogState(() => autoSync = v),
+                ),
+              ],
+              if (errorMsg != null)
+                Padding(
+                  padding: const EdgeInsets.only(top: 10),
+                  child: Text(
+                    errorMsg!,
+                    style: TextStyle(
+                      color: context.colors.danger,
+                      fontSize: 12,
+                    ),
                   ),
                 ),
-                if (voiceAssets != null && voiceAssets.isNotEmpty) ...[
-                  SizedBox(height: 14),
-                  DropdownButtonFormField<String>(
-                    decoration: InputDecoration(
-                      labelText: AppLocalizations.of(context).uiVoice,
-                      isDense: true,
-                    ),
-                    isExpanded: true,
-                    initialValue: selectedVoiceId,
-                    items: [
-                      for (final a in voiceAssets)
-                        DropdownMenuItem(
-                          value: a.id,
-                          child: Text(a.name, overflow: TextOverflow.ellipsis),
-                        ),
-                    ],
-                    onChanged: (v) => setDialogState(() => selectedVoiceId = v),
-                  ),
-                ],
-                if (showAutoSwitches) ...[
-                  SizedBox(height: 8),
-                  SwitchListTile(
-                    contentPadding: EdgeInsets.zero,
-                    dense: true,
-                    title: Text(AppLocalizations.of(context).uiAutoGenerateTTS),
-                    subtitle: Text(
-                      AppLocalizations.of(
-                        context,
-                      ).uiRunTTSForThisCueImmediatelyAfterSavingNeedsAVoiceIn,
-                      style: TextStyle(fontSize: 11),
-                    ),
-                    value: autoTts,
-                    onChanged: (v) => setDialogState(() => autoTts = v),
-                  ),
-                  SwitchListTile(
-                    contentPadding: EdgeInsets.zero,
-                    dense: true,
-                    title: Text(
-                      AppLocalizations.of(context).uiAutoSyncLengthToAudio,
-                    ),
-                    subtitle: Text(
-                      AppLocalizations.of(
-                        context,
-                      ).uiAfterGeneratingSnapTheEndTimeToTheActualTTSLength,
-                      style: TextStyle(fontSize: 11),
-                    ),
-                    value: autoSync,
-                    onChanged: (v) => setDialogState(() => autoSync = v),
-                  ),
-                ],
-                if (errorMsg != null)
-                  Padding(
-                    padding: const EdgeInsets.only(top: 10),
-                    child: Text(
-                      errorMsg!,
-                      style: TextStyle(
-                        color: context.colors.danger,
-                        fontSize: 12,
-                      ),
-                    ),
-                  ),
-              ],
-            ),
+            ],
           ),
-          actions: [
-            TextButton(
-              onPressed: () => Navigator.pop(ctx),
-              child: Text(AppLocalizations.of(context).uiCancel),
-            ),
-            FilledButton(
-              onPressed: () {
-                final startMs = parseTimestamp(startCtrl.text);
-                final endMs = parseTimestamp(endCtrl.text);
-                if (startMs == null || endMs == null) {
-                  setDialogState(
-                    () => errorMsg = AppLocalizations.of(
-                      context,
-                    ).uiUseFormatMmSsMsOrHHMmSsMs,
-                  );
-                  return;
-                }
-                if (endMs <= startMs) {
-                  setDialogState(
-                    () => errorMsg = AppLocalizations.of(
-                      context,
-                    ).uiEndMustBeGreaterThanStart,
-                  );
-                  return;
-                }
-                if (textCtrl.text.trim().isEmpty) {
-                  setDialogState(
-                    () => errorMsg = AppLocalizations.of(
-                      context,
-                    ).uiTextIsRequired,
-                  );
-                  return;
-                }
-                Navigator.pop(
-                  ctx,
-                  CueEdit(
-                    startMs: startMs,
-                    endMs: endMs,
-                    text: textCtrl.text.trim(),
-                    autoTts: showAutoSwitches && autoTts,
-                    autoSync: showAutoSwitches && autoSync,
-                    voiceAssetId: selectedVoiceId,
-                  ),
-                );
-              },
-              child: Text(AppLocalizations.of(context).uiSave),
-            ),
-          ],
         ),
+        actions: [
+          TextButton(
+            onPressed: () => Navigator.pop(ctx),
+            child: Text(AppLocalizations.of(context).uiCancel),
+          ),
+          FilledButton(
+            onPressed: () {
+              final startMs = parseTimestamp(startInput);
+              final endMs = parseTimestamp(endInput);
+              if (startMs == null || endMs == null) {
+                setDialogState(
+                  () => errorMsg = AppLocalizations.of(
+                    context,
+                  ).uiUseFormatMmSsMsOrHHMmSsMs,
+                );
+                return;
+              }
+              if (endMs <= startMs) {
+                setDialogState(
+                  () => errorMsg = AppLocalizations.of(
+                    context,
+                  ).uiEndMustBeGreaterThanStart,
+                );
+                return;
+              }
+              if (cueText.trim().isEmpty) {
+                setDialogState(
+                  () =>
+                      errorMsg = AppLocalizations.of(context).uiTextIsRequired,
+                );
+                return;
+              }
+              Navigator.pop(
+                ctx,
+                CueEdit(
+                  startMs: startMs,
+                  endMs: endMs,
+                  text: cueText.trim(),
+                  autoTts: showAutoSwitches && autoTts,
+                  autoSync: showAutoSwitches && autoSync,
+                  voiceAssetId: selectedVoiceId,
+                ),
+              );
+            },
+            child: Text(AppLocalizations.of(context).uiSave),
+          ),
+        ],
       ),
-    );
-  } finally {
-    startCtrl.dispose();
-    endCtrl.dispose();
-    textCtrl.dispose();
-  }
+    ),
+  );
 }
 
-/// SRT/LRC bulk-import options dialog. The caller passes the discovered
+/// SRT/VTT/LRC bulk-import options dialog. The caller passes the discovered
 /// cue counts and the current sticky preferences; the result tells the
 /// caller whether to replace, plus the (possibly updated) auto-flow flags
 /// and the bank voice to assign to every imported cue (`null` = leave the
@@ -234,6 +237,7 @@ Future<ImportSubtitlesChoice?> showImportSubtitlesDialog({
   required BuildContext context,
   required int cueCount,
   required int existingCount,
+  int skipped = 0,
   required bool initialAutoTts,
   required bool initialAutoSync,
   List<db.VoiceAsset> voiceAssets = const [],
@@ -247,14 +251,16 @@ Future<ImportSubtitlesChoice?> showImportSubtitlesDialog({
       : null;
   ImportSubtitlesChoice result(bool replace) => (
     replace: replace,
-    autoTts: autoTts,
-    autoSync: autoSync,
+    autoTts: autoTts && selectedVoiceId != null,
+    autoSync: autoTts && selectedVoiceId != null && autoSync,
     voiceAssetId: selectedVoiceId,
   );
   return showDialog<ImportSubtitlesChoice>(
     context: context,
     builder: (ctx) => StatefulBuilder(
       builder: (ctx, setDialogState) => AlertDialog(
+        scrollable: true,
+        insetPadding: const EdgeInsets.symmetric(horizontal: 12, vertical: 16),
         title: Text(AppLocalizations.of(context).uiImportCues(cueCount)),
         content: SizedBox(
           width: 420,
@@ -273,7 +279,14 @@ Future<ImportSubtitlesChoice?> showImportSubtitlesDialog({
                         existingCount,
                       ),
               ),
-              SizedBox(height: 16),
+              if (skipped > 0) ...[
+                const SizedBox(height: 10),
+                Text(
+                  AppLocalizations.of(context).subtitleSkipped(skipped),
+                  style: TextStyle(color: context.colors.warning),
+                ),
+              ],
+              const SizedBox(height: 16),
               DropdownButtonFormField<String?>(
                 decoration: InputDecoration(
                   labelText: AppLocalizations.of(
@@ -318,8 +331,10 @@ Future<ImportSubtitlesChoice?> showImportSubtitlesDialog({
                   ).uiRunGenerateAllImmediatelyCuesWithoutAVoiceAreSkipped,
                   style: TextStyle(fontSize: 11),
                 ),
-                value: autoTts,
-                onChanged: (v) => setDialogState(() => autoTts = v),
+                value: selectedVoiceId != null && autoTts,
+                onChanged: selectedVoiceId == null
+                    ? null
+                    : (v) => setDialogState(() => autoTts = v),
               ),
               SwitchListTile(
                 contentPadding: EdgeInsets.zero,
@@ -333,8 +348,10 @@ Future<ImportSubtitlesChoice?> showImportSubtitlesDialog({
                   ).uiAfterGeneratingSnapEachCueEndToItsTTSLength,
                   style: TextStyle(fontSize: 11),
                 ),
-                value: autoSync,
-                onChanged: (v) => setDialogState(() => autoSync = v),
+                value: selectedVoiceId != null && autoTts && autoSync,
+                onChanged: selectedVoiceId == null || !autoTts
+                    ? null
+                    : (v) => setDialogState(() => autoSync = v),
               ),
             ],
           ),
@@ -365,16 +382,13 @@ Future<ImportSubtitlesChoice?> showImportSubtitlesDialog({
 
 /// Confirm-destructive dialog for the "Clear all cues" action. The
 /// caller is responsible for the actual delete + dirty-flag bookkeeping.
-Future<bool> showClearCuesConfirmDialog(BuildContext context) async {
+Future<bool> showClearCuesConfirmDialog(BuildContext context, int count) async {
   final confirm = await showDialog<bool>(
     context: context,
     builder: (ctx) => AlertDialog(
+      scrollable: true,
       title: Text(AppLocalizations.of(context).uiClearAllCues2),
-      content: Text(
-        AppLocalizations.of(
-          context,
-        ).uiCuesWillBeRemovedGeneratedAudioFilesOnDiskAreKeptBut,
-      ),
+      content: Text(AppLocalizations.of(context).videoClearWarning(count)),
       actions: [
         TextButton(
           onPressed: () => Navigator.pop(ctx),
@@ -391,30 +405,7 @@ Future<bool> showClearCuesConfirmDialog(BuildContext context) async {
   return confirm == true;
 }
 
-String _msToStamp(int ms) {
-  final d = Duration(milliseconds: ms);
-  final h = d.inHours;
-  final m = d.inMinutes.remainder(60);
-  final s = d.inSeconds.remainder(60);
-  final msR = d.inMilliseconds.remainder(1000);
-  String two(int n) => n.toString().padLeft(2, '0');
-  final tail = '${two(m)}:${two(s)}.${msR.toString().padLeft(3, '0')}';
-  return h > 0 ? '${two(h)}:$tail' : tail;
-}
+String _msToStamp(int ms) =>
+    subtitleClock(Duration(milliseconds: ms), compact: true);
 
-/// Parses a timestamp like `mm:ss`, `mm:ss.ms`, `HH:mm:ss`, or
-/// `HH:mm:ss.ms` into milliseconds. Returns `null` for unparseable input.
-int? parseTimestamp(String input) {
-  final s = input.trim();
-  if (s.isEmpty) return null;
-  final m = RegExp(
-    r'^(?:(\d{1,2}):)?(\d{1,2}):(\d{1,2})(?:[.,](\d{1,3}))?$',
-  ).firstMatch(s);
-  if (m == null) return null;
-  final hours = m.group(1) == null ? 0 : int.parse(m.group(1)!);
-  final minutes = int.parse(m.group(2)!);
-  final seconds = int.parse(m.group(3)!);
-  final msGroup = m.group(4);
-  final ms = msGroup == null ? 0 : int.parse(msGroup.padRight(3, '0'));
-  return ((hours * 3600) + (minutes * 60) + seconds) * 1000 + ms;
-}
+int? parseTimestamp(String input) => parseSubtitleTime(input)?.inMilliseconds;

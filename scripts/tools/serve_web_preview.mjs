@@ -17,6 +17,7 @@ const contentTypes = {
   '.wasm': 'application/wasm',
   '.json': 'application/json',
   '.otf': 'font/otf',
+  '.txt': 'text/plain; charset=utf-8',
   '.ttf': 'font/ttf',
 };
 
@@ -57,9 +58,12 @@ async function serve(req, res) {
 if (!Number.isInteger(port) || port < 1 || port > 65535) {
   throw new Error('NEIROHA_WEB_PORT must be a valid port.');
 }
-for (const file of ['index.html', 'sqlite3.wasm', 'drift_worker.js']) {
+for (const file of [
+  'index.html', 'sqlite3.wasm', 'drift_worker.js',
+  'fonts/NotoSansSC-Regular.otf', 'fonts/NotoSansSC-OFL.txt',
+]) {
   await stat(resolve(root, file)).catch(() => {
-    throw new Error('Run prepare_web_sqlite.mjs and build the Flutter Web app first.');
+    throw new Error('Run prepare_web_assets.mjs and build the Flutter Web app first.');
   });
 }
 createServer((req, res) => {

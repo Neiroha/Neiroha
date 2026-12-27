@@ -6,10 +6,14 @@ extension _NovelReaderEditorChapters on _NovelReaderEditorState {
     db.NovelSegment segment, {
     required bool syncPage,
     bool persistImmediately = true,
+    int offset = 0,
+    String query = '',
   }) async {
     if (mounted) {
       _updateState(() {
         _localCurrentGlobalIndex = segment.globalIndex;
+        _readerPoint = (segmentId: segment.id, offset: offset);
+        _findText = query;
         if (syncPage) {
           _manualChapterId = segment.chapterId;
           _manualPageIndex = null;
@@ -42,8 +46,13 @@ extension _NovelReaderEditorChapters on _NovelReaderEditorState {
     }
     _lastProgressPersistAt = now;
     _lastPersistedProgressIndex = globalIndex;
+    final point = _readerPoint;
     final write = _progressPersistQueue.catchError((_) {}).then((_) async {
-      await _progressDatabase.markNovelProgress(projectId, globalIndex);
+      await _progressDatabase.markNovelProgress(
+        projectId,
+        globalIndex,
+        point: point,
+      );
     });
     _progressPersistQueue = write;
     await write;
@@ -54,21 +63,18 @@ extension _NovelReaderEditorChapters on _NovelReaderEditorState {
     String chapterId,
     List<db.NovelSegment> allSegments,
   ) async {
-    final firstSegment =
-        allSegments.where((segment) => segment.chapterId == chapterId).toList()
-          ..sort((a, b) => a.orderIndex.compareTo(b.orderIndex));
-    if (firstSegment.isNotEmpty) {
-      await ref
-          .read(databaseProvider)
-          .markNovelProgress(project.id, firstSegment.first.globalIndex);
+    _stopNovel();
+    final first = allSegments
+        .where((s) => s.chapterId == chapterId)
+        .firstOrNull;
+    if (first != null) {
+      await _jumpTo(project, first, syncPage: true);
+      return;
     }
-    if (!mounted) return;
     _updateState(() {
-      if (firstSegment.isNotEmpty) {
-        _localCurrentGlobalIndex = firstSegment.first.globalIndex;
-      }
       _manualChapterId = chapterId;
       _manualPageIndex = 0;
+      _findText = '';
     });
   }
 
@@ -127,50 +133,54 @@ extension _NovelReaderEditorChapters on _NovelReaderEditorState {
     }
   }
 
-  Future<void> _saveSegmentEdit(
-    db.NovelProject project,
-    db.NovelSegment segment,
-    String text,
-  ) async {
-    final cleaned = text.trim();
-    if (cleaned.isEmpty) {
-      await _deleteSegment(project, segment);
-      return;
-    }
-    if (cleaned == segment.segmentText) return;
-
+  void _prepareNovelEdit() {
     _stopNovel();
     _clearReaderPagesCache();
-    await _deleteAudioPath(segment.audioPath);
-    final dbx = ref.read(databaseProvider);
-    await dbx.updateNovelSegment(
-      segment.copyWith(
-        segmentText: cleaned,
-        audioPath: const Value(null),
-        audioDuration: const Value(null),
-        audioCacheKey: const Value(null),
-        error: const Value(null),
-        missing: false,
-      ),
-    );
-    await _syncChapterRawText(project.id, segment.chapterId);
-    await dbx.updateNovelProject(project.copyWith(updatedAt: DateTime.now()));
-    if (mounted) _snack(AppLocalizations.of(context).novelSegmentSaved);
+    _updateState(() {
+      // Let the transaction's remapped position take over after a split,
+      // merge or chapter rewrite, even if the first segment kept its ID.
+      _readerPoint = null;
+      _localCurrentGlobalIndex = null;
+      _manualPageIndex = null;
+      _returnPoint = null;
+      _findText = '';
+    });
   }
 
-  Future<void> _deleteSegment(
-    db.NovelProject project,
-    db.NovelSegment segment,
-  ) async {
-    _stopNovel();
-    _clearReaderPagesCache();
-    await _deleteAudioPath(segment.audioPath);
-    final dbx = ref.read(databaseProvider);
-    await dbx.deleteNovelSegment(project.id, segment.id);
-    await _syncChapterRawText(project.id, segment.chapterId);
-    if (!mounted) return;
-    _updateState(() => _manualPageIndex = null);
-    _snack(AppLocalizations.of(context).novelSegmentDeleted);
+  Future<void> _editChapters(Future<void> Function() save) async {
+    if (!mounted || _importing) return;
+    final l = AppLocalizations.of(context);
+    _prepareNovelEdit();
+    _updateState(() => _importing = true);
+    try {
+      await _progressPersistQueue;
+      if (mounted) await save();
+    } on db.NovelRevisionConflict {
+      _snack(l.novelChapterConflict);
+    } catch (e) {
+      _snack(l.uiFailedToSave(e));
+    } finally {
+      _updateState(() => _importing = false);
+    }
+  }
+
+  Future<void> _saveSegmentEdit(db.NovelSegment segment, String text) async {
+    final cleaned = text.trim();
+    if (cleaned == segment.segmentText) return;
+    final l = AppLocalizations.of(context);
+    if (cleaned.isEmpty &&
+        !await _confirm(
+          title: l.uiDeleteSegment,
+          message: l.novelDeletePassage,
+          action: l.uiDelete,
+        )) {
+      return;
+    }
+    await _editChapters(() async {
+      final path = await _progressDatabase.editNovelPassage(segment, cleaned);
+      if (path != null) await _removeUnusedAudio([path]);
+      _snack(cleaned.isEmpty ? l.novelSegmentDeleted : l.novelSegmentSaved);
+    });
   }
 
   Future<void> _showChapterEditorDialog(
@@ -186,65 +196,85 @@ extension _NovelReaderEditorChapters on _NovelReaderEditorState {
         .join('\n\n');
     if (!mounted) return;
 
+    final initialText = chapter?.rawText.trim().isNotEmpty == true
+        ? chapter!.rawText
+        : fallbackText;
     final result = await showDialog<_ChapterEditResult>(
       context: context,
       builder: (_) => _ChapterEditDialog(
         initialTitle: chapter?.title ?? '',
-        initialText: chapter?.rawText.trim().isNotEmpty == true
-            ? chapter!.rawText
-            : fallbackText,
+        initialText: initialText,
         isNew: chapter == null,
       ),
     );
-    if (result == null) return;
-
-    _stopNovel();
-    _clearReaderPagesCache();
-    final dialogueRules = await ref
-        .read(novelImportServiceProvider)
-        .loadDialogueRules();
-    final novelSegments = splitNovelText(
-      result.rawText,
-      dialogueRules: dialogueRules,
-    );
-    final chapterId = chapter?.id ?? const Uuid().v4();
-    final rows = _segmentRowsForChapter(
-      projectId: project.id,
-      chapterId: chapterId,
-      segments: novelSegments,
-    );
-
-    if (chapter == null) {
-      final chapters = await dbx.getNovelChapters(project.id);
-      await dbx.insertNovelChapterWithSegments(
-        projectId: project.id,
-        chapter: db.NovelChaptersCompanion(
-          id: Value(chapterId),
-          projectId: Value(project.id),
-          orderIndex: Value(chapters.length),
-          title: Value(result.title),
-          rawText: Value(result.rawText),
-        ),
-        segments: rows,
-      );
-    } else {
-      await _deleteSegmentAudioFiles(currentSegments);
-      await dbx.replaceNovelChapterText(
-        chapter: chapter.copyWith(
-          title: result.title,
-          sourcePath: const Value(null),
-          rawText: result.rawText,
-        ),
-        segments: rows,
-      );
+    if (result == null || !mounted) return;
+    if (chapter != null && result.rawText == initialText.trim()) {
+      if (chapter.title == result.title) return;
+      final l = AppLocalizations.of(context);
+      try {
+        final saved = await dbx.renameNovelChapter(chapter, result.title);
+        _snack(saved ? l.novelUpdatedChapter : l.novelChapterConflict);
+      } catch (e) {
+        _snack(l.uiFailedToSave(e));
+      }
+      return;
     }
 
-    if (!mounted) return;
-    _updateState(() {
-      _manualChapterId = chapterId;
-      _manualPageIndex = 0;
+    final l = AppLocalizations.of(context);
+    if (result.rawText.isEmpty &&
+        currentSegments.isNotEmpty &&
+        !await _confirm(
+          title: l.uiEditChapter,
+          message: l.novelClearChapter,
+          action: l.uiClear,
+        )) {
+      return;
+    }
+
+    await _editChapters(() async {
+      final dialogueRules = await ref
+          .read(novelImportServiceProvider)
+          .loadDialogueRules();
+      final parts = splitNovelText(
+        result.rawText,
+        dialogueRules: dialogueRules,
+      );
+      final chapterId = chapter?.id ?? const Uuid().v4();
+      if (chapter == null) {
+        final chapters = await dbx.getNovelChapters(project.id);
+        await dbx.insertNovelChapterWithSegments(
+          projectId: project.id,
+          chapter: db.NovelChaptersCompanion(
+            id: Value(chapterId),
+            projectId: Value(project.id),
+            orderIndex: Value(chapters.length),
+            title: Value(result.title),
+            rawText: Value(result.rawText),
+          ),
+          segments: _segmentRowsForChapter(
+            projectId: project.id,
+            chapterId: chapterId,
+            segments: parts,
+          ),
+        );
+      } else {
+        final paths = await dbx.reviseNovelChapters(project.id, [
+          (
+            original: chapter,
+            before: currentSegments,
+            chapter: chapter.copyWith(
+              title: result.title,
+              sourcePath: const Value(null),
+              rawText: result.rawText,
+            ),
+            parts: parts,
+          ),
+        ]);
+        await _removeUnusedAudio(paths);
+      }
+      _updateState(() => _manualChapterId = chapterId);
+      _snack(chapter == null ? l.novelAddedChapter : l.novelUpdatedChapter);
     });
-    _snack(chapter == null ? 'Chapter added.' : 'Chapter updated.');
   }
 
   List<db.NovelSegmentsCompanion> _segmentRowsForChapter({
@@ -270,80 +300,74 @@ extension _NovelReaderEditorChapters on _NovelReaderEditorState {
     db.NovelProject project,
     db.NovelChapter chapter,
   ) async {
+    final dbx = ref.read(databaseProvider);
+    final l = AppLocalizations.of(context);
+    final List<db.NovelBookmark> marks;
+    try {
+      marks = await dbx.getNovelBookmarks(project.id);
+    } on FormatException {
+      if (mounted) _snack(l.novelNotesProblem);
+      return;
+    }
+    if (!mounted) return;
+    final warning = marks.any((m) => m.chapterId == chapter.id)
+        ? '\n\n${l.novelChapterMarks}'
+        : '';
     final ok = await _confirm(
-      title: AppLocalizations.of(context).uiDeleteChapter2,
-      message: AppLocalizations.of(
-        context,
-      ).novelDeleteChapterMessage(chapter.title),
-      action: AppLocalizations.of(context).uiDelete,
+      title: l.uiDeleteChapter2,
+      message: '${l.novelDeleteChapterMessage(chapter.title)}$warning',
+      action: l.uiDelete,
     );
     if (!ok) return;
 
-    _stopNovel();
-    _clearReaderPagesCache();
-    final dbx = ref.read(databaseProvider);
-    final oldSegments = await dbx.getNovelSegmentsForChapter(chapter.id);
-    await _deleteSegmentAudioFiles(oldSegments);
-    await dbx.deleteNovelChapter(project.id, chapter.id);
-    if (!mounted) return;
-    _updateState(() {
-      if (_manualChapterId == chapter.id) _manualChapterId = null;
-      _manualPageIndex = null;
+    await _editChapters(() async {
+      final oldSegments = await dbx.getNovelSegmentsForChapter(chapter.id);
+      final removed = await dbx.deleteNovelChapter(project.id, chapter.id);
+      if (removed == 0) throw const db.NovelRevisionConflict();
+      await _removeUnusedAudio(oldSegments.map((s) => s.audioPath).nonNulls);
+      _updateState(() {
+        if (_manualChapterId == chapter.id) _manualChapterId = null;
+      });
+      _snack(l.novelChapterDeleted);
     });
-    _snack(AppLocalizations.of(context).novelChapterDeleted);
   }
 
-  Future<void> _syncChapterRawText(String projectId, String chapterId) async {
-    final dbx = ref.read(databaseProvider);
-    final chapters = await dbx.getNovelChapters(projectId);
-    final chapter = chapters.where((c) => c.id == chapterId).firstOrNull;
-    if (chapter == null) return;
-    final segments = await dbx.getNovelSegmentsForChapter(chapterId);
-    await dbx.updateNovelChapter(
-      chapter.copyWith(
-        rawText: segments.map((segment) => segment.segmentText).join('\n\n'),
-      ),
-    );
-  }
-
-  Future<void> _manageDialogueRules(
-    db.NovelProject project,
-    List<db.NovelSegment> segments,
-  ) async {
+  Future<void> _manageDialogueRules(db.NovelProject project) async {
     final changed = await showDialog<bool>(
       context: context,
       builder: (_) => const _NovelDialogueRulesDialog(),
     );
-    if (changed != true) return;
-
-    final rules = await ref.read(novelDialogueRulesServiceProvider).load();
-    final dbx = ref.read(databaseProvider);
-    final chapters = await dbx.getNovelChapters(project.id);
-    _clearReaderPagesCache();
-    var rebuilt = 0;
-    for (final chapter in chapters) {
-      final currentSegments = segments
-          .where((segment) => segment.chapterId == chapter.id)
-          .toList();
-      final rawText = chapter.rawText.trim().isNotEmpty
-          ? chapter.rawText
-          : currentSegments.map((segment) => segment.segmentText).join('\n\n');
-      final nextSegments = splitNovelText(rawText, dialogueRules: rules);
-      await _deleteSegmentAudioFiles(currentSegments);
-      await dbx.replaceNovelChapterText(
-        chapter: chapter.copyWith(rawText: rawText),
-        segments: _segmentRowsForChapter(
-          projectId: project.id,
-          chapterId: chapter.id,
-          segments: nextSegments,
-        ),
-      );
-      rebuilt += nextSegments.length;
-    }
-    await dbx.updateNovelProject(project.copyWith(updatedAt: DateTime.now()));
+    if (changed != true || !mounted) return;
+    final l = AppLocalizations.of(context);
     ref.invalidate(novelDialogueRulesProvider);
-    if (!mounted) return;
-    _snack(AppLocalizations.of(context).novelDialogueRulesSaved(rebuilt));
+    await _editChapters(() async {
+      final rules = await ref.read(novelDialogueRulesServiceProvider).load();
+      final dbx = _progressDatabase;
+      final chapters = await dbx.getNovelChapters(project.id);
+      final groups = <String, List<db.NovelSegment>>{};
+      for (final segment in await dbx.getNovelSegments(project.id)) {
+        (groups[segment.chapterId] ??= []).add(segment);
+      }
+      final changes = <db.NovelRevision>[];
+      var total = 0;
+      for (final chapter in chapters) {
+        final before = groups[chapter.id] ?? const <db.NovelSegment>[];
+        final rawText = chapter.rawText.trim().isNotEmpty
+            ? chapter.rawText
+            : before.map((s) => s.segmentText).join('\n\n');
+        final parts = splitNovelText(rawText, dialogueRules: rules);
+        total += parts.length;
+        changes.add((
+          original: chapter,
+          before: before,
+          chapter: chapter.copyWith(rawText: rawText),
+          parts: parts,
+        ));
+      }
+      final paths = await dbx.reviseNovelChapters(project.id, changes);
+      await _removeUnusedAudio(paths);
+      _snack(l.novelDialogueRulesSaved(total));
+    });
   }
 
   Future<void> _manageTextFilterRules() async {
@@ -357,11 +381,25 @@ extension _NovelReaderEditorChapters on _NovelReaderEditorState {
     _snack(AppLocalizations.of(context).novelTextFiltersSaved);
   }
 
-  Future<void> _deleteSegmentAudioFiles(
-    Iterable<db.NovelSegment> segments,
-  ) async {
-    for (final segment in segments) {
-      await _deleteAudioPath(segment.audioPath);
+  /// Cleanup happens only after commit. A shared path or an external file
+  /// must not be removed just because a single passage was edited.
+  Future<void> _removeUnusedAudio(Iterable<String> paths) async {
+    if (paths.isEmpty) return;
+    try {
+      final unused = await _progressDatabase.unusedNovelAudioPaths(paths);
+      final root = p.join(
+        PathService.instance.voiceAssetRoot.path,
+        'novel_reader',
+      );
+      for (final path in unused) {
+        if (p.isWithin(root, path) &&
+            p.basename(p.dirname(path)) == 'audio' &&
+            p.basename(path).startsWith('seg_')) {
+          await _deleteAudioPath(path);
+        }
+      }
+    } catch (_) {
+      // A cleanup failure must not report the committed chapter as unsaved.
     }
   }
 
@@ -381,6 +419,7 @@ extension _NovelReaderEditorChapters on _NovelReaderEditorState {
     final result = await showDialog<bool>(
       context: context,
       builder: (_) => AlertDialog(
+        scrollable: true,
         title: Text(title),
         content: Text(message),
         actions: [

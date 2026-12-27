@@ -160,30 +160,25 @@ class _NovelSettingsPane extends StatelessWidget {
             value: project.skipPunctuationOnlySegments,
             onChanged: onSkipPunctuationOnlyChanged,
           ),
-          Row(
-            children: [
-              Expanded(
-                child: OutlinedButton.icon(
-                  onPressed: onManageDialogueRules,
-                  icon: const Icon(Icons.rule_rounded, size: 17),
-                  label: Text(
-                    AppLocalizations.of(context).uiDialogueRules,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                ),
+          _NovelActions(
+            OutlinedButton.icon(
+              style: _actionStyle(context),
+              onPressed: onManageDialogueRules,
+              icon: const Icon(Icons.rule_rounded, size: 17),
+              label: Text(
+                AppLocalizations.of(context).uiDialogueRules,
+                textAlign: TextAlign.center,
               ),
-              SizedBox(width: 8),
-              Expanded(
-                child: OutlinedButton.icon(
-                  onPressed: onManageTextFilters,
-                  icon: const Icon(Icons.filter_alt_rounded, size: 17),
-                  label: Text(
-                    AppLocalizations.of(context).novelTextFilters,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                ),
+            ),
+            OutlinedButton.icon(
+              style: _actionStyle(context),
+              onPressed: onManageTextFilters,
+              icon: const Icon(Icons.filter_alt_rounded, size: 17),
+              label: Text(
+                AppLocalizations.of(context).novelTextFilters,
+                textAlign: TextAlign.center,
               ),
-            ],
+            ),
           ),
           SizedBox(height: 8),
           _NovelGenerateButtons(
@@ -267,7 +262,8 @@ class _NovelSettingsPane extends StatelessWidget {
 class _ReaderAppearanceDialog extends StatefulWidget {
   final db.NovelProject project;
 
-  const _ReaderAppearanceDialog({required this.project});
+  final String example;
+  const _ReaderAppearanceDialog({required this.project, required this.example});
 
   @override
   State<_ReaderAppearanceDialog> createState() =>
@@ -289,39 +285,60 @@ class _ReaderAppearanceDialogState extends State<_ReaderAppearanceDialog> {
 
   @override
   Widget build(BuildContext context) {
+    final l = AppLocalizations.of(context);
+    final colors = _ReaderPane._readerColors(_theme);
+    final options = {
+      'comfort': (Icons.eco_rounded, l.uiComfort),
+      'paper': (Icons.article_rounded, l.uiPaper),
+      'dark': (Icons.dark_mode_rounded, l.uiDark),
+    };
     return AlertDialog(
-      title: Text(AppLocalizations.of(context).uiReaderAppearance2),
+      scrollable: true,
+      insetPadding: const EdgeInsets.all(12),
+      title: Text(l.uiReaderAppearance2),
       content: SizedBox(
         width: 440,
         child: Column(
           mainAxisSize: MainAxisSize.min,
           children: [
-            SegmentedButton<String>(
-              segments: [
-                ButtonSegment(
-                  value: 'comfort',
-                  icon: Icon(Icons.eco_rounded, size: 16),
-                  label: Text(AppLocalizations.of(context).uiComfort),
-                ),
-                ButtonSegment(
-                  value: 'paper',
-                  icon: Icon(Icons.article_rounded, size: 16),
-                  label: Text(AppLocalizations.of(context).uiPaper),
-                ),
-                ButtonSegment(
-                  value: 'dark',
-                  icon: Icon(Icons.dark_mode_rounded, size: 16),
-                  label: Text(AppLocalizations.of(context).uiDark),
-                ),
+            Wrap(
+              spacing: 6,
+              runSpacing: 4,
+              children: [
+                for (final item in options.entries)
+                  ChoiceChip(
+                    avatar: Icon(item.value.$1, size: 17),
+                    label: Text(item.value.$2),
+                    showCheckmark: false,
+                    selected: _theme == item.key,
+                    onSelected: (_) => setState(() => _theme = item.key),
+                  ),
               ],
-              selected: {_theme},
-              onSelectionChanged: (values) =>
-                  setState(() => _theme = values.first),
             ),
-            SizedBox(height: 18),
+            const SizedBox(height: 12),
+            Container(
+              width: double.infinity,
+              decoration: BoxDecoration(
+                color: colors.background,
+                borderRadius: BorderRadius.circular(10),
+              ),
+              padding: const EdgeInsets.all(14),
+              child: Text(
+                novelExcerpt(widget.example, 0, after: 100),
+                maxLines: 3,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  color: colors.text,
+                  fontSize: _fontSize,
+                  height: _lineHeight,
+                ),
+              ),
+            ),
+            const SizedBox(height: 8),
             _SliderSetting(
               label: AppLocalizations.of(context).uiFont,
               value: _fontSize,
+              valueLabel: _fontSize.toStringAsFixed(0),
               min: 16,
               max: 28,
               divisions: 12,

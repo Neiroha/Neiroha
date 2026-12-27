@@ -17,6 +17,10 @@ class _NovelReaderEditor extends ConsumerStatefulWidget {
 class _NovelReaderEditorState extends ConsumerState<_NovelReaderEditor> {
   String? _manualChapterId;
   int? _manualPageIndex;
+  db.NovelPoint? _readerPoint;
+  db.NovelPoint? _returnPoint;
+  String _findText = '';
+  NovelSearchScope _findScope = NovelSearchScope.book;
   int _playRunId = 0;
   Completer<void>? _stopCompleter;
   bool _importing = false;
@@ -116,15 +120,14 @@ class _NovelReaderEditorState extends ConsumerState<_NovelReaderEditor> {
     );
     final cacheOnlyPlayback = _cacheOnlyPlayback && cacheComplete;
 
-    final currentIndex = segments.isEmpty
-        ? 0
-        : (_localCurrentGlobalIndex ?? project.currentGlobalIndex).clamp(
-            0,
-            segments.length - 1,
-          );
-    final currentSegment = segments.isEmpty
-        ? null
-        : segments[currentIndex.toInt()];
+    final reading =
+        ref.watch(novelReadingProvider(project.id)).value ??
+        const db.NovelReadingState();
+    final (currentSegment, offset) = _atPosition(
+      project,
+      segments,
+      reading.position,
+    );
     final currentChapter = currentSegment == null
         ? (chapters.isEmpty ? null : chapters.first)
         : chapterMap[currentSegment.chapterId];
@@ -152,29 +155,14 @@ class _NovelReaderEditorState extends ConsumerState<_NovelReaderEditor> {
         _NovelEditorBar(
           project: project,
           onBack: widget.onClose,
-          modeSwitch: SegmentedButton<bool>(
-            showSelectedIcon: false,
-            segments: [
-              ButtonSegment(
-                value: false,
-                label: Text(AppLocalizations.of(context).roleReadMode),
-                icon: const Icon(Icons.menu_book_rounded),
-              ),
-              ButtonSegment(
-                value: true,
-                label: Text(AppLocalizations.of(context).roleReviewMode),
-                icon: const Icon(Icons.people_outline_rounded),
-              ),
-            ],
-            selected: {_reviewingRoles},
-            onSelectionChanged: (selection) {
-              _stopNovel();
-              setState(() {
-                _reviewingRoles = selection.single;
-                _editing = false;
-              });
-            },
-          ),
+          reviewing: _reviewingRoles,
+          onReview: (reviewing) {
+            _stopNovel();
+            setState(() {
+              _reviewingRoles = reviewing;
+              _editing = false;
+            });
+          },
         ),
         const Divider(height: 1),
         Expanded(
@@ -182,7 +170,10 @@ class _NovelReaderEditorState extends ConsumerState<_NovelReaderEditor> {
             initialLeftFraction: 0.68,
             compactRightIcon: Icons.tune_rounded,
             compactRightLabel: AppLocalizations.of(context).navSettings,
-            compactHandleBottomInset: 158,
+            compactLeftLabel: _reviewingRoles
+                ? AppLocalizations.of(context).roleReviewMode
+                : AppLocalizations.of(context).roleReadMode,
+            compactLeftIcon: Icons.menu_book_rounded,
             left: _reviewingRoles
                 ? NovelRoleReviewReader(
                     project: project,
@@ -207,9 +198,9 @@ class _NovelReaderEditorState extends ConsumerState<_NovelReaderEditor> {
                     onPickSegment: (segment) =>
                         unawaited(_jumpTo(project, segment, syncPage: true)),
                     onSaveSegment: (segment, text) =>
-                        unawaited(_saveSegmentEdit(project, segment, text)),
+                        unawaited(_saveSegmentEdit(segment, text)),
                     onDeleteSegment: (segment) =>
-                        unawaited(_deleteSegment(project, segment)),
+                        unawaited(_saveSegmentEdit(segment, '')),
                   )
                 : _ReaderPane(
                     project: project,
@@ -227,8 +218,13 @@ class _NovelReaderEditorState extends ConsumerState<_NovelReaderEditor> {
                     importing: _importing,
                     onPageSelected: (index) =>
                         setState(() => _manualPageIndex = index),
-                    onPickSegment: (segment) =>
-                        unawaited(_jumpTo(project, segment, syncPage: true)),
+                    offset: offset,
+                    marks: reading.bookmarks,
+                    query: _findText,
+                    canReturn: _returnPoint != null,
+                    onAction: (action, segment, at, mark) => unawaited(
+                      _readerAction(project, action, segment, at, mark),
+                    ),
                     onPlayFromSegment: (segment) => unawaited(
                       _playFromSegment(project, segment, segments, bankAssets),
                     ),
@@ -268,7 +264,7 @@ class _NovelReaderEditorState extends ConsumerState<_NovelReaderEditor> {
                     assets: bankAssets,
                     segments: segments,
                     selected: currentSegment,
-                    beforeChange: _stopNovel,
+                    beforeChange: _prepareNovelEdit,
                     onSelect: (s) =>
                         unawaited(_jumpTo(project, s, syncPage: true)),
                     onPreview: (s) =>
@@ -359,7 +355,7 @@ class _NovelReaderEditorState extends ConsumerState<_NovelReaderEditor> {
                       ),
                     ),
                     onManageDialogueRules: () =>
-                        unawaited(_manageDialogueRules(project, segments)),
+                        unawaited(_manageDialogueRules(project)),
                     onManageTextFilters: () =>
                         unawaited(_manageTextFilterRules()),
                     onCacheCurrentColorChanged: (color) => _updateProject(

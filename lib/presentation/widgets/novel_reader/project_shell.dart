@@ -4,23 +4,50 @@ class _NovelEditorBar extends StatelessWidget {
   final db.NovelProject project;
   final VoidCallback onBack;
 
-  /// Read / role-review switch, shown in the bar instead of its own row.
-  final Widget? modeSwitch;
+  final bool reviewing;
+  final ValueChanged<bool> onReview;
 
   const _NovelEditorBar({
     required this.project,
     required this.onBack,
-    this.modeSwitch,
+    required this.reviewing,
+    required this.onReview,
   });
 
   @override
-  Widget build(BuildContext context) => PageHeader(
-    onBack: onBack,
-    backTooltip: AppLocalizations.of(context).uiBackToNovels,
-    icon: Icons.menu_book_rounded,
-    title: project.name,
-    center: modeSwitch,
-  );
+  Widget build(BuildContext context) {
+    final l = AppLocalizations.of(context);
+    return LayoutBuilder(
+      builder: (context, size) {
+        final compact = size.maxWidth < 550;
+        return PageHeader(
+          onBack: onBack,
+          backTooltip: l.uiBackToNovels,
+          icon: compact ? null : Icons.menu_book_rounded,
+          title: project.name,
+          center: SegmentedButton<bool>(
+            showSelectedIcon: false,
+            segments: [
+              ButtonSegment(
+                value: false,
+                label: compact ? null : Text(l.roleReadMode),
+                tooltip: l.roleReadMode,
+                icon: const Icon(Icons.menu_book_rounded),
+              ),
+              ButtonSegment(
+                value: true,
+                label: compact ? null : Text(l.roleReviewMode),
+                tooltip: l.roleReviewMode,
+                icon: const Icon(Icons.people_outline_rounded),
+              ),
+            ],
+            selected: {reviewing},
+            onSelectionChanged: (v) => onReview(v.single),
+          ),
+        );
+      },
+    );
+  }
 }
 
 class _NovelProjectHeader extends StatelessWidget {

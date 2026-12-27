@@ -98,6 +98,7 @@ class _PhaseTtsScreenState extends ConsumerState<PhaseTtsScreen> {
             error: (e, _) =>
                 Center(child: Text(AppLocalizations.of(context).uiError2(e))),
             data: (projects) => ProjectCardGrid(
+              key: const PageStorageKey<String>('phase_tts.projects'),
               projects: [
                 for (final p in projects)
                   ProjectCardData(

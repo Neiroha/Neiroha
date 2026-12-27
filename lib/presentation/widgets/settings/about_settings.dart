@@ -58,6 +58,7 @@ class _UpdateSettingsCardState extends ConsumerState<UpdateSettingsCard> {
   void initState() {
     super.initState();
     Future.microtask(() async {
+      if (!mounted) return;
       final stored = await ref
           .read(databaseProvider)
           .getSetting(UpdateSettings.autoCheckKey);

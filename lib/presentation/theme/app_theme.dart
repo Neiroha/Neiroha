@@ -42,7 +42,11 @@ class AppTheme {
       useMaterial3: true,
       extensions: [colors],
       fontFamily: systemFont ? _systemFontFamily : null,
-      fontFamilyFallback: systemFont ? _systemFontFallback : null,
+      fontFamilyFallback: systemFont
+          ? _systemFontFallback
+          : kIsWeb
+          ? const ['Noto Sans SC']
+          : null,
       scaffoldBackgroundColor: colors.background,
       canvasColor: colors.background,
       // Pointer-driven desktops do not need 48 px touch targets.

@@ -86,6 +86,7 @@ class _DialogTtsScreenState extends ConsumerState<DialogTtsScreen> {
             error: (e, _) =>
                 Center(child: Text(AppLocalizations.of(context).uiError2(e))),
             data: (projects) => ProjectCardGrid(
+              key: const PageStorageKey<String>('dialog_tts.projects'),
               emptyLabel: AppLocalizations.of(context).uiNoDialogProjectsYet,
               projects: [
                 for (final p in projects)

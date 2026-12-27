@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:io';
 
 import 'package:file_picker/file_picker.dart';
@@ -25,7 +26,13 @@ class FfmpegSettingsCard extends ConsumerStatefulWidget {
 class _FfmpegSettingsCardState extends ConsumerState<FfmpegSettingsCard> {
   final _pathCtrl = TextEditingController();
   String? _loadedOverride;
-  bool _hydrated = false;
+  @override
+  void initState() {
+    super.initState();
+    if (ref.read(platformCapabilitiesProvider).supportsFfmpegCli) {
+      unawaited(_hydrate(ref.read(ffmpegServiceProvider)));
+    }
+  }
 
   @override
   void dispose() {
@@ -38,15 +45,13 @@ class _FfmpegSettingsCardState extends ConsumerState<FfmpegSettingsCard> {
     if (!mounted) return;
     setState(() {
       _loadedOverride = stored;
-      _pathCtrl.text = stored ?? '';
-      _hydrated = true;
+      if (_pathCtrl.text.isEmpty) _pathCtrl.text = stored ?? '';
     });
   }
 
   @override
   Widget build(BuildContext context) {
     final capabilities = ref.watch(platformCapabilitiesProvider);
-    final svc = ref.watch(ffmpegServiceProvider);
     final availability = ref.watch(ffmpegAvailabilityProvider);
 
     if (!capabilities.supportsFfmpegCli) {
@@ -63,11 +68,6 @@ class _FfmpegSettingsCardState extends ConsumerState<FfmpegSettingsCard> {
           ),
         ),
       );
-    }
-
-    if (!_hydrated) {
-      // Lazy one-shot load of the persisted override.
-      WidgetsBinding.instance.addPostFrameCallback((_) => _hydrate(svc));
     }
 
     final isAvailable = availability.maybeWhen(
@@ -230,9 +230,7 @@ class _ExportPrefsSettingsCardState
   @override
   void initState() {
     super.initState();
-    // Defer the async load so initState stays sync — the card will
-    // briefly render in a "loading" state until _prefs is set.
-    Future.microtask(_load);
+    unawaited(_load());
   }
 
   Future<void> _load() async {
@@ -352,13 +350,9 @@ class _PrefRow extends StatelessWidget {
       icon: icon,
       title: title,
       subtitle: subtitle,
-      trailing: DropdownButton<String>(
+      trailing: SettingsDropdown<String>(
         value: value,
-        underline: const SizedBox.shrink(),
-        items: [
-          for (final o in options)
-            DropdownMenuItem(value: o, child: Text(o.toUpperCase())),
-        ],
+        choices: {for (final option in options) option: option.toUpperCase()},
         onChanged: (v) {
           if (v != null && v != value) onChanged(v);
         },

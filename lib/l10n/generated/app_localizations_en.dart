@@ -143,6 +143,9 @@ class AppLocalizationsEn extends AppLocalizations {
   String get languageChinese => '中文';
 
   @override
+  String get languageSystem => 'System default';
+
+  @override
   String languageSaved(String language) {
     return 'Language set to $language.';
   }
@@ -269,7 +272,7 @@ class AppLocalizationsEn extends AppLocalizations {
   String get uiAddRule => 'Add rule';
 
   @override
-  String get uiAddSubtitlesImportSRTLRC => 'Add subtitles (import SRT/LRC)';
+  String get uiAddSubtitlesImportSRTLRC => 'Import SRT, VTT, LRC or TXT';
 
   @override
   String get uiAddToTimelineDragToPlace => 'Add to timeline (drag to place)';
@@ -803,7 +806,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get uiExportSubtitlesSingleTTSAudio =>
-      'Export subtitles + Single TTS audio';
+      'Export subtitles and individual audio files';
 
   @override
   String get uiExportSuccessful => 'Export successful';
@@ -848,7 +851,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get uiFFmpegNotDetectedWaveformsAndMediaProbingAreSkipped =>
-      'FFmpeg not detected — waveforms and media probing are skipped.';
+      'Set up FFmpeg for waveforms and media export.';
 
   @override
   String uiFFmpegUnavailableOnPlatform(String platform) {
@@ -942,8 +945,14 @@ class AppLocalizationsEn extends AppLocalizations {
   String get uiImport => 'Import';
 
   @override
-  String uiImportCues(Object count) {
-    return 'Import $count cues?';
+  String uiImportCues(num count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Import $count cues?',
+      one: 'Import 1 cue?',
+    );
+    return '$_temp0';
   }
 
   @override
@@ -996,8 +1005,14 @@ class AppLocalizationsEn extends AppLocalizations {
   }
 
   @override
-  String uiImportedCues(Object count) {
-    return 'Imported $count cues';
+  String uiImportedCues(num count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Imported $count cues',
+      one: 'Imported 1 cue',
+    );
+    return '$_temp0';
   }
 
   @override
@@ -1140,7 +1155,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get uiNoCuesYetImportAnSRTLRCFileOrAddOneManually =>
-      'No cues yet.\nImport an SRT/LRC file or add one manually.';
+      'No cues yet.\nImport SRT, VTT, LRC or TXT, or add a cue manually.';
 
   @override
   String get uiNoDialogProjectsYet => 'No dialog projects yet';
@@ -1427,7 +1442,7 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get uiRunGenerateAllImmediatelyCuesWithoutAVoiceAreSkipped =>
-      'Run Generate All immediately. Cues without a voice are skipped.';
+      'Only generate the imported cues, using the selected voice.';
 
   @override
   String get uiRunTTSForThisCueImmediatelyAfterSavingNeedsAVoiceIn =>
@@ -1492,6 +1507,36 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get uiSearchProjects => 'Search projects';
+
+  @override
+  String get projectOrder => 'Sort projects';
+
+  @override
+  String get projectRecent => 'Recently updated';
+
+  @override
+  String get projectOldest => 'Oldest update first';
+
+  @override
+  String get projectAscending => 'Name, A to Z';
+
+  @override
+  String get projectDescending => 'Name, Z to A';
+
+  @override
+  String get projectCards => 'Show cards';
+
+  @override
+  String get projectList => 'Show compact list';
+
+  @override
+  String get projectSearchHint =>
+      'Search names and previews. Press Enter to open the first result.';
+
+  @override
+  String projectMatches(int shown, int total) {
+    return '$shown of $total';
+  }
 
   @override
   String get uiSearchVoices => 'Search voices';
@@ -1788,8 +1833,14 @@ class AppLocalizationsEn extends AppLocalizations {
   String get uiVoiceSettings => 'Voice settings';
 
   @override
-  String uiVoiceCount(Object count) {
-    return '$count voices';
+  String uiVoiceCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count voices',
+      one: '1 voice',
+    );
+    return '$_temp0';
   }
 
   @override
@@ -2386,8 +2437,14 @@ class AppLocalizationsEn extends AppLocalizations {
   String get statusPreview => 'Preview';
 
   @override
-  String novelGeneratingSegments(Object count) {
-    return 'Generating $count segments';
+  String novelGeneratingSegments(num count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Generating $count segments',
+      one: 'Generating 1 segment',
+    );
+    return '$_temp0';
   }
 
   @override
@@ -2406,6 +2463,255 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get novelSegmentSaved => 'Segment saved.';
+
+  @override
+  String get novelFind => 'Find in book';
+
+  @override
+  String get novelFindHint => 'Text or chapter title';
+
+  @override
+  String get novelFindNotes => 'Search bookmarks and notes';
+
+  @override
+  String get novelScopeAll => 'Whole book';
+
+  @override
+  String get novelScopeCurrent => 'This chapter';
+
+  @override
+  String get novelBookmarks => 'Bookmarks';
+
+  @override
+  String get novelAddBookmark => 'Add bookmark';
+
+  @override
+  String get novelEditBookmark => 'Edit bookmark';
+
+  @override
+  String get novelRemoveBookmark => 'Delete bookmark';
+
+  @override
+  String get novelMarkHere => 'Move to current passage';
+
+  @override
+  String get novelMarkDetached =>
+      'The original passage was removed or rewritten.';
+
+  @override
+  String get novelMarkNote => 'Note (optional)';
+
+  @override
+  String get novelMarkSaved => 'Bookmark saved';
+
+  @override
+  String get novelMarkDeleted => 'Bookmark deleted';
+
+  @override
+  String get novelMarkChanged =>
+      'This passage or bookmark has changed. Reopen it and try again.';
+
+  @override
+  String get novelNotesMenu => 'Bookmark files';
+
+  @override
+  String get novelNotesText => 'Export reading notes';
+
+  @override
+  String get novelNotesBackup => 'Back up bookmarks';
+
+  @override
+  String get novelNotesRestore => 'Restore bookmarks';
+
+  @override
+  String get novelNotesCopy => 'Copy notes';
+
+  @override
+  String get novelNotesSave => 'Save TXT';
+
+  @override
+  String get novelNotesSaveBackup => 'Save JSON';
+
+  @override
+  String get novelNotesExcerpts => 'Include short excerpts';
+
+  @override
+  String novelNotesMatches(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          'Includes all $count matching bookmarks, even those not yet displayed.',
+      one: 'Includes the matching bookmark.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get novelNotesBackupHint =>
+      'JSON contains the notes and full text of each bookmarked passage so it can be found again. It excludes audio, file paths and other passages.';
+
+  @override
+  String novelNotesDetached(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          '$count bookmarks have lost their original passage. Reattach them before backup to make them restorable. Their notes remain in the file.',
+      one:
+          '1 bookmark has lost its original passage. Reattach it before backup to make it restorable. The note will still be included.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get novelNotesCopied => 'Reading notes copied.';
+
+  @override
+  String get novelNotesInvalid =>
+      'This file is not a valid Neiroha bookmark backup.';
+
+  @override
+  String novelNotesSummary(int add, int existing, int unmatched) {
+    return '$add new · $existing already saved · $unmatched unmatched';
+  }
+
+  @override
+  String get novelNotesMerge =>
+      'Only matched bookmarks will be added. Your existing notes and reading position stay unchanged.';
+
+  @override
+  String novelNotesRestored(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Restored $count bookmarks.',
+      one: 'Restored 1 bookmark.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get novelNotesProblem =>
+      'Bookmark data could not be read. Your existing notes have been kept.';
+
+  @override
+  String get novelNoBookmarks =>
+      'Bookmark a passage to come back to it later. You can add a note to find it more easily.';
+
+  @override
+  String get novelShowMore => 'More results';
+
+  @override
+  String novelMatches(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count matches',
+      one: '1 match',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String novelBookmarkCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count bookmarks',
+      one: '1 bookmark',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String novelChapterCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count chapters',
+      one: '1 chapter',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String novelPosition(int number) {
+    return 'Reading position · segment $number';
+  }
+
+  @override
+  String get novelNoNarrator => 'No narrator selected';
+
+  @override
+  String get novelNoChapters => 'No chapters yet';
+
+  @override
+  String get novelAddedChapter => 'Chapter added';
+
+  @override
+  String get novelUpdatedChapter => 'Chapter updated';
+
+  @override
+  String get novelPause => 'Pause reading';
+
+  @override
+  String get novelResume => 'Resume reading';
+
+  @override
+  String get novelStopReading => 'Stop reading';
+
+  @override
+  String get novelPlaySelected => 'Read selected passage';
+
+  @override
+  String get novelOverwriteOn => 'Replace cached audio while reading · on';
+
+  @override
+  String get novelOverwriteOff => 'Replace cached audio while reading · off';
+
+  @override
+  String get novelJumpBack => 'Return to previous position';
+
+  @override
+  String get novelFindNext => 'Next match';
+
+  @override
+  String get novelFindPrev => 'Previous match';
+
+  @override
+  String get novelBookmarkRemoveHint => 'Remove this bookmark and its note?';
+
+  @override
+  String get novelChapterMarks =>
+      'Bookmarks in this chapter will also be removed.';
+
+  @override
+  String get novelChapterConflict =>
+      'The chapter has changed. Reopen it before saving.';
+
+  @override
+  String novelSegmentCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count segments',
+      one: '1 segment',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get novelRevisionHint =>
+      'Changed passages may lose their voice assignments and cached audio. Unmatched bookmarks stay in Bookmarks.';
+
+  @override
+  String get novelDeletePassage =>
+      'Remove this passage and its cached audio? You can move its bookmarks to another passage.';
+
+  @override
+  String get novelClearChapter =>
+      'Remove all passages and cached audio from this chapter? Its bookmarks will remain available to move.';
 
   @override
   String get novelSegmentDeleted => 'Segment deleted.';
@@ -3513,6 +3819,873 @@ class AppLocalizationsEn extends AppLocalizations {
 
   @override
   String get subtitleStageDone => 'Done';
+
+  @override
+  String get subtitleOpen => 'Import subtitles';
+
+  @override
+  String get subtitleOpenHint => 'SRT, VTT, LRC, TXT or a Neiroha JSON draft';
+
+  @override
+  String get subtitleDraft => 'Save bilingual draft';
+
+  @override
+  String get subtitleDraftHint =>
+      'Keep original text, translations and timing in a JSON file. Open it with Import subtitles.';
+
+  @override
+  String get subtitleDraftError =>
+      'This file is not a valid Neiroha subtitle draft.';
+
+  @override
+  String get subtitleEncoding =>
+      'Could not decode the subtitles. Save as UTF-8 or UTF-16 with a BOM and try again.';
+
+  @override
+  String subtitleSkipped(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          'Skipped $count unreadable entries. Check the source file before continuing.',
+      one:
+          'Skipped 1 unreadable entry. Check the source file before continuing.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get subtitleSplitTranslation =>
+      'Use the first line as the original and the rest as its translation';
+
+  @override
+  String get subtitleReplaceCurrent => 'Replace the current subtitles?';
+
+  @override
+  String subtitleReplaceWarning(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          'This replaces all $count cues and their edit history. Save a draft first if needed.',
+      one:
+          'This replaces the current cue and its edit history. Save a draft first if needed.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get subtitleEditTimeline => 'Edit subtitles';
+
+  @override
+  String get subtitleStartBlank => 'Add a subtitle';
+
+  @override
+  String get subtitleReadyLocal =>
+      'Edit or translate an existing file without transcribing it again. Local edits and export work offline.';
+
+  @override
+  String get subtitlePaste => 'Paste subtitles or text';
+
+  @override
+  String get subtitlePasteHint =>
+      'Paste SRT, VTT, LRC or one line of text per cue.';
+
+  @override
+  String get subtitlePasted => 'Pasted text';
+
+  @override
+  String get subtitlePlain => 'One cue per line';
+
+  @override
+  String get subtitleDuration => 'Seconds per line';
+
+  @override
+  String get subtitleDurationHint =>
+      'Blank lines are skipped. Timing starts at zero.';
+
+  @override
+  String get subtitleBadDuration =>
+      'Use a positive duration. Total time must be less than 10,000 hours.';
+
+  @override
+  String get subtitlePasteError =>
+      'No cues found. Check the timing or choose one cue per line.';
+
+  @override
+  String get subtitleTextFormat => 'Text format';
+
+  @override
+  String get subtitleAuto => 'Auto';
+
+  @override
+  String get subtitleTextTitle => 'Create subtitles from text';
+
+  @override
+  String get subtitleEmptyHint =>
+      'Paste a script or timed subtitles. Review the timings and translations before importing.';
+
+  @override
+  String get subtitleFirstLine => 'Original text is required.';
+
+  @override
+  String subtitleTotal(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count cues',
+      one: '1 cue',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String subtitleMatches(int shown, int total) {
+    return '$shown of $total';
+  }
+
+  @override
+  String subtitleTranslated(int count) {
+    return '$count translated';
+  }
+
+  @override
+  String get subtitleRedo => 'Redo';
+
+  @override
+  String get subtitleSearch => 'Search original or translation';
+
+  @override
+  String subtitleOverlap(int count) {
+    return '$count overlapping cues';
+  }
+
+  @override
+  String get subtitleOverlapOnly => 'Show overlapping cues only';
+
+  @override
+  String get subtitleTrim => 'Review overlaps';
+
+  @override
+  String get subtitleTrimHint =>
+      'Selected cues will end when the next cue starts. Review the whole file, including filtered cues. Uncheck any intentional overlap.';
+
+  @override
+  String get subtitleTrimSmart =>
+      'Preselected when trimming at most 500 ms leaves at least 250 ms. Cues with the same start are left alone.';
+
+  @override
+  String get subtitleTrimNone =>
+      'These cues start together. Adjust them individually if needed.';
+
+  @override
+  String get subtitleTrimAll => 'Select all';
+
+  @override
+  String get subtitleTrimClear => 'Deselect all';
+
+  @override
+  String subtitleTrimApply(int count) {
+    return 'Trim $count';
+  }
+
+  @override
+  String subtitleTrimBy(int ms) {
+    return 'Shorten by $ms ms';
+  }
+
+  @override
+  String get subtitleLocalDraft => 'Local draft';
+
+  @override
+  String get subtitleAutoOn => 'Autosave on';
+
+  @override
+  String get subtitleAutoBusy => 'Saving local draft…';
+
+  @override
+  String get subtitleLocalHint =>
+      'Keep one draft in this app or browser. It contains text, translations and timing. Media, file paths and model settings are excluded. Export a JSON file for a separate backup.';
+
+  @override
+  String get subtitleLocalHow =>
+      'Only edits to this timeline update the draft. Opening a different file or transcribing new media stops autosave. Removing all cues keeps the last nonempty copy.';
+
+  @override
+  String get subtitleLocalEmpty =>
+      'No local draft yet. Import or add a cue to enable autosave.';
+
+  @override
+  String get subtitleLocalStart => 'Save and enable autosave';
+
+  @override
+  String get subtitleLocalReplace => 'Replace local draft';
+
+  @override
+  String get subtitleLocalReplaceHint =>
+      'Your current subtitles will replace the saved draft and turn on autosave. This cannot be undone.';
+
+  @override
+  String get subtitleLocalPause => 'Stop autosave';
+
+  @override
+  String get subtitleLocalPaused =>
+      'Autosave stopped. The saved draft is still available.';
+
+  @override
+  String get subtitleLocalResume => 'Resume editing';
+
+  @override
+  String get subtitleLocalRemove => 'Delete local draft';
+
+  @override
+  String get subtitleLocalRemoveHint =>
+      'Delete the saved draft and stop autosave? Your open subtitles and exported files will stay unchanged.';
+
+  @override
+  String get subtitleLocalBad =>
+      'The saved draft could not be read. Your open subtitles are safe.';
+
+  @override
+  String get subtitleLocalChanged =>
+      'A different session changed the draft. Autosave stopped to protect both versions. Open Local draft to review it.';
+
+  @override
+  String get subtitleLocalError =>
+      'Cannot access the local draft. Autosave is off. Save a JSON copy of your edits.';
+
+  @override
+  String get subtitleAutoError => 'Autosave stopped';
+
+  @override
+  String get subtitleLocalStored =>
+      'Local draft saved. Autosave is on for these subtitles.';
+
+  @override
+  String get subtitleLocalDeleted => 'Local draft deleted';
+
+  @override
+  String subtitleResumeHint(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          'Resume this draft with autosave enabled. This replaces all $count open cues and their undo history.',
+      one:
+          'Resume this draft with autosave enabled. This replaces the open cue and its undo history.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get subtitleShowAll => 'Show all cues';
+
+  @override
+  String get subtitleClockHint =>
+      'Enter seconds or mm:ss.SSS. Hours are optional.';
+
+  @override
+  String get subtitleClockError =>
+      'Enter a valid time, for example 1.250 or 01:02.003.';
+
+  @override
+  String get subtitleShift => 'Shift all timings';
+
+  @override
+  String subtitleShiftHint(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          'Use a negative value for earlier subtitles or a positive value for later ones. All $count cues move together.',
+      one:
+          'Use a negative value for an earlier cue or a positive value for a later one.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get subtitleShiftMs => 'Offset (ms)';
+
+  @override
+  String get subtitleShiftError =>
+      'Enter whole milliseconds. No cue can start before zero or end past the time limit.';
+
+  @override
+  String get subtitleReplace => 'Find and replace';
+
+  @override
+  String get subtitleFind => 'Find';
+
+  @override
+  String get subtitleReplacement => 'Replace with';
+
+  @override
+  String subtitlePreviewChanges(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Preview changes to $count cues',
+      one: 'Preview changes to 1 cue',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String subtitleEmptyResult(int index) {
+    return 'This would empty cue $index. Change the replacement text.';
+  }
+
+  @override
+  String get subtitleReplaceHint =>
+      'Literal search, ignoring case. Applies to the entire file, including hidden cues.';
+
+  @override
+  String subtitleWillExport(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Exports all $count cues in time order, including hidden ones.',
+      one: 'Exports the cue even when it is filtered out.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String subtitleFallback(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count untranslated cues will use the original text.',
+      one: '1 untranslated cue will use the original text.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get subtitleLyricsHint =>
+      'LRC keeps start times only and joins line breaks with spaces.';
+
+  @override
+  String get subtitleCopy => 'Copy subtitles';
+
+  @override
+  String get subtitleCopied => 'Copied the full subtitle file.';
+
+  @override
+  String get subtitleTranslate => 'Translate subtitles';
+
+  @override
+  String subtitleTranslateMissing(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Fill $count missing translations',
+      one: 'Fill 1 missing translation',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get subtitleTranslateAll => 'Translate all';
+
+  @override
+  String subtitleTranslationWarning(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          'Translating all will replace $count existing translations. You can undo this change.',
+      one:
+          'This will replace 1 existing translation. You can undo this change.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get subtitleTranslationModelHint =>
+      'Optional. Select a language model to translate the text. No speech recognition needed.';
+
+  @override
+  String get subtitleTranscribeAgain => 'Transcribe again';
+
+  @override
+  String get subtitleNoSpeech =>
+      'No speech was detected. The current subtitles have been kept.';
+
+  @override
+  String get subtitleVideoChanged =>
+      'The project changed during import. Reopen the file to review the latest cues.';
+
+  @override
+  String get subtitleEditSource => 'Subtitle file';
+
+  @override
+  String get subtitleGenerateSource => 'Audio or video';
+
+  @override
+  String get subtitleAdvanced => 'Translation options';
+
+  @override
+  String get subtitleSetup =>
+      'To translate, enable a language model in AI Services. You can edit and export offline.';
+
+  @override
+  String get subtitleMediaSetup =>
+      'To transcribe, enable speech recognition and voice activity detection in AI Services.';
+
+  @override
+  String get subtitleInputs => 'File & models';
+
+  @override
+  String subtitleMissingCount(int count) {
+    return '$count untranslated';
+  }
+
+  @override
+  String get subtitleMissingOnly => 'Show untranslated cues only';
+
+  @override
+  String get subtitleJoin => 'Merge with next cue';
+
+  @override
+  String get subtitleJoinConfirm => 'Merge';
+
+  @override
+  String get subtitleSplit => 'Split cue';
+
+  @override
+  String get subtitleSplitAt => 'Split at';
+
+  @override
+  String get subtitleSplitBounds =>
+      'Enter a time between the start and the end.';
+
+  @override
+  String get subtitleSplitFirst => 'First cue';
+
+  @override
+  String get subtitleSplitSecond => 'Second cue';
+
+  @override
+  String subtitleMore(int number) {
+    return 'More actions for cue $number';
+  }
+
+  @override
+  String get subtitleJoinOriginal =>
+      'One translation is missing. Its original text is included below. You can edit it before merging.';
+
+  @override
+  String subtitleJoinRange(int first, int second) {
+    return 'Cues #$first and #$second will become one, including any gap. Check the text and timings before merging.';
+  }
+
+  @override
+  String get subtitleSplitHint =>
+      'Adjust the timing and both parts. The end of the first cue becomes the start of the second.';
+
+  @override
+  String get subtitleSplitTooShort =>
+      'The cue must last at least 2 ms to split.';
+
+  @override
+  String subtitleAlignEnd(String time) {
+    return 'End at the next cue’s start ($time)';
+  }
+
+  @override
+  String subtitleNavigation(int number) {
+    return 'Go to cue $number';
+  }
+
+  @override
+  String get subtitleChinese => 'Chinese (Simplified)';
+
+  @override
+  String get subtitleEnglish => 'English';
+
+  @override
+  String get subtitleJapanese => 'Japanese';
+
+  @override
+  String get subtitleKorean => 'Korean';
+
+  @override
+  String get subtitleFrench => 'French';
+
+  @override
+  String get subtitleGerman => 'German';
+
+  @override
+  String get subtitleSpanish => 'Spanish';
+
+  @override
+  String get subtitleRussian => 'Russian';
+
+  @override
+  String get subtitleToDub => 'Send to Video Dub';
+
+  @override
+  String subtitleToDubHint(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          'Add $count cues with their exact timings. Existing cues stay in place. No audio is generated.',
+      one:
+          'Add 1 cue with its original timing. Existing cues stay in place. No audio is generated.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String subtitleDubAdded(int count, String name) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Added $count cues to “$name”. Open the project in Video Dub.',
+      one: 'Added 1 cue to “$name”. Open the project in Video Dub.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get subtitleDubTarget => 'Destination project';
+
+  @override
+  String get subtitleDubOutput => 'Text for dubbing';
+
+  @override
+  String get subtitleDubBoth =>
+      'Both lines will be spoken. For a single language, select Original or Translation.';
+
+  @override
+  String get videoCueChanged =>
+      'This cue changed. Check the latest version and try again.';
+
+  @override
+  String videoClearWarning(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          'This removes all $count cues, including hidden ones. The audio files stay on disk. You can undo from the confirmation bar.',
+      one:
+          'This removes the only cue, even if it is hidden. The audio file stays on disk. You can undo from the confirmation bar.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String videoRemoved(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Removed $count cues',
+      one: 'Removed 1 cue',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String videoRestored(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Restored $count cues',
+      one: 'Restored 1 cue',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get videoUndoBlocked =>
+      'The project changed. No newer cues were replaced.';
+
+  @override
+  String get videoStopAndLeave => 'Stop and leave';
+
+  @override
+  String get videoLeaving =>
+      'Stop generating and return to projects? Completed takes and edits are saved.';
+
+  @override
+  String get videoExportWait =>
+      'An export is in progress. Please let it finish before leaving.';
+
+  @override
+  String get videoAutoSaved => 'Changes saved';
+
+  @override
+  String get videoWebAudio => 'Export WAV';
+
+  @override
+  String get videoWebFiles => 'Download subtitle and audio ZIP';
+
+  @override
+  String get videoShowPreview => 'Show preview';
+
+  @override
+  String get videoShowTracks => 'Show tracks';
+
+  @override
+  String get videoRestart => 'Return to start';
+
+  @override
+  String get videoPlay => 'Play video';
+
+  @override
+  String get videoPause => 'Pause video';
+
+  @override
+  String get videoMute => 'Mute original audio';
+
+  @override
+  String get videoUnmute => 'Enable original audio';
+
+  @override
+  String get videoSyncOn => 'Play dubbed cues with the video';
+
+  @override
+  String get videoSyncOff => 'Stop playing dubbed cues with the video';
+
+  @override
+  String get videoCaptionOn => 'Show subtitles in the preview';
+
+  @override
+  String get videoCaptionOff => 'Hide preview subtitles';
+
+  @override
+  String get videoPreviewHelp =>
+      'Choose a cue to preview it, or import a video on the timeline.';
+
+  @override
+  String get videoTrackVideo => 'Video';
+
+  @override
+  String get videoTrackOriginal => 'Source';
+
+  @override
+  String get videoTrackAudio => 'Audio';
+
+  @override
+  String videoTimelineSummary(int cues, int clips) {
+    String _temp0 = intl.Intl.pluralLogic(
+      cues,
+      locale: localeName,
+      other: '$cues cues',
+      one: '1 cue',
+    );
+    String _temp1 = intl.Intl.pluralLogic(
+      clips,
+      locale: localeName,
+      other: '$clips clips',
+      one: '1 clip',
+    );
+    return '$_temp0 · $_temp1';
+  }
+
+  @override
+  String get videoFitAll => 'Fit the whole timeline';
+
+  @override
+  String get videoSourceBusy => 'Importing media…';
+
+  @override
+  String get videoImportFailed =>
+      'Could not read this media file. Check the file or try another format.';
+
+  @override
+  String get videoRemoveClip => 'Remove from timeline';
+
+  @override
+  String get videoRemovePair =>
+      'Remove the video and linked original audio from this project? Subtitles, other audio and the original file will stay in place.';
+
+  @override
+  String get videoRemoveAudio =>
+      'Remove this audio clip? The original file will stay in place.';
+
+  @override
+  String get videoSpoken => 'Generated audio available';
+
+  @override
+  String get videoNeedsVoice => 'Choose a voice from this bank';
+
+  @override
+  String videoSyncCount(int changed, int skipped) {
+    String _temp0 = intl.Intl.pluralLogic(
+      changed,
+      locale: localeName,
+      other: '$changed cues',
+      one: '1 cue',
+    );
+    String _temp1 = intl.Intl.pluralLogic(
+      skipped,
+      locale: localeName,
+      other: '$skipped unavailable or changed cues',
+      one: '1 unavailable or changed cue',
+    );
+    return 'Adjusted $_temp0. Skipped $_temp1.';
+  }
+
+  @override
+  String videoBatchProgress(int done, int total, int failed) {
+    return 'Generated $done of $total · $failed failed';
+  }
+
+  @override
+  String get videoClipFailure =>
+      'Could not generate this cue. Check the voice and service settings.';
+
+  @override
+  String videoStopMessage(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Stopped. Kept $count completed clips.',
+      one: 'Stopped. Kept 1 completed clip.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get videoMissingAudio =>
+      'Audio file missing. Generate this cue to restore it.';
+
+  @override
+  String get videoSearch => 'Search cues or voices';
+
+  @override
+  String get videoFailedOnly => 'Failed cues';
+
+  @override
+  String get videoBundleContents =>
+      'Includes SRT, WebVTT, a TSV list and individual audio files. Every subtitle is retained.';
+
+  @override
+  String videoBundleDone(int total, int copied, int missing) {
+    String _temp0 = intl.Intl.pluralLogic(
+      total,
+      locale: localeName,
+      other: '$total cues',
+      one: '1 cue',
+    );
+    String _temp1 = intl.Intl.pluralLogic(
+      copied,
+      locale: localeName,
+      other: '$copied audio files',
+      one: '1 audio file',
+    );
+    return '$_temp0 · $_temp1 · $missing without audio';
+  }
+
+  @override
+  String videoExportVoices(int ready, int total) {
+    return 'Dubbed cues · $ready of $total';
+  }
+
+  @override
+  String videoExportSound(int count) {
+    return 'Imported clips · $count available';
+  }
+
+  @override
+  String videoExportSkipped(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count audio clips are unavailable and will be skipped.',
+      one: '1 audio clip is unavailable and will be skipped.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get videoExportOriginal => 'Include the original soundtrack';
+
+  @override
+  String get videoExportSilent => 'This video has no audio track.';
+
+  @override
+  String get videoExportSrt => 'Save an SRT file alongside the video';
+
+  @override
+  String get videoUniqueOutput =>
+      'If a name is taken, a number is added to keep the existing files.';
+
+  @override
+  String get videoUniqueFolder => 'Each export goes into its own new folder.';
+
+  @override
+  String get videoExportDownload => 'Download';
+
+  @override
+  String get videoChooseFolder => 'Choose folder';
+
+  @override
+  String get videoBundleProgress => 'Preparing subtitles and audio…';
+
+  @override
+  String get videoSourceMissing =>
+      'The source video is missing. Its soundtrack will be skipped.';
+
+  @override
+  String get videoNothingToMix => 'Choose at least one audio source.';
+
+  @override
+  String get videoInProgress => 'Generating audio';
+
+  @override
+  String get videoUnassignedOnly => 'Without a voice';
+
+  @override
+  String get videoPendingOnly => 'Needs audio';
+
+  @override
+  String get videoAllCues => 'All cues';
+
+  @override
+  String videoGenerateSelected(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Generate $count visible cues',
+      one: 'Generate 1 visible cue',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get videoAssignVisible => 'Assign voice to visible cues';
+
+  @override
+  String videoVoiceHint(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other:
+          'Change the voice for $count visible cues. Changed cues will need new audio. Previous audio files are kept.',
+      one:
+          'Change the voice for 1 visible cue. You will need to generate its audio again. The previous audio file is kept.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String videoVoiceAssigned(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Voice changed on $count cues.',
+      one: 'Voice changed on 1 cue.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get videoNoChange => 'The selected voice is already assigned.';
 
   @override
   String get modalityText => 'Text';

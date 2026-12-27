@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -31,6 +33,12 @@ class _ApiServerSettingsCardState extends ConsumerState<ApiServerSettingsCard> {
   bool _apiLogEnabled = false;
   bool _mcpEnabled = true;
   bool _autoStart = false;
+
+  @override
+  void initState() {
+    super.initState();
+    unawaited(_hydrate());
+  }
 
   @override
   void dispose() {
@@ -119,10 +127,6 @@ class _ApiServerSettingsCardState extends ConsumerState<ApiServerSettingsCard> {
         .watch(apiServerLogsProvider)
         .maybeWhen(data: (logs) => logs, orElse: () => server.logs);
 
-    if (!_hydrated) {
-      WidgetsBinding.instance.addPostFrameCallback((_) => _hydrate());
-    }
-
     final isPublicBind = _hostCtrl.text.trim() == '0.0.0.0';
     final hasNoKey = _keyCtrl.text.trim().isEmpty;
     final exposedWithoutAuth = isPublicBind && hasNoKey;
@@ -186,7 +190,9 @@ class _ApiServerSettingsCardState extends ConsumerState<ApiServerSettingsCard> {
               ),
             LayoutBuilder(
               builder: (context, constraints) {
-                final compact = constraints.maxWidth < 520;
+                final compact =
+                    constraints.maxWidth <
+                    240 + MediaQuery.textScalerOf(context).scale(280);
                 final hostField = TextField(
                   controller: _hostCtrl,
                   decoration: InputDecoration(
@@ -256,7 +262,9 @@ class _ApiServerSettingsCardState extends ConsumerState<ApiServerSettingsCard> {
             SizedBox(height: 12),
             LayoutBuilder(
               builder: (context, constraints) {
-                final compact = constraints.maxWidth < 520;
+                final compact =
+                    constraints.maxWidth <
+                    240 + MediaQuery.textScalerOf(context).scale(280);
                 final rateField = TextField(
                   controller: _rateCtrl,
                   decoration: InputDecoration(
@@ -270,7 +278,11 @@ class _ApiServerSettingsCardState extends ConsumerState<ApiServerSettingsCard> {
                 final saveButton = FilledButton.icon(
                   onPressed: _hydrated ? _apply : null,
                   icon: const Icon(Icons.save_rounded, size: 18),
-                  label: Text(running ? 'Save & restart' : 'Save'),
+                  label: Text(
+                    running
+                        ? AppLocalizations.of(context).uiSaveRestart
+                        : AppLocalizations.of(context).uiSave,
+                  ),
                 );
 
                 if (compact) {

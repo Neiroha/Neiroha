@@ -87,6 +87,14 @@ extension AppDatabaseStorageQueries on AppDatabase {
           _StarterContent.zhPhaseScript,
         ],
       );
+      // Raw SQL does not notify Drift streams. Project and voice lists may
+      // already be open when the user changes the language.
+      markTablesUpdated([
+        voiceAssets,
+        voiceBanks,
+        dialogTtsProjects,
+        phaseTtsProjects,
+      ]);
     });
   }
 

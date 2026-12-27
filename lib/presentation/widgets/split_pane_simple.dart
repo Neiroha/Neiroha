@@ -45,15 +45,24 @@ class _VerticalResizableSplitPaneState
       builder: (context, constraints) {
         final totalHeight = constraints.maxHeight;
         const dividerHeight = 6.0;
-        final minFraction = widget.minPaneHeight / totalHeight;
-        final maxFraction =
-            1.0 - (widget.minPaneHeight + dividerHeight) / totalHeight;
-        final clamped = _topFraction.clamp(minFraction, maxFraction);
-        final topHeight = (totalHeight * clamped).clamp(0.0, totalHeight);
-        final bottomHeight = (totalHeight - topHeight - dividerHeight).clamp(
-          0.0,
-          totalHeight,
+        if (totalHeight < 2 * widget.minPaneHeight + dividerHeight) {
+          // Keep each child usable when the window cannot fit both panes.
+          return SingleChildScrollView(
+            primary: false,
+            child: Column(
+              children: [
+                SizedBox(height: widget.minPaneHeight, child: widget.top),
+                const Divider(height: 1),
+                SizedBox(height: widget.minPaneHeight, child: widget.bottom),
+              ],
+            ),
+          );
+        }
+        final topHeight = (totalHeight * _topFraction).clamp(
+          widget.minPaneHeight,
+          totalHeight - dividerHeight - widget.minPaneHeight,
         );
+        final bottomHeight = totalHeight - topHeight - dividerHeight;
 
         return Column(
           children: [
@@ -62,10 +71,11 @@ class _VerticalResizableSplitPaneState
               onDrag: (dy) {
                 setState(() {
                   _topFraction =
-                      ((_topFraction * totalHeight + dy) / totalHeight).clamp(
-                        minFraction,
-                        maxFraction,
-                      );
+                      (topHeight + dy).clamp(
+                        widget.minPaneHeight,
+                        totalHeight - dividerHeight - widget.minPaneHeight,
+                      ) /
+                      totalHeight;
                 });
               },
             ),

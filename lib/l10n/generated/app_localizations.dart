@@ -338,6 +338,12 @@ abstract class AppLocalizations {
   /// **'中文'**
   String get languageChinese;
 
+  /// No description provided for @languageSystem.
+  ///
+  /// In en, this message translates to:
+  /// **'System default'**
+  String get languageSystem;
+
   /// No description provided for @languageSaved.
   ///
   /// In en, this message translates to:
@@ -539,7 +545,7 @@ abstract class AppLocalizations {
   /// No description provided for @uiAddSubtitlesImportSRTLRC.
   ///
   /// In en, this message translates to:
-  /// **'Add subtitles (import SRT/LRC)'**
+  /// **'Import SRT, VTT, LRC or TXT'**
   String get uiAddSubtitlesImportSRTLRC;
 
   /// No description provided for @uiAddToTimelineDragToPlace.
@@ -1523,7 +1529,7 @@ abstract class AppLocalizations {
   /// No description provided for @uiExportSubtitlesSingleTTSAudio.
   ///
   /// In en, this message translates to:
-  /// **'Export subtitles + Single TTS audio'**
+  /// **'Export subtitles and individual audio files'**
   String get uiExportSubtitlesSingleTTSAudio;
 
   /// No description provided for @uiExportSuccessful.
@@ -1595,7 +1601,7 @@ abstract class AppLocalizations {
   /// No description provided for @uiFFmpegNotDetectedWaveformsAndMediaProbingAreSkipped.
   ///
   /// In en, this message translates to:
-  /// **'FFmpeg not detected — waveforms and media probing are skipped.'**
+  /// **'Set up FFmpeg for waveforms and media export.'**
   String get uiFFmpegNotDetectedWaveformsAndMediaProbingAreSkipped;
 
   /// No description provided for @uiFFmpegUnavailableOnPlatform.
@@ -1751,8 +1757,8 @@ abstract class AppLocalizations {
   /// No description provided for @uiImportCues.
   ///
   /// In en, this message translates to:
-  /// **'Import {count} cues?'**
-  String uiImportCues(Object count);
+  /// **'{count, plural, =1{Import 1 cue?} other{Import {count} cues?}}'**
+  String uiImportCues(num count);
 
   /// No description provided for @uiImportAVideoOntoTheV1TrackFromTheTimeline.
   ///
@@ -1841,8 +1847,8 @@ abstract class AppLocalizations {
   /// No description provided for @uiImportedCues.
   ///
   /// In en, this message translates to:
-  /// **'Imported {count} cues'**
-  String uiImportedCues(Object count);
+  /// **'{count, plural, =1{Imported 1 cue} other{Imported {count} cues}}'**
+  String uiImportedCues(num count);
 
   /// No description provided for @uiInputDevice.
   ///
@@ -2105,7 +2111,7 @@ abstract class AppLocalizations {
   /// No description provided for @uiNoCuesYetImportAnSRTLRCFileOrAddOneManually.
   ///
   /// In en, this message translates to:
-  /// **'No cues yet.\nImport an SRT/LRC file or add one manually.'**
+  /// **'No cues yet.\nImport SRT, VTT, LRC or TXT, or add a cue manually.'**
   String get uiNoCuesYetImportAnSRTLRCFileOrAddOneManually;
 
   /// No description provided for @uiNoDialogProjectsYet.
@@ -2633,7 +2639,7 @@ abstract class AppLocalizations {
   /// No description provided for @uiRunGenerateAllImmediatelyCuesWithoutAVoiceAreSkipped.
   ///
   /// In en, this message translates to:
-  /// **'Run Generate All immediately. Cues without a voice are skipped.'**
+  /// **'Only generate the imported cues, using the selected voice.'**
   String get uiRunGenerateAllImmediatelyCuesWithoutAVoiceAreSkipped;
 
   /// No description provided for @uiRunTTSForThisCueImmediatelyAfterSavingNeedsAVoiceIn.
@@ -2749,6 +2755,60 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Search projects'**
   String get uiSearchProjects;
+
+  /// No description provided for @projectOrder.
+  ///
+  /// In en, this message translates to:
+  /// **'Sort projects'**
+  String get projectOrder;
+
+  /// No description provided for @projectRecent.
+  ///
+  /// In en, this message translates to:
+  /// **'Recently updated'**
+  String get projectRecent;
+
+  /// No description provided for @projectOldest.
+  ///
+  /// In en, this message translates to:
+  /// **'Oldest update first'**
+  String get projectOldest;
+
+  /// No description provided for @projectAscending.
+  ///
+  /// In en, this message translates to:
+  /// **'Name, A to Z'**
+  String get projectAscending;
+
+  /// No description provided for @projectDescending.
+  ///
+  /// In en, this message translates to:
+  /// **'Name, Z to A'**
+  String get projectDescending;
+
+  /// No description provided for @projectCards.
+  ///
+  /// In en, this message translates to:
+  /// **'Show cards'**
+  String get projectCards;
+
+  /// No description provided for @projectList.
+  ///
+  /// In en, this message translates to:
+  /// **'Show compact list'**
+  String get projectList;
+
+  /// No description provided for @projectSearchHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Search names and previews. Press Enter to open the first result.'**
+  String get projectSearchHint;
+
+  /// No description provided for @projectMatches.
+  ///
+  /// In en, this message translates to:
+  /// **'{shown} of {total}'**
+  String projectMatches(int shown, int total);
 
   /// No description provided for @uiSearchVoices.
   ///
@@ -3287,8 +3347,8 @@ abstract class AppLocalizations {
   /// No description provided for @uiVoiceCount.
   ///
   /// In en, this message translates to:
-  /// **'{count} voices'**
-  String uiVoiceCount(Object count);
+  /// **'{count, plural, =1{1 voice} other{{count} voices}}'**
+  String uiVoiceCount(int count);
 
   /// No description provided for @uiVOICES.
   ///
@@ -4295,8 +4355,8 @@ abstract class AppLocalizations {
   /// No description provided for @novelGeneratingSegments.
   ///
   /// In en, this message translates to:
-  /// **'Generating {count} segments'**
-  String novelGeneratingSegments(Object count);
+  /// **'{count, plural, =1{Generating 1 segment} other{Generating {count} segments}}'**
+  String novelGeneratingSegments(num count);
 
   /// No description provided for @novelGeneratingShort.
   ///
@@ -4321,6 +4381,354 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Segment saved.'**
   String get novelSegmentSaved;
+
+  /// No description provided for @novelFind.
+  ///
+  /// In en, this message translates to:
+  /// **'Find in book'**
+  String get novelFind;
+
+  /// No description provided for @novelFindHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Text or chapter title'**
+  String get novelFindHint;
+
+  /// No description provided for @novelFindNotes.
+  ///
+  /// In en, this message translates to:
+  /// **'Search bookmarks and notes'**
+  String get novelFindNotes;
+
+  /// No description provided for @novelScopeAll.
+  ///
+  /// In en, this message translates to:
+  /// **'Whole book'**
+  String get novelScopeAll;
+
+  /// No description provided for @novelScopeCurrent.
+  ///
+  /// In en, this message translates to:
+  /// **'This chapter'**
+  String get novelScopeCurrent;
+
+  /// No description provided for @novelBookmarks.
+  ///
+  /// In en, this message translates to:
+  /// **'Bookmarks'**
+  String get novelBookmarks;
+
+  /// No description provided for @novelAddBookmark.
+  ///
+  /// In en, this message translates to:
+  /// **'Add bookmark'**
+  String get novelAddBookmark;
+
+  /// No description provided for @novelEditBookmark.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit bookmark'**
+  String get novelEditBookmark;
+
+  /// No description provided for @novelRemoveBookmark.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete bookmark'**
+  String get novelRemoveBookmark;
+
+  /// No description provided for @novelMarkHere.
+  ///
+  /// In en, this message translates to:
+  /// **'Move to current passage'**
+  String get novelMarkHere;
+
+  /// No description provided for @novelMarkDetached.
+  ///
+  /// In en, this message translates to:
+  /// **'The original passage was removed or rewritten.'**
+  String get novelMarkDetached;
+
+  /// No description provided for @novelMarkNote.
+  ///
+  /// In en, this message translates to:
+  /// **'Note (optional)'**
+  String get novelMarkNote;
+
+  /// No description provided for @novelMarkSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Bookmark saved'**
+  String get novelMarkSaved;
+
+  /// No description provided for @novelMarkDeleted.
+  ///
+  /// In en, this message translates to:
+  /// **'Bookmark deleted'**
+  String get novelMarkDeleted;
+
+  /// No description provided for @novelMarkChanged.
+  ///
+  /// In en, this message translates to:
+  /// **'This passage or bookmark has changed. Reopen it and try again.'**
+  String get novelMarkChanged;
+
+  /// No description provided for @novelNotesMenu.
+  ///
+  /// In en, this message translates to:
+  /// **'Bookmark files'**
+  String get novelNotesMenu;
+
+  /// No description provided for @novelNotesText.
+  ///
+  /// In en, this message translates to:
+  /// **'Export reading notes'**
+  String get novelNotesText;
+
+  /// No description provided for @novelNotesBackup.
+  ///
+  /// In en, this message translates to:
+  /// **'Back up bookmarks'**
+  String get novelNotesBackup;
+
+  /// No description provided for @novelNotesRestore.
+  ///
+  /// In en, this message translates to:
+  /// **'Restore bookmarks'**
+  String get novelNotesRestore;
+
+  /// No description provided for @novelNotesCopy.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy notes'**
+  String get novelNotesCopy;
+
+  /// No description provided for @novelNotesSave.
+  ///
+  /// In en, this message translates to:
+  /// **'Save TXT'**
+  String get novelNotesSave;
+
+  /// No description provided for @novelNotesSaveBackup.
+  ///
+  /// In en, this message translates to:
+  /// **'Save JSON'**
+  String get novelNotesSaveBackup;
+
+  /// No description provided for @novelNotesExcerpts.
+  ///
+  /// In en, this message translates to:
+  /// **'Include short excerpts'**
+  String get novelNotesExcerpts;
+
+  /// No description provided for @novelNotesMatches.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{Includes the matching bookmark.} other{Includes all {count} matching bookmarks, even those not yet displayed.}}'**
+  String novelNotesMatches(int count);
+
+  /// No description provided for @novelNotesBackupHint.
+  ///
+  /// In en, this message translates to:
+  /// **'JSON contains the notes and full text of each bookmarked passage so it can be found again. It excludes audio, file paths and other passages.'**
+  String get novelNotesBackupHint;
+
+  /// No description provided for @novelNotesDetached.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 bookmark has lost its original passage. Reattach it before backup to make it restorable. The note will still be included.} other{{count} bookmarks have lost their original passage. Reattach them before backup to make them restorable. Their notes remain in the file.}}'**
+  String novelNotesDetached(int count);
+
+  /// No description provided for @novelNotesCopied.
+  ///
+  /// In en, this message translates to:
+  /// **'Reading notes copied.'**
+  String get novelNotesCopied;
+
+  /// No description provided for @novelNotesInvalid.
+  ///
+  /// In en, this message translates to:
+  /// **'This file is not a valid Neiroha bookmark backup.'**
+  String get novelNotesInvalid;
+
+  /// No description provided for @novelNotesSummary.
+  ///
+  /// In en, this message translates to:
+  /// **'{add} new · {existing} already saved · {unmatched} unmatched'**
+  String novelNotesSummary(int add, int existing, int unmatched);
+
+  /// No description provided for @novelNotesMerge.
+  ///
+  /// In en, this message translates to:
+  /// **'Only matched bookmarks will be added. Your existing notes and reading position stay unchanged.'**
+  String get novelNotesMerge;
+
+  /// No description provided for @novelNotesRestored.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{Restored 1 bookmark.} other{Restored {count} bookmarks.}}'**
+  String novelNotesRestored(int count);
+
+  /// No description provided for @novelNotesProblem.
+  ///
+  /// In en, this message translates to:
+  /// **'Bookmark data could not be read. Your existing notes have been kept.'**
+  String get novelNotesProblem;
+
+  /// No description provided for @novelNoBookmarks.
+  ///
+  /// In en, this message translates to:
+  /// **'Bookmark a passage to come back to it later. You can add a note to find it more easily.'**
+  String get novelNoBookmarks;
+
+  /// No description provided for @novelShowMore.
+  ///
+  /// In en, this message translates to:
+  /// **'More results'**
+  String get novelShowMore;
+
+  /// No description provided for @novelMatches.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 match} other{{count} matches}}'**
+  String novelMatches(int count);
+
+  /// No description provided for @novelBookmarkCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 bookmark} other{{count} bookmarks}}'**
+  String novelBookmarkCount(int count);
+
+  /// No description provided for @novelChapterCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 chapter} other{{count} chapters}}'**
+  String novelChapterCount(int count);
+
+  /// No description provided for @novelPosition.
+  ///
+  /// In en, this message translates to:
+  /// **'Reading position · segment {number}'**
+  String novelPosition(int number);
+
+  /// No description provided for @novelNoNarrator.
+  ///
+  /// In en, this message translates to:
+  /// **'No narrator selected'**
+  String get novelNoNarrator;
+
+  /// No description provided for @novelNoChapters.
+  ///
+  /// In en, this message translates to:
+  /// **'No chapters yet'**
+  String get novelNoChapters;
+
+  /// No description provided for @novelAddedChapter.
+  ///
+  /// In en, this message translates to:
+  /// **'Chapter added'**
+  String get novelAddedChapter;
+
+  /// No description provided for @novelUpdatedChapter.
+  ///
+  /// In en, this message translates to:
+  /// **'Chapter updated'**
+  String get novelUpdatedChapter;
+
+  /// No description provided for @novelPause.
+  ///
+  /// In en, this message translates to:
+  /// **'Pause reading'**
+  String get novelPause;
+
+  /// No description provided for @novelResume.
+  ///
+  /// In en, this message translates to:
+  /// **'Resume reading'**
+  String get novelResume;
+
+  /// No description provided for @novelStopReading.
+  ///
+  /// In en, this message translates to:
+  /// **'Stop reading'**
+  String get novelStopReading;
+
+  /// No description provided for @novelPlaySelected.
+  ///
+  /// In en, this message translates to:
+  /// **'Read selected passage'**
+  String get novelPlaySelected;
+
+  /// No description provided for @novelOverwriteOn.
+  ///
+  /// In en, this message translates to:
+  /// **'Replace cached audio while reading · on'**
+  String get novelOverwriteOn;
+
+  /// No description provided for @novelOverwriteOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Replace cached audio while reading · off'**
+  String get novelOverwriteOff;
+
+  /// No description provided for @novelJumpBack.
+  ///
+  /// In en, this message translates to:
+  /// **'Return to previous position'**
+  String get novelJumpBack;
+
+  /// No description provided for @novelFindNext.
+  ///
+  /// In en, this message translates to:
+  /// **'Next match'**
+  String get novelFindNext;
+
+  /// No description provided for @novelFindPrev.
+  ///
+  /// In en, this message translates to:
+  /// **'Previous match'**
+  String get novelFindPrev;
+
+  /// No description provided for @novelBookmarkRemoveHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove this bookmark and its note?'**
+  String get novelBookmarkRemoveHint;
+
+  /// No description provided for @novelChapterMarks.
+  ///
+  /// In en, this message translates to:
+  /// **'Bookmarks in this chapter will also be removed.'**
+  String get novelChapterMarks;
+
+  /// No description provided for @novelChapterConflict.
+  ///
+  /// In en, this message translates to:
+  /// **'The chapter has changed. Reopen it before saving.'**
+  String get novelChapterConflict;
+
+  /// No description provided for @novelSegmentCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 segment} other{{count} segments}}'**
+  String novelSegmentCount(int count);
+
+  /// No description provided for @novelRevisionHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Changed passages may lose their voice assignments and cached audio. Unmatched bookmarks stay in Bookmarks.'**
+  String get novelRevisionHint;
+
+  /// No description provided for @novelDeletePassage.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove this passage and its cached audio? You can move its bookmarks to another passage.'**
+  String get novelDeletePassage;
+
+  /// No description provided for @novelClearChapter.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove all passages and cached audio from this chapter? Its bookmarks will remain available to move.'**
+  String get novelClearChapter;
 
   /// No description provided for @novelSegmentDeleted.
   ///
@@ -6211,6 +6619,1146 @@ abstract class AppLocalizations {
   /// In en, this message translates to:
   /// **'Done'**
   String get subtitleStageDone;
+
+  /// No description provided for @subtitleOpen.
+  ///
+  /// In en, this message translates to:
+  /// **'Import subtitles'**
+  String get subtitleOpen;
+
+  /// No description provided for @subtitleOpenHint.
+  ///
+  /// In en, this message translates to:
+  /// **'SRT, VTT, LRC, TXT or a Neiroha JSON draft'**
+  String get subtitleOpenHint;
+
+  /// No description provided for @subtitleDraft.
+  ///
+  /// In en, this message translates to:
+  /// **'Save bilingual draft'**
+  String get subtitleDraft;
+
+  /// No description provided for @subtitleDraftHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep original text, translations and timing in a JSON file. Open it with Import subtitles.'**
+  String get subtitleDraftHint;
+
+  /// No description provided for @subtitleDraftError.
+  ///
+  /// In en, this message translates to:
+  /// **'This file is not a valid Neiroha subtitle draft.'**
+  String get subtitleDraftError;
+
+  /// No description provided for @subtitleEncoding.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not decode the subtitles. Save as UTF-8 or UTF-16 with a BOM and try again.'**
+  String get subtitleEncoding;
+
+  /// No description provided for @subtitleSkipped.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{Skipped 1 unreadable entry. Check the source file before continuing.} other{Skipped {count} unreadable entries. Check the source file before continuing.}}'**
+  String subtitleSkipped(int count);
+
+  /// No description provided for @subtitleSplitTranslation.
+  ///
+  /// In en, this message translates to:
+  /// **'Use the first line as the original and the rest as its translation'**
+  String get subtitleSplitTranslation;
+
+  /// No description provided for @subtitleReplaceCurrent.
+  ///
+  /// In en, this message translates to:
+  /// **'Replace the current subtitles?'**
+  String get subtitleReplaceCurrent;
+
+  /// No description provided for @subtitleReplaceWarning.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{This replaces the current cue and its edit history. Save a draft first if needed.} other{This replaces all {count} cues and their edit history. Save a draft first if needed.}}'**
+  String subtitleReplaceWarning(int count);
+
+  /// No description provided for @subtitleEditTimeline.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit subtitles'**
+  String get subtitleEditTimeline;
+
+  /// No description provided for @subtitleStartBlank.
+  ///
+  /// In en, this message translates to:
+  /// **'Add a subtitle'**
+  String get subtitleStartBlank;
+
+  /// No description provided for @subtitleReadyLocal.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit or translate an existing file without transcribing it again. Local edits and export work offline.'**
+  String get subtitleReadyLocal;
+
+  /// No description provided for @subtitlePaste.
+  ///
+  /// In en, this message translates to:
+  /// **'Paste subtitles or text'**
+  String get subtitlePaste;
+
+  /// No description provided for @subtitlePasteHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Paste SRT, VTT, LRC or one line of text per cue.'**
+  String get subtitlePasteHint;
+
+  /// No description provided for @subtitlePasted.
+  ///
+  /// In en, this message translates to:
+  /// **'Pasted text'**
+  String get subtitlePasted;
+
+  /// No description provided for @subtitlePlain.
+  ///
+  /// In en, this message translates to:
+  /// **'One cue per line'**
+  String get subtitlePlain;
+
+  /// No description provided for @subtitleDuration.
+  ///
+  /// In en, this message translates to:
+  /// **'Seconds per line'**
+  String get subtitleDuration;
+
+  /// No description provided for @subtitleDurationHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Blank lines are skipped. Timing starts at zero.'**
+  String get subtitleDurationHint;
+
+  /// No description provided for @subtitleBadDuration.
+  ///
+  /// In en, this message translates to:
+  /// **'Use a positive duration. Total time must be less than 10,000 hours.'**
+  String get subtitleBadDuration;
+
+  /// No description provided for @subtitlePasteError.
+  ///
+  /// In en, this message translates to:
+  /// **'No cues found. Check the timing or choose one cue per line.'**
+  String get subtitlePasteError;
+
+  /// No description provided for @subtitleTextFormat.
+  ///
+  /// In en, this message translates to:
+  /// **'Text format'**
+  String get subtitleTextFormat;
+
+  /// No description provided for @subtitleAuto.
+  ///
+  /// In en, this message translates to:
+  /// **'Auto'**
+  String get subtitleAuto;
+
+  /// No description provided for @subtitleTextTitle.
+  ///
+  /// In en, this message translates to:
+  /// **'Create subtitles from text'**
+  String get subtitleTextTitle;
+
+  /// No description provided for @subtitleEmptyHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Paste a script or timed subtitles. Review the timings and translations before importing.'**
+  String get subtitleEmptyHint;
+
+  /// No description provided for @subtitleFirstLine.
+  ///
+  /// In en, this message translates to:
+  /// **'Original text is required.'**
+  String get subtitleFirstLine;
+
+  /// No description provided for @subtitleTotal.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 cue} other{{count} cues}}'**
+  String subtitleTotal(int count);
+
+  /// No description provided for @subtitleMatches.
+  ///
+  /// In en, this message translates to:
+  /// **'{shown} of {total}'**
+  String subtitleMatches(int shown, int total);
+
+  /// No description provided for @subtitleTranslated.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} translated'**
+  String subtitleTranslated(int count);
+
+  /// No description provided for @subtitleRedo.
+  ///
+  /// In en, this message translates to:
+  /// **'Redo'**
+  String get subtitleRedo;
+
+  /// No description provided for @subtitleSearch.
+  ///
+  /// In en, this message translates to:
+  /// **'Search original or translation'**
+  String get subtitleSearch;
+
+  /// No description provided for @subtitleOverlap.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} overlapping cues'**
+  String subtitleOverlap(int count);
+
+  /// No description provided for @subtitleOverlapOnly.
+  ///
+  /// In en, this message translates to:
+  /// **'Show overlapping cues only'**
+  String get subtitleOverlapOnly;
+
+  /// No description provided for @subtitleTrim.
+  ///
+  /// In en, this message translates to:
+  /// **'Review overlaps'**
+  String get subtitleTrim;
+
+  /// No description provided for @subtitleTrimHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Selected cues will end when the next cue starts. Review the whole file, including filtered cues. Uncheck any intentional overlap.'**
+  String get subtitleTrimHint;
+
+  /// No description provided for @subtitleTrimSmart.
+  ///
+  /// In en, this message translates to:
+  /// **'Preselected when trimming at most 500 ms leaves at least 250 ms. Cues with the same start are left alone.'**
+  String get subtitleTrimSmart;
+
+  /// No description provided for @subtitleTrimNone.
+  ///
+  /// In en, this message translates to:
+  /// **'These cues start together. Adjust them individually if needed.'**
+  String get subtitleTrimNone;
+
+  /// No description provided for @subtitleTrimAll.
+  ///
+  /// In en, this message translates to:
+  /// **'Select all'**
+  String get subtitleTrimAll;
+
+  /// No description provided for @subtitleTrimClear.
+  ///
+  /// In en, this message translates to:
+  /// **'Deselect all'**
+  String get subtitleTrimClear;
+
+  /// No description provided for @subtitleTrimApply.
+  ///
+  /// In en, this message translates to:
+  /// **'Trim {count}'**
+  String subtitleTrimApply(int count);
+
+  /// No description provided for @subtitleTrimBy.
+  ///
+  /// In en, this message translates to:
+  /// **'Shorten by {ms} ms'**
+  String subtitleTrimBy(int ms);
+
+  /// No description provided for @subtitleLocalDraft.
+  ///
+  /// In en, this message translates to:
+  /// **'Local draft'**
+  String get subtitleLocalDraft;
+
+  /// No description provided for @subtitleAutoOn.
+  ///
+  /// In en, this message translates to:
+  /// **'Autosave on'**
+  String get subtitleAutoOn;
+
+  /// No description provided for @subtitleAutoBusy.
+  ///
+  /// In en, this message translates to:
+  /// **'Saving local draft…'**
+  String get subtitleAutoBusy;
+
+  /// No description provided for @subtitleLocalHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep one draft in this app or browser. It contains text, translations and timing. Media, file paths and model settings are excluded. Export a JSON file for a separate backup.'**
+  String get subtitleLocalHint;
+
+  /// No description provided for @subtitleLocalHow.
+  ///
+  /// In en, this message translates to:
+  /// **'Only edits to this timeline update the draft. Opening a different file or transcribing new media stops autosave. Removing all cues keeps the last nonempty copy.'**
+  String get subtitleLocalHow;
+
+  /// No description provided for @subtitleLocalEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'No local draft yet. Import or add a cue to enable autosave.'**
+  String get subtitleLocalEmpty;
+
+  /// No description provided for @subtitleLocalStart.
+  ///
+  /// In en, this message translates to:
+  /// **'Save and enable autosave'**
+  String get subtitleLocalStart;
+
+  /// No description provided for @subtitleLocalReplace.
+  ///
+  /// In en, this message translates to:
+  /// **'Replace local draft'**
+  String get subtitleLocalReplace;
+
+  /// No description provided for @subtitleLocalReplaceHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Your current subtitles will replace the saved draft and turn on autosave. This cannot be undone.'**
+  String get subtitleLocalReplaceHint;
+
+  /// No description provided for @subtitleLocalPause.
+  ///
+  /// In en, this message translates to:
+  /// **'Stop autosave'**
+  String get subtitleLocalPause;
+
+  /// No description provided for @subtitleLocalPaused.
+  ///
+  /// In en, this message translates to:
+  /// **'Autosave stopped. The saved draft is still available.'**
+  String get subtitleLocalPaused;
+
+  /// No description provided for @subtitleLocalResume.
+  ///
+  /// In en, this message translates to:
+  /// **'Resume editing'**
+  String get subtitleLocalResume;
+
+  /// No description provided for @subtitleLocalRemove.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete local draft'**
+  String get subtitleLocalRemove;
+
+  /// No description provided for @subtitleLocalRemoveHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete the saved draft and stop autosave? Your open subtitles and exported files will stay unchanged.'**
+  String get subtitleLocalRemoveHint;
+
+  /// No description provided for @subtitleLocalBad.
+  ///
+  /// In en, this message translates to:
+  /// **'The saved draft could not be read. Your open subtitles are safe.'**
+  String get subtitleLocalBad;
+
+  /// No description provided for @subtitleLocalChanged.
+  ///
+  /// In en, this message translates to:
+  /// **'A different session changed the draft. Autosave stopped to protect both versions. Open Local draft to review it.'**
+  String get subtitleLocalChanged;
+
+  /// No description provided for @subtitleLocalError.
+  ///
+  /// In en, this message translates to:
+  /// **'Cannot access the local draft. Autosave is off. Save a JSON copy of your edits.'**
+  String get subtitleLocalError;
+
+  /// No description provided for @subtitleAutoError.
+  ///
+  /// In en, this message translates to:
+  /// **'Autosave stopped'**
+  String get subtitleAutoError;
+
+  /// No description provided for @subtitleLocalStored.
+  ///
+  /// In en, this message translates to:
+  /// **'Local draft saved. Autosave is on for these subtitles.'**
+  String get subtitleLocalStored;
+
+  /// No description provided for @subtitleLocalDeleted.
+  ///
+  /// In en, this message translates to:
+  /// **'Local draft deleted'**
+  String get subtitleLocalDeleted;
+
+  /// No description provided for @subtitleResumeHint.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{Resume this draft with autosave enabled. This replaces the open cue and its undo history.} other{Resume this draft with autosave enabled. This replaces all {count} open cues and their undo history.}}'**
+  String subtitleResumeHint(int count);
+
+  /// No description provided for @subtitleShowAll.
+  ///
+  /// In en, this message translates to:
+  /// **'Show all cues'**
+  String get subtitleShowAll;
+
+  /// No description provided for @subtitleClockHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter seconds or mm:ss.SSS. Hours are optional.'**
+  String get subtitleClockHint;
+
+  /// No description provided for @subtitleClockError.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a valid time, for example 1.250 or 01:02.003.'**
+  String get subtitleClockError;
+
+  /// No description provided for @subtitleShift.
+  ///
+  /// In en, this message translates to:
+  /// **'Shift all timings'**
+  String get subtitleShift;
+
+  /// No description provided for @subtitleShiftHint.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{Use a negative value for an earlier cue or a positive value for a later one.} other{Use a negative value for earlier subtitles or a positive value for later ones. All {count} cues move together.}}'**
+  String subtitleShiftHint(int count);
+
+  /// No description provided for @subtitleShiftMs.
+  ///
+  /// In en, this message translates to:
+  /// **'Offset (ms)'**
+  String get subtitleShiftMs;
+
+  /// No description provided for @subtitleShiftError.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter whole milliseconds. No cue can start before zero or end past the time limit.'**
+  String get subtitleShiftError;
+
+  /// No description provided for @subtitleReplace.
+  ///
+  /// In en, this message translates to:
+  /// **'Find and replace'**
+  String get subtitleReplace;
+
+  /// No description provided for @subtitleFind.
+  ///
+  /// In en, this message translates to:
+  /// **'Find'**
+  String get subtitleFind;
+
+  /// No description provided for @subtitleReplacement.
+  ///
+  /// In en, this message translates to:
+  /// **'Replace with'**
+  String get subtitleReplacement;
+
+  /// No description provided for @subtitlePreviewChanges.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{Preview changes to 1 cue} other{Preview changes to {count} cues}}'**
+  String subtitlePreviewChanges(int count);
+
+  /// No description provided for @subtitleEmptyResult.
+  ///
+  /// In en, this message translates to:
+  /// **'This would empty cue {index}. Change the replacement text.'**
+  String subtitleEmptyResult(int index);
+
+  /// No description provided for @subtitleReplaceHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Literal search, ignoring case. Applies to the entire file, including hidden cues.'**
+  String get subtitleReplaceHint;
+
+  /// No description provided for @subtitleWillExport.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{Exports the cue even when it is filtered out.} other{Exports all {count} cues in time order, including hidden ones.}}'**
+  String subtitleWillExport(int count);
+
+  /// No description provided for @subtitleFallback.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 untranslated cue will use the original text.} other{{count} untranslated cues will use the original text.}}'**
+  String subtitleFallback(int count);
+
+  /// No description provided for @subtitleLyricsHint.
+  ///
+  /// In en, this message translates to:
+  /// **'LRC keeps start times only and joins line breaks with spaces.'**
+  String get subtitleLyricsHint;
+
+  /// No description provided for @subtitleCopy.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy subtitles'**
+  String get subtitleCopy;
+
+  /// No description provided for @subtitleCopied.
+  ///
+  /// In en, this message translates to:
+  /// **'Copied the full subtitle file.'**
+  String get subtitleCopied;
+
+  /// No description provided for @subtitleTranslate.
+  ///
+  /// In en, this message translates to:
+  /// **'Translate subtitles'**
+  String get subtitleTranslate;
+
+  /// No description provided for @subtitleTranslateMissing.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{Fill 1 missing translation} other{Fill {count} missing translations}}'**
+  String subtitleTranslateMissing(int count);
+
+  /// No description provided for @subtitleTranslateAll.
+  ///
+  /// In en, this message translates to:
+  /// **'Translate all'**
+  String get subtitleTranslateAll;
+
+  /// No description provided for @subtitleTranslationWarning.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{This will replace 1 existing translation. You can undo this change.} other{Translating all will replace {count} existing translations. You can undo this change.}}'**
+  String subtitleTranslationWarning(int count);
+
+  /// No description provided for @subtitleTranslationModelHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Optional. Select a language model to translate the text. No speech recognition needed.'**
+  String get subtitleTranslationModelHint;
+
+  /// No description provided for @subtitleTranscribeAgain.
+  ///
+  /// In en, this message translates to:
+  /// **'Transcribe again'**
+  String get subtitleTranscribeAgain;
+
+  /// No description provided for @subtitleNoSpeech.
+  ///
+  /// In en, this message translates to:
+  /// **'No speech was detected. The current subtitles have been kept.'**
+  String get subtitleNoSpeech;
+
+  /// No description provided for @subtitleVideoChanged.
+  ///
+  /// In en, this message translates to:
+  /// **'The project changed during import. Reopen the file to review the latest cues.'**
+  String get subtitleVideoChanged;
+
+  /// No description provided for @subtitleEditSource.
+  ///
+  /// In en, this message translates to:
+  /// **'Subtitle file'**
+  String get subtitleEditSource;
+
+  /// No description provided for @subtitleGenerateSource.
+  ///
+  /// In en, this message translates to:
+  /// **'Audio or video'**
+  String get subtitleGenerateSource;
+
+  /// No description provided for @subtitleAdvanced.
+  ///
+  /// In en, this message translates to:
+  /// **'Translation options'**
+  String get subtitleAdvanced;
+
+  /// No description provided for @subtitleSetup.
+  ///
+  /// In en, this message translates to:
+  /// **'To translate, enable a language model in AI Services. You can edit and export offline.'**
+  String get subtitleSetup;
+
+  /// No description provided for @subtitleMediaSetup.
+  ///
+  /// In en, this message translates to:
+  /// **'To transcribe, enable speech recognition and voice activity detection in AI Services.'**
+  String get subtitleMediaSetup;
+
+  /// No description provided for @subtitleInputs.
+  ///
+  /// In en, this message translates to:
+  /// **'File & models'**
+  String get subtitleInputs;
+
+  /// No description provided for @subtitleMissingCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count} untranslated'**
+  String subtitleMissingCount(int count);
+
+  /// No description provided for @subtitleMissingOnly.
+  ///
+  /// In en, this message translates to:
+  /// **'Show untranslated cues only'**
+  String get subtitleMissingOnly;
+
+  /// No description provided for @subtitleJoin.
+  ///
+  /// In en, this message translates to:
+  /// **'Merge with next cue'**
+  String get subtitleJoin;
+
+  /// No description provided for @subtitleJoinConfirm.
+  ///
+  /// In en, this message translates to:
+  /// **'Merge'**
+  String get subtitleJoinConfirm;
+
+  /// No description provided for @subtitleSplit.
+  ///
+  /// In en, this message translates to:
+  /// **'Split cue'**
+  String get subtitleSplit;
+
+  /// No description provided for @subtitleSplitAt.
+  ///
+  /// In en, this message translates to:
+  /// **'Split at'**
+  String get subtitleSplitAt;
+
+  /// No description provided for @subtitleSplitBounds.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter a time between the start and the end.'**
+  String get subtitleSplitBounds;
+
+  /// No description provided for @subtitleSplitFirst.
+  ///
+  /// In en, this message translates to:
+  /// **'First cue'**
+  String get subtitleSplitFirst;
+
+  /// No description provided for @subtitleSplitSecond.
+  ///
+  /// In en, this message translates to:
+  /// **'Second cue'**
+  String get subtitleSplitSecond;
+
+  /// No description provided for @subtitleMore.
+  ///
+  /// In en, this message translates to:
+  /// **'More actions for cue {number}'**
+  String subtitleMore(int number);
+
+  /// No description provided for @subtitleJoinOriginal.
+  ///
+  /// In en, this message translates to:
+  /// **'One translation is missing. Its original text is included below. You can edit it before merging.'**
+  String get subtitleJoinOriginal;
+
+  /// No description provided for @subtitleJoinRange.
+  ///
+  /// In en, this message translates to:
+  /// **'Cues #{first} and #{second} will become one, including any gap. Check the text and timings before merging.'**
+  String subtitleJoinRange(int first, int second);
+
+  /// No description provided for @subtitleSplitHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Adjust the timing and both parts. The end of the first cue becomes the start of the second.'**
+  String get subtitleSplitHint;
+
+  /// No description provided for @subtitleSplitTooShort.
+  ///
+  /// In en, this message translates to:
+  /// **'The cue must last at least 2 ms to split.'**
+  String get subtitleSplitTooShort;
+
+  /// No description provided for @subtitleAlignEnd.
+  ///
+  /// In en, this message translates to:
+  /// **'End at the next cue’s start ({time})'**
+  String subtitleAlignEnd(String time);
+
+  /// No description provided for @subtitleNavigation.
+  ///
+  /// In en, this message translates to:
+  /// **'Go to cue {number}'**
+  String subtitleNavigation(int number);
+
+  /// No description provided for @subtitleChinese.
+  ///
+  /// In en, this message translates to:
+  /// **'Chinese (Simplified)'**
+  String get subtitleChinese;
+
+  /// No description provided for @subtitleEnglish.
+  ///
+  /// In en, this message translates to:
+  /// **'English'**
+  String get subtitleEnglish;
+
+  /// No description provided for @subtitleJapanese.
+  ///
+  /// In en, this message translates to:
+  /// **'Japanese'**
+  String get subtitleJapanese;
+
+  /// No description provided for @subtitleKorean.
+  ///
+  /// In en, this message translates to:
+  /// **'Korean'**
+  String get subtitleKorean;
+
+  /// No description provided for @subtitleFrench.
+  ///
+  /// In en, this message translates to:
+  /// **'French'**
+  String get subtitleFrench;
+
+  /// No description provided for @subtitleGerman.
+  ///
+  /// In en, this message translates to:
+  /// **'German'**
+  String get subtitleGerman;
+
+  /// No description provided for @subtitleSpanish.
+  ///
+  /// In en, this message translates to:
+  /// **'Spanish'**
+  String get subtitleSpanish;
+
+  /// No description provided for @subtitleRussian.
+  ///
+  /// In en, this message translates to:
+  /// **'Russian'**
+  String get subtitleRussian;
+
+  /// No description provided for @subtitleToDub.
+  ///
+  /// In en, this message translates to:
+  /// **'Send to Video Dub'**
+  String get subtitleToDub;
+
+  /// No description provided for @subtitleToDubHint.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{Add 1 cue with its original timing. Existing cues stay in place. No audio is generated.} other{Add {count} cues with their exact timings. Existing cues stay in place. No audio is generated.}}'**
+  String subtitleToDubHint(int count);
+
+  /// No description provided for @subtitleDubAdded.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{Added 1 cue to “{name}”. Open the project in Video Dub.} other{Added {count} cues to “{name}”. Open the project in Video Dub.}}'**
+  String subtitleDubAdded(int count, String name);
+
+  /// No description provided for @subtitleDubTarget.
+  ///
+  /// In en, this message translates to:
+  /// **'Destination project'**
+  String get subtitleDubTarget;
+
+  /// No description provided for @subtitleDubOutput.
+  ///
+  /// In en, this message translates to:
+  /// **'Text for dubbing'**
+  String get subtitleDubOutput;
+
+  /// No description provided for @subtitleDubBoth.
+  ///
+  /// In en, this message translates to:
+  /// **'Both lines will be spoken. For a single language, select Original or Translation.'**
+  String get subtitleDubBoth;
+
+  /// No description provided for @videoCueChanged.
+  ///
+  /// In en, this message translates to:
+  /// **'This cue changed. Check the latest version and try again.'**
+  String get videoCueChanged;
+
+  /// No description provided for @videoClearWarning.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{This removes the only cue, even if it is hidden. The audio file stays on disk. You can undo from the confirmation bar.} other{This removes all {count} cues, including hidden ones. The audio files stay on disk. You can undo from the confirmation bar.}}'**
+  String videoClearWarning(int count);
+
+  /// No description provided for @videoRemoved.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{Removed 1 cue} other{Removed {count} cues}}'**
+  String videoRemoved(int count);
+
+  /// No description provided for @videoRestored.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{Restored 1 cue} other{Restored {count} cues}}'**
+  String videoRestored(int count);
+
+  /// No description provided for @videoUndoBlocked.
+  ///
+  /// In en, this message translates to:
+  /// **'The project changed. No newer cues were replaced.'**
+  String get videoUndoBlocked;
+
+  /// No description provided for @videoStopAndLeave.
+  ///
+  /// In en, this message translates to:
+  /// **'Stop and leave'**
+  String get videoStopAndLeave;
+
+  /// No description provided for @videoLeaving.
+  ///
+  /// In en, this message translates to:
+  /// **'Stop generating and return to projects? Completed takes and edits are saved.'**
+  String get videoLeaving;
+
+  /// No description provided for @videoExportWait.
+  ///
+  /// In en, this message translates to:
+  /// **'An export is in progress. Please let it finish before leaving.'**
+  String get videoExportWait;
+
+  /// No description provided for @videoAutoSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Changes saved'**
+  String get videoAutoSaved;
+
+  /// No description provided for @videoWebAudio.
+  ///
+  /// In en, this message translates to:
+  /// **'Export WAV'**
+  String get videoWebAudio;
+
+  /// No description provided for @videoWebFiles.
+  ///
+  /// In en, this message translates to:
+  /// **'Download subtitle and audio ZIP'**
+  String get videoWebFiles;
+
+  /// No description provided for @videoShowPreview.
+  ///
+  /// In en, this message translates to:
+  /// **'Show preview'**
+  String get videoShowPreview;
+
+  /// No description provided for @videoShowTracks.
+  ///
+  /// In en, this message translates to:
+  /// **'Show tracks'**
+  String get videoShowTracks;
+
+  /// No description provided for @videoRestart.
+  ///
+  /// In en, this message translates to:
+  /// **'Return to start'**
+  String get videoRestart;
+
+  /// No description provided for @videoPlay.
+  ///
+  /// In en, this message translates to:
+  /// **'Play video'**
+  String get videoPlay;
+
+  /// No description provided for @videoPause.
+  ///
+  /// In en, this message translates to:
+  /// **'Pause video'**
+  String get videoPause;
+
+  /// No description provided for @videoMute.
+  ///
+  /// In en, this message translates to:
+  /// **'Mute original audio'**
+  String get videoMute;
+
+  /// No description provided for @videoUnmute.
+  ///
+  /// In en, this message translates to:
+  /// **'Enable original audio'**
+  String get videoUnmute;
+
+  /// No description provided for @videoSyncOn.
+  ///
+  /// In en, this message translates to:
+  /// **'Play dubbed cues with the video'**
+  String get videoSyncOn;
+
+  /// No description provided for @videoSyncOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Stop playing dubbed cues with the video'**
+  String get videoSyncOff;
+
+  /// No description provided for @videoCaptionOn.
+  ///
+  /// In en, this message translates to:
+  /// **'Show subtitles in the preview'**
+  String get videoCaptionOn;
+
+  /// No description provided for @videoCaptionOff.
+  ///
+  /// In en, this message translates to:
+  /// **'Hide preview subtitles'**
+  String get videoCaptionOff;
+
+  /// No description provided for @videoPreviewHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a cue to preview it, or import a video on the timeline.'**
+  String get videoPreviewHelp;
+
+  /// No description provided for @videoTrackVideo.
+  ///
+  /// In en, this message translates to:
+  /// **'Video'**
+  String get videoTrackVideo;
+
+  /// No description provided for @videoTrackOriginal.
+  ///
+  /// In en, this message translates to:
+  /// **'Source'**
+  String get videoTrackOriginal;
+
+  /// No description provided for @videoTrackAudio.
+  ///
+  /// In en, this message translates to:
+  /// **'Audio'**
+  String get videoTrackAudio;
+
+  /// No description provided for @videoTimelineSummary.
+  ///
+  /// In en, this message translates to:
+  /// **'{cues, plural, =1{1 cue} other{{cues} cues}} · {clips, plural, =1{1 clip} other{{clips} clips}}'**
+  String videoTimelineSummary(int cues, int clips);
+
+  /// No description provided for @videoFitAll.
+  ///
+  /// In en, this message translates to:
+  /// **'Fit the whole timeline'**
+  String get videoFitAll;
+
+  /// No description provided for @videoSourceBusy.
+  ///
+  /// In en, this message translates to:
+  /// **'Importing media…'**
+  String get videoSourceBusy;
+
+  /// No description provided for @videoImportFailed.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not read this media file. Check the file or try another format.'**
+  String get videoImportFailed;
+
+  /// No description provided for @videoRemoveClip.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove from timeline'**
+  String get videoRemoveClip;
+
+  /// No description provided for @videoRemovePair.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove the video and linked original audio from this project? Subtitles, other audio and the original file will stay in place.'**
+  String get videoRemovePair;
+
+  /// No description provided for @videoRemoveAudio.
+  ///
+  /// In en, this message translates to:
+  /// **'Remove this audio clip? The original file will stay in place.'**
+  String get videoRemoveAudio;
+
+  /// No description provided for @videoSpoken.
+  ///
+  /// In en, this message translates to:
+  /// **'Generated audio available'**
+  String get videoSpoken;
+
+  /// No description provided for @videoNeedsVoice.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a voice from this bank'**
+  String get videoNeedsVoice;
+
+  /// No description provided for @videoSyncCount.
+  ///
+  /// In en, this message translates to:
+  /// **'Adjusted {changed, plural, =1{1 cue} other{{changed} cues}}. Skipped {skipped, plural, =1{1 unavailable or changed cue} other{{skipped} unavailable or changed cues}}.'**
+  String videoSyncCount(int changed, int skipped);
+
+  /// No description provided for @videoBatchProgress.
+  ///
+  /// In en, this message translates to:
+  /// **'Generated {done} of {total} · {failed} failed'**
+  String videoBatchProgress(int done, int total, int failed);
+
+  /// No description provided for @videoClipFailure.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not generate this cue. Check the voice and service settings.'**
+  String get videoClipFailure;
+
+  /// No description provided for @videoStopMessage.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{Stopped. Kept 1 completed clip.} other{Stopped. Kept {count} completed clips.}}'**
+  String videoStopMessage(int count);
+
+  /// No description provided for @videoMissingAudio.
+  ///
+  /// In en, this message translates to:
+  /// **'Audio file missing. Generate this cue to restore it.'**
+  String get videoMissingAudio;
+
+  /// No description provided for @videoSearch.
+  ///
+  /// In en, this message translates to:
+  /// **'Search cues or voices'**
+  String get videoSearch;
+
+  /// No description provided for @videoFailedOnly.
+  ///
+  /// In en, this message translates to:
+  /// **'Failed cues'**
+  String get videoFailedOnly;
+
+  /// No description provided for @videoBundleContents.
+  ///
+  /// In en, this message translates to:
+  /// **'Includes SRT, WebVTT, a TSV list and individual audio files. Every subtitle is retained.'**
+  String get videoBundleContents;
+
+  /// No description provided for @videoBundleDone.
+  ///
+  /// In en, this message translates to:
+  /// **'{total, plural, =1{1 cue} other{{total} cues}} · {copied, plural, =1{1 audio file} other{{copied} audio files}} · {missing} without audio'**
+  String videoBundleDone(int total, int copied, int missing);
+
+  /// No description provided for @videoExportVoices.
+  ///
+  /// In en, this message translates to:
+  /// **'Dubbed cues · {ready} of {total}'**
+  String videoExportVoices(int ready, int total);
+
+  /// No description provided for @videoExportSound.
+  ///
+  /// In en, this message translates to:
+  /// **'Imported clips · {count} available'**
+  String videoExportSound(int count);
+
+  /// No description provided for @videoExportSkipped.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 audio clip is unavailable and will be skipped.} other{{count} audio clips are unavailable and will be skipped.}}'**
+  String videoExportSkipped(int count);
+
+  /// No description provided for @videoExportOriginal.
+  ///
+  /// In en, this message translates to:
+  /// **'Include the original soundtrack'**
+  String get videoExportOriginal;
+
+  /// No description provided for @videoExportSilent.
+  ///
+  /// In en, this message translates to:
+  /// **'This video has no audio track.'**
+  String get videoExportSilent;
+
+  /// No description provided for @videoExportSrt.
+  ///
+  /// In en, this message translates to:
+  /// **'Save an SRT file alongside the video'**
+  String get videoExportSrt;
+
+  /// No description provided for @videoUniqueOutput.
+  ///
+  /// In en, this message translates to:
+  /// **'If a name is taken, a number is added to keep the existing files.'**
+  String get videoUniqueOutput;
+
+  /// No description provided for @videoUniqueFolder.
+  ///
+  /// In en, this message translates to:
+  /// **'Each export goes into its own new folder.'**
+  String get videoUniqueFolder;
+
+  /// No description provided for @videoExportDownload.
+  ///
+  /// In en, this message translates to:
+  /// **'Download'**
+  String get videoExportDownload;
+
+  /// No description provided for @videoChooseFolder.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose folder'**
+  String get videoChooseFolder;
+
+  /// No description provided for @videoBundleProgress.
+  ///
+  /// In en, this message translates to:
+  /// **'Preparing subtitles and audio…'**
+  String get videoBundleProgress;
+
+  /// No description provided for @videoSourceMissing.
+  ///
+  /// In en, this message translates to:
+  /// **'The source video is missing. Its soundtrack will be skipped.'**
+  String get videoSourceMissing;
+
+  /// No description provided for @videoNothingToMix.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose at least one audio source.'**
+  String get videoNothingToMix;
+
+  /// No description provided for @videoInProgress.
+  ///
+  /// In en, this message translates to:
+  /// **'Generating audio'**
+  String get videoInProgress;
+
+  /// No description provided for @videoUnassignedOnly.
+  ///
+  /// In en, this message translates to:
+  /// **'Without a voice'**
+  String get videoUnassignedOnly;
+
+  /// No description provided for @videoPendingOnly.
+  ///
+  /// In en, this message translates to:
+  /// **'Needs audio'**
+  String get videoPendingOnly;
+
+  /// No description provided for @videoAllCues.
+  ///
+  /// In en, this message translates to:
+  /// **'All cues'**
+  String get videoAllCues;
+
+  /// No description provided for @videoGenerateSelected.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{Generate 1 visible cue} other{Generate {count} visible cues}}'**
+  String videoGenerateSelected(int count);
+
+  /// No description provided for @videoAssignVisible.
+  ///
+  /// In en, this message translates to:
+  /// **'Assign voice to visible cues'**
+  String get videoAssignVisible;
+
+  /// No description provided for @videoVoiceHint.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{Change the voice for 1 visible cue. You will need to generate its audio again. The previous audio file is kept.} other{Change the voice for {count} visible cues. Changed cues will need new audio. Previous audio files are kept.}}'**
+  String videoVoiceHint(int count);
+
+  /// No description provided for @videoVoiceAssigned.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{Voice changed on 1 cue.} other{Voice changed on {count} cues.}}'**
+  String videoVoiceAssigned(int count);
+
+  /// No description provided for @videoNoChange.
+  ///
+  /// In en, this message translates to:
+  /// **'The selected voice is already assigned.'**
+  String get videoNoChange;
 
   /// No description provided for @modalityText.
   ///

@@ -133,6 +133,9 @@ class AppLocalizationsZh extends AppLocalizations {
   String get languageChinese => '中文';
 
   @override
+  String get languageSystem => '跟随系统';
+
+  @override
   String languageSaved(String language) {
     return '语言已切换为 $language。';
   }
@@ -253,7 +256,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get uiAddRule => '添加规则';
 
   @override
-  String get uiAddSubtitlesImportSRTLRC => '添加字幕（导入 SRT/LRC）';
+  String get uiAddSubtitlesImportSRTLRC => '导入 SRT、VTT、LRC 或 TXT';
 
   @override
   String get uiAddToTimelineDragToPlace => '添加到时间线（拖拽放置）';
@@ -774,7 +777,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get uiExportMergedAudio => '导出合并音频';
 
   @override
-  String get uiExportSubtitlesSingleTTSAudio => '导出字幕 + 单条 TTS 音频';
+  String get uiExportSubtitlesSingleTTSAudio => '导出字幕和单条配音';
 
   @override
   String get uiExportSuccessful => '导出成功';
@@ -819,7 +822,7 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get uiFFmpegNotDetectedWaveformsAndMediaProbingAreSkipped =>
-      '未检测到 FFmpeg，波形和媒体探测会被跳过。';
+      '配置 FFmpeg 后可显示波形并导出音视频。';
 
   @override
   String uiFFmpegUnavailableOnPlatform(String platform) {
@@ -910,7 +913,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get uiImport => '导入';
 
   @override
-  String uiImportCues(Object count) {
+  String uiImportCues(num count) {
     return '导入 $count 个片段？';
   }
 
@@ -962,7 +965,7 @@ class AppLocalizationsZh extends AppLocalizations {
   }
 
   @override
-  String uiImportedCues(Object count) {
+  String uiImportedCues(num count) {
     return '已导入 $count 个片段';
   }
 
@@ -1104,7 +1107,7 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get uiNoCuesYetImportAnSRTLRCFileOrAddOneManually =>
-      '还没有片段。\n请导入 SRT/LRC 文件或手动添加。';
+      '还没有片段。\n请导入 SRT、VTT、LRC 或 TXT，也可手动添加。';
 
   @override
   String get uiNoDialogProjectsYet => '还没有对话配音项目';
@@ -1384,7 +1387,7 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get uiRunGenerateAllImmediatelyCuesWithoutAVoiceAreSkipped =>
-      '立即运行全部生成。没有分配音色的片段会被跳过。';
+      '仅使用所选音色生成这次导入的片段。';
 
   @override
   String get uiRunTTSForThisCueImmediatelyAfterSavingNeedsAVoiceIn =>
@@ -1449,6 +1452,35 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get uiSearchProjects => '搜索项目';
+
+  @override
+  String get projectOrder => '项目排序';
+
+  @override
+  String get projectRecent => '最近更新优先';
+
+  @override
+  String get projectOldest => '最早更新优先';
+
+  @override
+  String get projectAscending => '名称升序';
+
+  @override
+  String get projectDescending => '名称降序';
+
+  @override
+  String get projectCards => '卡片视图';
+
+  @override
+  String get projectList => '紧凑列表';
+
+  @override
+  String get projectSearchHint => '搜索项目名称和预览文字，回车打开第一项。';
+
+  @override
+  String projectMatches(int shown, int total) {
+    return '$shown / $total';
+  }
 
   @override
   String get uiSearchVoices => '搜索音色';
@@ -1733,7 +1765,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get uiVoiceSettings => '音色设置';
 
   @override
-  String uiVoiceCount(Object count) {
+  String uiVoiceCount(int count) {
     return '$count 个音色';
   }
 
@@ -2314,7 +2346,7 @@ class AppLocalizationsZh extends AppLocalizations {
   String get statusPreview => '试听';
 
   @override
-  String novelGeneratingSegments(Object count) {
+  String novelGeneratingSegments(num count) {
     return '正在生成 $count 段';
   }
 
@@ -2333,6 +2365,199 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get novelSegmentSaved => '分段已保存。';
+
+  @override
+  String get novelFind => '查找正文';
+
+  @override
+  String get novelFindHint => '输入正文或章节名';
+
+  @override
+  String get novelFindNotes => '搜索书签、正文或备注';
+
+  @override
+  String get novelScopeAll => '全书';
+
+  @override
+  String get novelScopeCurrent => '本章';
+
+  @override
+  String get novelBookmarks => '书签';
+
+  @override
+  String get novelAddBookmark => '添加书签';
+
+  @override
+  String get novelEditBookmark => '编辑书签';
+
+  @override
+  String get novelRemoveBookmark => '删除书签';
+
+  @override
+  String get novelMarkHere => '移到当前段落';
+
+  @override
+  String get novelMarkDetached => '原文已删除或改写，暂时无法定位。';
+
+  @override
+  String get novelMarkNote => '备注（可选）';
+
+  @override
+  String get novelMarkSaved => '书签已保存';
+
+  @override
+  String get novelMarkDeleted => '书签已删除';
+
+  @override
+  String get novelMarkChanged => '段落或书签已发生变动，请重新打开后再试。';
+
+  @override
+  String get novelNotesMenu => '书签文件';
+
+  @override
+  String get novelNotesText => '导出阅读笔记';
+
+  @override
+  String get novelNotesBackup => '备份书签';
+
+  @override
+  String get novelNotesRestore => '恢复书签';
+
+  @override
+  String get novelNotesCopy => '复制笔记';
+
+  @override
+  String get novelNotesSave => '保存 TXT';
+
+  @override
+  String get novelNotesSaveBackup => '保存 JSON';
+
+  @override
+  String get novelNotesExcerpts => '附上原文摘录';
+
+  @override
+  String novelNotesMatches(int count) {
+    return '将导出全部 $count 枚匹配的书签，含尚未展开的结果。';
+  }
+
+  @override
+  String get novelNotesBackupHint =>
+      'JSON 包含备注和书签所在段落的完整正文，供恢复时定位。不会写入音频、文件路径或其他段落。';
+
+  @override
+  String novelNotesDetached(int count) {
+    return '有 $count 枚书签已失去原文位置。文件会保留这些备注，如需恢复定位，请先将书签移到现有段落。';
+  }
+
+  @override
+  String get novelNotesCopied => '阅读笔记已复制。';
+
+  @override
+  String get novelNotesInvalid => '文件不是有效的 Neiroha 书签备份。';
+
+  @override
+  String novelNotesSummary(int add, int existing, int unmatched) {
+    return '可新增 $add 枚，已有 $existing 枚，无法唯一定位 $unmatched 枚。';
+  }
+
+  @override
+  String get novelNotesMerge => '只新增已定位的书签。保留已有备注和阅读位置。';
+
+  @override
+  String novelNotesRestored(int count) {
+    return '已恢复 $count 枚书签。';
+  }
+
+  @override
+  String get novelNotesProblem => '书签数据无法读取，已有备注已保留。';
+
+  @override
+  String get novelNoBookmarks => '在阅读页为段落添加书签，便可从这里返回。也可以添加备注，方便日后查找。';
+
+  @override
+  String get novelShowMore => '显示更多结果';
+
+  @override
+  String novelMatches(int count) {
+    return '找到 $count 处';
+  }
+
+  @override
+  String novelBookmarkCount(int count) {
+    return '共 $count 枚书签';
+  }
+
+  @override
+  String novelChapterCount(int count) {
+    return '共 $count 章';
+  }
+
+  @override
+  String novelPosition(int number) {
+    return '读至第 $number 段';
+  }
+
+  @override
+  String get novelNoNarrator => '尚未选择旁白音色';
+
+  @override
+  String get novelNoChapters => '尚未导入章节';
+
+  @override
+  String get novelAddedChapter => '章节已添加';
+
+  @override
+  String get novelUpdatedChapter => '章节已更新';
+
+  @override
+  String get novelPause => '暂停朗读';
+
+  @override
+  String get novelResume => '继续朗读';
+
+  @override
+  String get novelStopReading => '停止朗读';
+
+  @override
+  String get novelPlaySelected => '朗读选中段落';
+
+  @override
+  String get novelOverwriteOn => '朗读时覆盖缓存已开启';
+
+  @override
+  String get novelOverwriteOff => '朗读时覆盖缓存已关闭';
+
+  @override
+  String get novelJumpBack => '返回上次位置';
+
+  @override
+  String get novelFindNext => '下一处';
+
+  @override
+  String get novelFindPrev => '上一处';
+
+  @override
+  String get novelBookmarkRemoveHint => '要删除这枚书签和备注吗？';
+
+  @override
+  String get novelChapterMarks => '本章内的书签和备注也将删除。';
+
+  @override
+  String get novelChapterConflict => '章节内容已变化，请重新打开再保存。';
+
+  @override
+  String novelSegmentCount(int count) {
+    return '$count 段';
+  }
+
+  @override
+  String get novelRevisionHint => '改写的段落可能需要重新分配角色和生成音频。无法定位的书签仍会保留。';
+
+  @override
+  String get novelDeletePassage => '删除这段文字和已缓存的音频？相关书签会保留，之后可以移到其他段落。';
+
+  @override
+  String get novelClearChapter => '清空本章正文和已缓存的音频？本章的书签仍可移到其他段落。';
 
   @override
   String get novelSegmentDeleted => '分段已删除。';
@@ -3337,6 +3562,653 @@ class AppLocalizationsZh extends AppLocalizations {
 
   @override
   String get subtitleStageDone => '完成';
+
+  @override
+  String get subtitleOpen => '导入字幕';
+
+  @override
+  String get subtitleOpenHint => 'SRT、VTT、LRC、TXT 或 Neiroha 的 JSON 草稿';
+
+  @override
+  String get subtitleDraft => '保存双语草稿';
+
+  @override
+  String get subtitleDraftHint => '将原文、译文和时间保存为 JSON 文件。下次通过「导入字幕」打开。';
+
+  @override
+  String get subtitleDraftError => '无法读取此文件，请选择有效的 Neiroha 字幕草稿。';
+
+  @override
+  String get subtitleEncoding => '无法识别字幕编码。请另存为 UTF-8 或带 BOM 的 UTF-16 后重试。';
+
+  @override
+  String subtitleSkipped(int count) {
+    return '有 $count 处无法解析，导入时会跳过。请核对原文件后再继续。';
+  }
+
+  @override
+  String get subtitleSplitTranslation => '首行作为原文，其余行作为译文';
+
+  @override
+  String get subtitleReplaceCurrent => '替换当前字幕？';
+
+  @override
+  String subtitleReplaceWarning(int count) {
+    return '将替换当前的 $count 条字幕并清空编辑历史。如需保留，请先保存草稿。';
+  }
+
+  @override
+  String get subtitleEditTimeline => '编辑字幕';
+
+  @override
+  String get subtitleStartBlank => '添加字幕';
+
+  @override
+  String get subtitleReadyLocal => '已有字幕可直接校对或翻译，无需重新转写。编辑和导出均可离线使用。';
+
+  @override
+  String get subtitlePaste => '粘贴字幕或台词';
+
+  @override
+  String get subtitlePasteHint => '粘贴 SRT、VTT、LRC 字幕，或每行一句的台词。';
+
+  @override
+  String get subtitlePasted => '粘贴的台词';
+
+  @override
+  String get subtitlePlain => '每行一句';
+
+  @override
+  String get subtitleDuration => '每句时长（秒）';
+
+  @override
+  String get subtitleDurationHint => '跳过空行，从零开始依次排入时间轴。';
+
+  @override
+  String get subtitleBadDuration => '请输入正数，总时长需小于 10000 小时。';
+
+  @override
+  String get subtitlePasteError => '没有找到字幕，请检查时间码，或选择「每行一句」。';
+
+  @override
+  String get subtitleTextFormat => '文字格式';
+
+  @override
+  String get subtitleAuto => '自动识别';
+
+  @override
+  String get subtitleTextTitle => '用台词制作字幕';
+
+  @override
+  String get subtitleEmptyHint => '粘贴台词或带时间码的字幕，预览后即可校对时间和译文。';
+
+  @override
+  String get subtitleFirstLine => '请填写原文。';
+
+  @override
+  String subtitleTotal(int count) {
+    return '共 $count 条';
+  }
+
+  @override
+  String subtitleMatches(int shown, int total) {
+    return '$shown / $total 条';
+  }
+
+  @override
+  String subtitleTranslated(int count) {
+    return '已译 $count 条';
+  }
+
+  @override
+  String get subtitleRedo => '重做';
+
+  @override
+  String get subtitleSearch => '搜索原文或译文';
+
+  @override
+  String subtitleOverlap(int count) {
+    return '$count 条重叠';
+  }
+
+  @override
+  String get subtitleOverlapOnly => '只看时间重叠的字幕';
+
+  @override
+  String get subtitleTrim => '修剪重叠';
+
+  @override
+  String get subtitleTrimHint =>
+      '选中条目的结束时间将提前到下一条的开头。预览包含筛选隐藏的条目，有意重叠的台词请取消勾选。';
+
+  @override
+  String get subtitleTrimSmart =>
+      '默认勾选修剪不超过 500 毫秒、且保留时长至少 250 毫秒的条目。同时开始的台词保持原样。';
+
+  @override
+  String get subtitleTrimNone => '这些台词同时开始，如需调整，请逐条编辑。';
+
+  @override
+  String get subtitleTrimAll => '全选';
+
+  @override
+  String get subtitleTrimClear => '全部取消';
+
+  @override
+  String subtitleTrimApply(int count) {
+    return '修剪 $count 条';
+  }
+
+  @override
+  String subtitleTrimBy(int ms) {
+    return '缩短 $ms 毫秒';
+  }
+
+  @override
+  String get subtitleLocalDraft => '本机草稿';
+
+  @override
+  String get subtitleAutoOn => '自动保存已开启';
+
+  @override
+  String get subtitleAutoBusy => '正在保存本机草稿…';
+
+  @override
+  String get subtitleLocalHint =>
+      '可在当前应用或浏览器保存一份草稿，只包含原文、译文、语言和时间。媒体、文件路径及模型设置不会写入。另存 JSON 可独立备份。';
+
+  @override
+  String get subtitleLocalHow => '自动保存只跟随当前字幕。打开其他文件或重新转写后会停止。删空字幕时保留上次有内容的版本。';
+
+  @override
+  String get subtitleLocalEmpty => '尚无本机草稿。导入或添加字幕后可开启自动保存。';
+
+  @override
+  String get subtitleLocalStart => '保存并开启自动保存';
+
+  @override
+  String get subtitleLocalReplace => '替换本机草稿';
+
+  @override
+  String get subtitleLocalReplaceHint => '本机草稿将被当前字幕替换，并开启自动保存。替换后无法撤销。';
+
+  @override
+  String get subtitleLocalPause => '停止自动保存';
+
+  @override
+  String get subtitleLocalPaused => '自动保存已停止，已保存的草稿仍可恢复。';
+
+  @override
+  String get subtitleLocalResume => '继续编辑';
+
+  @override
+  String get subtitleLocalRemove => '删除本机草稿';
+
+  @override
+  String get subtitleLocalRemoveHint => '删除本机草稿并停止自动保存？正在编辑的字幕和已导出的文件均会保留。';
+
+  @override
+  String get subtitleLocalBad => '本机草稿无法读取，当前字幕保持不变。';
+
+  @override
+  String get subtitleLocalChanged => '其他窗口已更改本机草稿。为保留两个版本，已停止自动保存。请打开「本机草稿」核对。';
+
+  @override
+  String get subtitleLocalError => '无法读写本机草稿，自动保存已关闭。请另存 JSON 以保留当前修改。';
+
+  @override
+  String get subtitleAutoError => '自动保存已停止';
+
+  @override
+  String get subtitleLocalStored => '本机草稿已保存，当前字幕已开启自动保存。';
+
+  @override
+  String get subtitleLocalDeleted => '本机草稿已删除';
+
+  @override
+  String subtitleResumeHint(int count) {
+    return '继续编辑后将开启自动保存，并替换当前的 $count 条字幕和撤销记录。';
+  }
+
+  @override
+  String get subtitleShowAll => '显示全部字幕';
+
+  @override
+  String get subtitleClockHint => '输入秒数或 mm:ss.SSS，长片可在前面加上小时。';
+
+  @override
+  String get subtitleClockError => '时间格式不正确，可输入 1.250 或 01:02.003。';
+
+  @override
+  String get subtitleShift => '整体平移时间轴';
+
+  @override
+  String subtitleShiftHint(int count) {
+    return '负数提前，正数延后。全部 $count 条字幕一起移动。';
+  }
+
+  @override
+  String get subtitleShiftMs => '偏移量（毫秒）';
+
+  @override
+  String get subtitleShiftError => '请输入整数毫秒。移动后不能早于零点或超过时间上限。';
+
+  @override
+  String get subtitleReplace => '查找替换';
+
+  @override
+  String get subtitleFind => '查找内容';
+
+  @override
+  String get subtitleReplacement => '替换为';
+
+  @override
+  String subtitlePreviewChanges(int count) {
+    return '预览将改动的 $count 条字幕';
+  }
+
+  @override
+  String subtitleEmptyResult(int index) {
+    return '替换会清空第 $index 条原文，请调整替换内容。';
+  }
+
+  @override
+  String get subtitleReplaceHint => '按文字匹配，忽略大小写。替换范围包括筛选隐藏的字幕。';
+
+  @override
+  String subtitleWillExport(int count) {
+    return '按时间顺序导出全部 $count 条字幕，含筛选隐藏的字幕。';
+  }
+
+  @override
+  String subtitleFallback(int count) {
+    return '其中 $count 条缺少译文，导出时会保留原文。';
+  }
+
+  @override
+  String get subtitleLyricsHint => 'LRC 只保留起始时间，换行会转为空格。';
+
+  @override
+  String get subtitleCopy => '复制字幕';
+
+  @override
+  String get subtitleCopied => '已复制完整字幕。';
+
+  @override
+  String get subtitleTranslate => '翻译字幕';
+
+  @override
+  String subtitleTranslateMissing(int count) {
+    return '补译缺失的 $count 条';
+  }
+
+  @override
+  String get subtitleTranslateAll => '翻译全部';
+
+  @override
+  String subtitleTranslationWarning(int count) {
+    return '翻译全部会替换现有的 $count 条译文。完成后可撤销。';
+  }
+
+  @override
+  String get subtitleTranslationModelHint => '按需选择语言模型翻译字幕，无需语音识别。';
+
+  @override
+  String get subtitleTranscribeAgain => '重新转写';
+
+  @override
+  String get subtitleNoSpeech => '未检测到语音，已保留当前字幕。';
+
+  @override
+  String get subtitleVideoChanged => '导入期间项目有变动，请重新选择文件并核对最新字幕。';
+
+  @override
+  String get subtitleEditSource => '字幕文件';
+
+  @override
+  String get subtitleGenerateSource => '音频或视频';
+
+  @override
+  String get subtitleAdvanced => '翻译设置';
+
+  @override
+  String get subtitleSetup => '如需翻译，请在「AI 服务」启用语言模型。离线也可编辑和导出。';
+
+  @override
+  String get subtitleMediaSetup => '如需转写，请在「AI 服务」启用语音识别和人声检测。';
+
+  @override
+  String get subtitleInputs => '文件与模型';
+
+  @override
+  String subtitleMissingCount(int count) {
+    return '$count 条未译';
+  }
+
+  @override
+  String get subtitleMissingOnly => '只看未翻译的字幕';
+
+  @override
+  String get subtitleJoin => '合并下一条';
+
+  @override
+  String get subtitleJoinConfirm => '合并';
+
+  @override
+  String get subtitleSplit => '拆分字幕';
+
+  @override
+  String get subtitleSplitAt => '拆分时间';
+
+  @override
+  String get subtitleSplitBounds => '拆分时间必须介于开始与结束之间。';
+
+  @override
+  String get subtitleSplitFirst => '第一条';
+
+  @override
+  String get subtitleSplitSecond => '第二条';
+
+  @override
+  String subtitleMore(int number) {
+    return '第 $number 条的更多操作';
+  }
+
+  @override
+  String get subtitleJoinOriginal => '其中一条缺少译文，已暂用原文补齐，可在合并前修改。';
+
+  @override
+  String subtitleJoinRange(int first, int second) {
+    return '将合并第 $first 和第 $second 条，保留两条之间的时长。请核对下方文字与时间。';
+  }
+
+  @override
+  String get subtitleSplitHint => '请核对拆分时间和两段文字。第一条的结束时间即为第二条的开始时间。';
+
+  @override
+  String get subtitleSplitTooShort => '字幕时长至少需要 2 毫秒才能拆分。';
+
+  @override
+  String subtitleAlignEnd(String time) {
+    return '将结束时间对齐下一条的开始时间（$time）';
+  }
+
+  @override
+  String subtitleNavigation(int number) {
+    return '定位第 $number 条';
+  }
+
+  @override
+  String get subtitleChinese => '简体中文';
+
+  @override
+  String get subtitleEnglish => '英语';
+
+  @override
+  String get subtitleJapanese => '日语';
+
+  @override
+  String get subtitleKorean => '韩语';
+
+  @override
+  String get subtitleFrench => '法语';
+
+  @override
+  String get subtitleGerman => '德语';
+
+  @override
+  String get subtitleSpanish => '西班牙语';
+
+  @override
+  String get subtitleRussian => '俄语';
+
+  @override
+  String get subtitleToDub => '送到视频配音';
+
+  @override
+  String subtitleToDubHint(int count) {
+    return '按原时间加入 $count 条字幕。保留已有片段，不会自动合成音频。';
+  }
+
+  @override
+  String subtitleDubAdded(int count, String name) {
+    return '已向「$name」添加 $count 条字幕，可在视频配音中打开。';
+  }
+
+  @override
+  String get subtitleDubTarget => '目标项目';
+
+  @override
+  String get subtitleDubOutput => '配音文本';
+
+  @override
+  String get subtitleDubBoth => '双语模式会朗读两种语言。只配一种语言时，请选择原文或译文。';
+
+  @override
+  String get videoCueChanged => '该片段已更新，请核对后重试。';
+
+  @override
+  String videoClearWarning(int count) {
+    return '将移除项目中全部 $count 条字幕，包含筛选隐藏的片段。音频文件会保留，操作后可在底部提示中撤销。';
+  }
+
+  @override
+  String videoRemoved(int count) {
+    return '已移除 $count 条字幕';
+  }
+
+  @override
+  String videoRestored(int count) {
+    return '已恢复 $count 条字幕';
+  }
+
+  @override
+  String get videoUndoBlocked => '项目已变化，无法撤销。新片段已保留。';
+
+  @override
+  String get videoStopAndLeave => '停止并退出';
+
+  @override
+  String get videoLeaving => '停止生成并返回项目列表？已完成的音频和修改都会保留。';
+
+  @override
+  String get videoExportWait => '正在导出，请在导出完成后返回项目列表。';
+
+  @override
+  String get videoAutoSaved => '修改已保存';
+
+  @override
+  String get videoWebAudio => '导出 WAV';
+
+  @override
+  String get videoWebFiles => '下载字幕和分句音频 ZIP';
+
+  @override
+  String get videoShowPreview => '显示预览';
+
+  @override
+  String get videoShowTracks => '显示轨道';
+
+  @override
+  String get videoRestart => '回到开头';
+
+  @override
+  String get videoPlay => '播放视频';
+
+  @override
+  String get videoPause => '暂停视频';
+
+  @override
+  String get videoMute => '静音视频原声';
+
+  @override
+  String get videoUnmute => '开启视频原声';
+
+  @override
+  String get videoSyncOn => '随视频播放配音';
+
+  @override
+  String get videoSyncOff => '关闭同步播放配音';
+
+  @override
+  String get videoCaptionOn => '预览字幕';
+
+  @override
+  String get videoCaptionOff => '隐藏预览字幕';
+
+  @override
+  String get videoPreviewHelp => '选择台词可预览字幕，也可在时间轴上导入视频。';
+
+  @override
+  String get videoTrackVideo => '视频';
+
+  @override
+  String get videoTrackOriginal => '原声';
+
+  @override
+  String get videoTrackAudio => '音频';
+
+  @override
+  String videoTimelineSummary(int cues, int clips) {
+    return '$cues 条字幕 · $clips 个片段';
+  }
+
+  @override
+  String get videoFitAll => '显示完整时间轴';
+
+  @override
+  String get videoSourceBusy => '正在导入媒体…';
+
+  @override
+  String get videoImportFailed => '无法读取媒体文件，请检查文件或改用其他格式。';
+
+  @override
+  String get videoRemoveClip => '从时间轴移除';
+
+  @override
+  String get videoRemovePair => '移除这个项目中的视频和关联原声？字幕、其他音频和源文件会保留。';
+
+  @override
+  String get videoRemoveAudio => '移除此音频片段？源文件会保留。';
+
+  @override
+  String get videoSpoken => '已生成音频';
+
+  @override
+  String get videoNeedsVoice => '请在当前语音库中选择音色';
+
+  @override
+  String videoSyncCount(int changed, int skipped) {
+    return '已调整 $changed 条，跳过 $skipped 条无可用音频或已更改的片段。';
+  }
+
+  @override
+  String videoBatchProgress(int done, int total, int failed) {
+    return '已生成 $done / $total · 失败 $failed';
+  }
+
+  @override
+  String get videoClipFailure => '生成失败，请检查音色和服务商设置。';
+
+  @override
+  String videoStopMessage(int count) {
+    return '已停止，保留了 $count 条已完成的音频。';
+  }
+
+  @override
+  String get videoMissingAudio => '音频文件缺失，可重新生成此片段。';
+
+  @override
+  String get videoSearch => '搜索字幕或音色';
+
+  @override
+  String get videoFailedOnly => '失败片段';
+
+  @override
+  String get videoBundleContents => '包含 SRT、WebVTT、TSV 清单和单条配音文件。所有字幕都会保留。';
+
+  @override
+  String videoBundleDone(int total, int copied, int missing) {
+    return '$total 条字幕 · $copied 个音频文件 · $missing 条无音频';
+  }
+
+  @override
+  String videoExportVoices(int ready, int total) {
+    return '可用配音 · $ready / $total 条';
+  }
+
+  @override
+  String videoExportSound(int count) {
+    return '导入音频 · $count 个可用';
+  }
+
+  @override
+  String videoExportSkipped(int count) {
+    return '有 $count 个片段没有可用音频，导出时将跳过这些音频。';
+  }
+
+  @override
+  String get videoExportOriginal => '混入视频原声';
+
+  @override
+  String get videoExportSilent => '源视频没有音轨。';
+
+  @override
+  String get videoExportSrt => '同时保存同名 SRT 字幕';
+
+  @override
+  String get videoUniqueOutput => '如有重名，自动添加序号并保留原有文件。';
+
+  @override
+  String get videoUniqueFolder => '每次导出都会新建独立文件夹。';
+
+  @override
+  String get videoExportDownload => '下载';
+
+  @override
+  String get videoChooseFolder => '选择文件夹';
+
+  @override
+  String get videoBundleProgress => '正在整理字幕与音频…';
+
+  @override
+  String get videoSourceMissing => '源视频已丢失，将跳过视频原声。';
+
+  @override
+  String get videoNothingToMix => '请至少选择一种音频来源。';
+
+  @override
+  String get videoInProgress => '正在生成音频';
+
+  @override
+  String get videoUnassignedOnly => '未分配音色';
+
+  @override
+  String get videoPendingOnly => '待生成';
+
+  @override
+  String get videoAllCues => '全部片段';
+
+  @override
+  String videoGenerateSelected(int count) {
+    return '生成筛选出的 $count 条';
+  }
+
+  @override
+  String get videoAssignVisible => '为筛选出的片段分配音色';
+
+  @override
+  String videoVoiceHint(int count) {
+    return '为当前显示的 $count 条字幕分配音色。换音色的片段需重新生成，原音频文件保留。';
+  }
+
+  @override
+  String videoVoiceAssigned(int count) {
+    return '已修改 $count 条字幕的音色。';
+  }
+
+  @override
+  String get videoNoChange => '音色没有变化。';
 
   @override
   String get modalityText => '文本';

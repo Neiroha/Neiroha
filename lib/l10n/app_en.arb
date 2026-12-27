@@ -43,6 +43,7 @@
   "languageSubtitle": "Choose the app display language.",
   "languageEnglish": "English",
   "languageChinese": "中文",
+  "languageSystem": "System default",
   "languageSaved": "Language set to {language}.",
   "@languageSaved": {
     "placeholders": {
@@ -113,7 +114,7 @@
   "uiAddModel": "Add Model",
   "uiAddProvider": "Add Provider",
   "uiAddRule": "Add rule",
-  "uiAddSubtitlesImportSRTLRC": "Add subtitles (import SRT/LRC)",
+  "uiAddSubtitlesImportSRTLRC": "Import SRT, VTT, LRC or TXT",
   "uiAddToTimelineDragToPlace": "Add to timeline (drag to place)",
   "uiAddVoice": "Add Voice",
   "uiAfterGeneratingSnapEachCueEndToItsTTSLength": "After generating, snap each cue end to its TTS length.",
@@ -307,7 +308,7 @@
   },
   "uiExportMerged": "Export Merged",
   "uiExportMergedAudio": "Export merged audio",
-  "uiExportSubtitlesSingleTTSAudio": "Export subtitles + Single TTS audio",
+  "uiExportSubtitlesSingleTTSAudio": "Export subtitles and individual audio files",
   "uiExportSuccessful": "Export successful",
   "uiExporting": "Exporting…",
   "uiExportingAudio": "Exporting audio…",
@@ -334,7 +335,7 @@
   },
   "uiFFmpegIsRequiredForExportConfigureItInSettings": "FFmpeg is required for export - configure it in Settings",
   "uiFFmpegIsRequiredForExportConfigureItInSettings2": "FFmpeg is required for export — configure it in Settings",
-  "uiFFmpegNotDetectedWaveformsAndMediaProbingAreSkipped": "FFmpeg not detected — waveforms and media probing are skipped.",
+  "uiFFmpegNotDetectedWaveformsAndMediaProbingAreSkipped": "Set up FFmpeg for waveforms and media export.",
   "uiFFmpegUnavailableOnPlatform": "FFmpeg CLI features are not available on {platform}. Local muxing, trimming, waveform extraction, and video export are disabled.",
   "@uiFFmpegUnavailableOnPlatform": {
     "placeholders": {
@@ -389,7 +390,7 @@
   "uiHttpsExampleComHttpLocalhost3000": "https://example.com, http://localhost:3000",
   "uiIUnderstandThisCannotBeUndone": "I understand this cannot be undone.",
   "uiImport": "Import",
-  "uiImportCues": "Import {count} cues?",
+  "uiImportCues": "{count, plural, =1{Import 1 cue?} other{Import {count} cues?}}",
   "@uiImportCues": {
     "placeholders": {
       "count": {}
@@ -419,7 +420,7 @@
       "count": {}
     }
   },
-  "uiImportedCues": "Imported {count} cues",
+  "uiImportedCues": "{count, plural, =1{Imported 1 cue} other{Imported {count} cues}}",
   "@uiImportedCues": {
     "placeholders": {
       "count": {}
@@ -473,7 +474,7 @@
   "uiNoCharactersInThisBankYet": "No characters in this bank yet",
   "uiNoCuesFoundInFile": "No cues found in file",
   "uiNoCuesToGenerateAssignVoiceFirst": "No cues to generate — assign a voice first",
-  "uiNoCuesYetImportAnSRTLRCFileOrAddOneManually": "No cues yet.\nImport an SRT/LRC file or add one manually.",
+  "uiNoCuesYetImportAnSRTLRCFileOrAddOneManually": "No cues yet.\nImport SRT, VTT, LRC or TXT, or add a cue manually.",
   "uiNoDialogProjectsYet": "No dialog projects yet",
   "uiNoGeneratedSegmentsToMerge": "No generated segments to merge.",
   "uiNoMatches": "No matches",
@@ -576,7 +577,7 @@
   "uiRequestsMin": "Requests / min",
   "uiReset": "Reset",
   "uiRunAutoSplitToCreateSegments": "Run Auto Split to create segments",
-  "uiRunGenerateAllImmediatelyCuesWithoutAVoiceAreSkipped": "Run Generate All immediately. Cues without a voice are skipped.",
+  "uiRunGenerateAllImmediatelyCuesWithoutAVoiceAreSkipped": "Only generate the imported cues, using the selected voice.",
   "uiRunTTSForThisCueImmediatelyAfterSavingNeedsAVoiceIn": "Run TTS for this cue immediately after saving. Needs a voice in the bank.",
   "uiRunning": "Running",
   "uiRunningOn": "Running on {address}",
@@ -611,6 +612,21 @@
   "uiSCRIPT": "SCRIPT",
   "uiSearchCharacters": "Search characters...",
   "uiSearchProjects": "Search projects",
+  "projectOrder": "Sort projects",
+  "projectRecent": "Recently updated",
+  "projectOldest": "Oldest update first",
+  "projectAscending": "Name, A to Z",
+  "projectDescending": "Name, Z to A",
+  "projectCards": "Show cards",
+  "projectList": "Show compact list",
+  "projectSearchHint": "Search names and previews. Press Enter to open the first result.",
+  "projectMatches": "{shown} of {total}",
+  "@projectMatches": {
+    "placeholders": {
+      "shown": { "type": "int" },
+      "total": { "type": "int" }
+    }
+  },
   "uiSearchVoices": "Search voices",
   "uiSearch": "Search…",
   "uiSEGMENTS": "SEGMENTS",
@@ -715,10 +731,10 @@
   "uiVoiceInstruction": "Voice Instruction",
   "uiVoiceName": "Voice Name",
   "uiVoiceSettings": "Voice settings",
-  "uiVoiceCount": "{count} voices",
+  "uiVoiceCount": "{count, plural, =1{1 voice} other{{count} voices}}",
   "@uiVoiceCount": {
     "placeholders": {
-      "count": {}
+      "count": { "type": "int" }
     }
   },
   "uiVOICES": "VOICES",
@@ -1052,7 +1068,7 @@
   "autoFillProviderSpeaker": "Auto-fill: Provider + Speaker",
   "statusIdle": "Idle",
   "statusPreview": "Preview",
-  "novelGeneratingSegments": "Generating {count} segments",
+  "novelGeneratingSegments": "{count, plural, =1{Generating 1 segment} other{Generating {count} segments}}",
   "@novelGeneratingSegments": {
     "placeholders": {
       "count": {}
@@ -1072,6 +1088,111 @@
     }
   },
   "novelSegmentSaved": "Segment saved.",
+  "novelFind": "Find in book",
+  "novelFindHint": "Text or chapter title",
+  "novelFindNotes": "Search bookmarks and notes",
+  "novelScopeAll": "Whole book",
+  "novelScopeCurrent": "This chapter",
+  "novelBookmarks": "Bookmarks",
+  "novelAddBookmark": "Add bookmark",
+  "novelEditBookmark": "Edit bookmark",
+  "novelRemoveBookmark": "Delete bookmark",
+  "novelMarkHere": "Move to current passage",
+  "novelMarkDetached": "The original passage was removed or rewritten.",
+  "novelMarkNote": "Note (optional)",
+  "novelMarkSaved": "Bookmark saved",
+  "novelMarkDeleted": "Bookmark deleted",
+  "novelMarkChanged": "This passage or bookmark has changed. Reopen it and try again.",
+  "novelNotesMenu": "Bookmark files",
+  "novelNotesText": "Export reading notes",
+  "novelNotesBackup": "Back up bookmarks",
+  "novelNotesRestore": "Restore bookmarks",
+  "novelNotesCopy": "Copy notes",
+  "novelNotesSave": "Save TXT",
+  "novelNotesSaveBackup": "Save JSON",
+  "novelNotesExcerpts": "Include short excerpts",
+  "novelNotesMatches": "{count, plural, =1{Includes the matching bookmark.} other{Includes all {count} matching bookmarks, even those not yet displayed.}}",
+  "@novelNotesMatches": {
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+  "novelNotesBackupHint": "JSON contains the notes and full text of each bookmarked passage so it can be found again. It excludes audio, file paths and other passages.",
+  "novelNotesDetached": "{count, plural, =1{1 bookmark has lost its original passage. Reattach it before backup to make it restorable. The note will still be included.} other{{count} bookmarks have lost their original passage. Reattach them before backup to make them restorable. Their notes remain in the file.}}",
+  "@novelNotesDetached": {
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+  "novelNotesCopied": "Reading notes copied.",
+  "novelNotesInvalid": "This file is not a valid Neiroha bookmark backup.",
+  "novelNotesSummary": "{add} new · {existing} already saved · {unmatched} unmatched",
+  "@novelNotesSummary": {
+    "placeholders": {
+      "add": { "type": "int" },
+      "existing": { "type": "int" },
+      "unmatched": { "type": "int" }
+    }
+  },
+  "novelNotesMerge": "Only matched bookmarks will be added. Your existing notes and reading position stay unchanged.",
+  "novelNotesRestored": "{count, plural, =1{Restored 1 bookmark.} other{Restored {count} bookmarks.}}",
+  "@novelNotesRestored": {
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+  "novelNotesProblem": "Bookmark data could not be read. Your existing notes have been kept.",
+  "novelNoBookmarks": "Bookmark a passage to come back to it later. You can add a note to find it more easily.",
+  "novelShowMore": "More results",
+  "novelMatches": "{count, plural, =1{1 match} other{{count} matches}}",
+  "@novelMatches": {
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+  "novelBookmarkCount": "{count, plural, =1{1 bookmark} other{{count} bookmarks}}",
+  "@novelBookmarkCount": {
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+  "novelChapterCount": "{count, plural, =1{1 chapter} other{{count} chapters}}",
+  "@novelChapterCount": {
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+  "novelPosition": "Reading position · segment {number}",
+  "@novelPosition": {
+    "placeholders": {
+      "number": { "type": "int" }
+    }
+  },
+  "novelNoNarrator": "No narrator selected",
+  "novelNoChapters": "No chapters yet",
+  "novelAddedChapter": "Chapter added",
+  "novelUpdatedChapter": "Chapter updated",
+  "novelPause": "Pause reading",
+  "novelResume": "Resume reading",
+  "novelStopReading": "Stop reading",
+  "novelPlaySelected": "Read selected passage",
+  "novelOverwriteOn": "Replace cached audio while reading · on",
+  "novelOverwriteOff": "Replace cached audio while reading · off",
+  "novelJumpBack": "Return to previous position",
+  "novelFindNext": "Next match",
+  "novelFindPrev": "Previous match",
+  "novelBookmarkRemoveHint": "Remove this bookmark and its note?",
+  "novelChapterMarks": "Bookmarks in this chapter will also be removed.",
+  "novelChapterConflict": "The chapter has changed. Reopen it before saving.",
+  "novelSegmentCount": "{count, plural, =1{1 segment} other{{count} segments}}",
+  "@novelSegmentCount": {
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+  "novelRevisionHint": "Changed passages may lose their voice assignments and cached audio. Unmatched bookmarks stay in Bookmarks.",
+  "novelDeletePassage": "Remove this passage and its cached audio? You can move its bookmarks to another passage.",
+  "novelClearChapter": "Remove all passages and cached audio from this chapter? Its bookmarks will remain available to move.",
   "novelSegmentDeleted": "Segment deleted.",
   "novelDeleteChapterMessage": "This removes \"{title}\" and its cached audio.",
   "@novelDeleteChapterMessage": {
@@ -1541,6 +1662,391 @@
   "subtitleStageTranscribing": "Transcribing",
   "subtitleStageTranslating": "Translating",
   "subtitleStageDone": "Done",
+  "subtitleOpen": "Import subtitles",
+  "subtitleOpenHint": "SRT, VTT, LRC, TXT or a Neiroha JSON draft",
+  "subtitleDraft": "Save bilingual draft",
+  "subtitleDraftHint": "Keep original text, translations and timing in a JSON file. Open it with Import subtitles.",
+  "subtitleDraftError": "This file is not a valid Neiroha subtitle draft.",
+  "subtitleEncoding": "Could not decode the subtitles. Save as UTF-8 or UTF-16 with a BOM and try again.",
+  "subtitleSkipped": "{count, plural, =1{Skipped 1 unreadable entry. Check the source file before continuing.} other{Skipped {count} unreadable entries. Check the source file before continuing.}}",
+  "@subtitleSkipped": {
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+  "subtitleSplitTranslation": "Use the first line as the original and the rest as its translation",
+  "subtitleReplaceCurrent": "Replace the current subtitles?",
+  "subtitleReplaceWarning": "{count, plural, =1{This replaces the current cue and its edit history. Save a draft first if needed.} other{This replaces all {count} cues and their edit history. Save a draft first if needed.}}",
+  "@subtitleReplaceWarning": {
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+  "subtitleEditTimeline": "Edit subtitles",
+  "subtitleStartBlank": "Add a subtitle",
+  "subtitleReadyLocal": "Edit or translate an existing file without transcribing it again. Local edits and export work offline.",
+  "subtitlePaste": "Paste subtitles or text",
+  "subtitlePasteHint": "Paste SRT, VTT, LRC or one line of text per cue.",
+  "subtitlePasted": "Pasted text",
+  "subtitlePlain": "One cue per line",
+  "subtitleDuration": "Seconds per line",
+  "subtitleDurationHint": "Blank lines are skipped. Timing starts at zero.",
+  "subtitleBadDuration": "Use a positive duration. Total time must be less than 10,000 hours.",
+  "subtitlePasteError": "No cues found. Check the timing or choose one cue per line.",
+  "subtitleTextFormat": "Text format",
+  "subtitleAuto": "Auto",
+  "subtitleTextTitle": "Create subtitles from text",
+  "subtitleEmptyHint": "Paste a script or timed subtitles. Review the timings and translations before importing.",
+  "subtitleFirstLine": "Original text is required.",
+  "subtitleTotal": "{count, plural, =1{1 cue} other{{count} cues}}",
+  "@subtitleTotal": {
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+  "subtitleMatches": "{shown} of {total}",
+  "@subtitleMatches": {
+    "placeholders": {
+      "shown": { "type": "int" },
+      "total": { "type": "int" }
+    }
+  },
+  "subtitleTranslated": "{count} translated",
+  "@subtitleTranslated": {
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+  "subtitleRedo": "Redo",
+  "subtitleSearch": "Search original or translation",
+  "subtitleOverlap": "{count} overlapping cues",
+  "@subtitleOverlap": {
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+  "subtitleOverlapOnly": "Show overlapping cues only",
+  "subtitleTrim": "Review overlaps",
+  "subtitleTrimHint": "Selected cues will end when the next cue starts. Review the whole file, including filtered cues. Uncheck any intentional overlap.",
+  "subtitleTrimSmart": "Preselected when trimming at most 500 ms leaves at least 250 ms. Cues with the same start are left alone.",
+  "subtitleTrimNone": "These cues start together. Adjust them individually if needed.",
+  "subtitleTrimAll": "Select all",
+  "subtitleTrimClear": "Deselect all",
+  "subtitleTrimApply": "Trim {count}",
+  "@subtitleTrimApply": {
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+  "subtitleTrimBy": "Shorten by {ms} ms",
+  "@subtitleTrimBy": {
+    "placeholders": {
+      "ms": { "type": "int" }
+    }
+  },
+  "subtitleLocalDraft": "Local draft",
+  "subtitleAutoOn": "Autosave on",
+  "subtitleAutoBusy": "Saving local draft…",
+  "subtitleLocalHint": "Keep one draft in this app or browser. It contains text, translations and timing. Media, file paths and model settings are excluded. Export a JSON file for a separate backup.",
+  "subtitleLocalHow": "Only edits to this timeline update the draft. Opening a different file or transcribing new media stops autosave. Removing all cues keeps the last nonempty copy.",
+  "subtitleLocalEmpty": "No local draft yet. Import or add a cue to enable autosave.",
+  "subtitleLocalStart": "Save and enable autosave",
+  "subtitleLocalReplace": "Replace local draft",
+  "subtitleLocalReplaceHint": "Your current subtitles will replace the saved draft and turn on autosave. This cannot be undone.",
+  "subtitleLocalPause": "Stop autosave",
+  "subtitleLocalPaused": "Autosave stopped. The saved draft is still available.",
+  "subtitleLocalResume": "Resume editing",
+  "subtitleLocalRemove": "Delete local draft",
+  "subtitleLocalRemoveHint": "Delete the saved draft and stop autosave? Your open subtitles and exported files will stay unchanged.",
+  "subtitleLocalBad": "The saved draft could not be read. Your open subtitles are safe.",
+  "subtitleLocalChanged": "A different session changed the draft. Autosave stopped to protect both versions. Open Local draft to review it.",
+  "subtitleLocalError": "Cannot access the local draft. Autosave is off. Save a JSON copy of your edits.",
+  "subtitleAutoError": "Autosave stopped",
+  "subtitleLocalStored": "Local draft saved. Autosave is on for these subtitles.",
+  "subtitleLocalDeleted": "Local draft deleted",
+  "subtitleResumeHint": "{count, plural, =1{Resume this draft with autosave enabled. This replaces the open cue and its undo history.} other{Resume this draft with autosave enabled. This replaces all {count} open cues and their undo history.}}",
+  "@subtitleResumeHint": {
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+  "subtitleShowAll": "Show all cues",
+  "subtitleClockHint": "Enter seconds or mm:ss.SSS. Hours are optional.",
+  "subtitleClockError": "Enter a valid time, for example 1.250 or 01:02.003.",
+  "subtitleShift": "Shift all timings",
+  "subtitleShiftHint": "{count, plural, =1{Use a negative value for an earlier cue or a positive value for a later one.} other{Use a negative value for earlier subtitles or a positive value for later ones. All {count} cues move together.}}",
+  "@subtitleShiftHint": {
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+  "subtitleShiftMs": "Offset (ms)",
+  "subtitleShiftError": "Enter whole milliseconds. No cue can start before zero or end past the time limit.",
+  "subtitleReplace": "Find and replace",
+  "subtitleFind": "Find",
+  "subtitleReplacement": "Replace with",
+  "subtitlePreviewChanges": "{count, plural, =1{Preview changes to 1 cue} other{Preview changes to {count} cues}}",
+  "@subtitlePreviewChanges": {
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+  "subtitleEmptyResult": "This would empty cue {index}. Change the replacement text.",
+  "@subtitleEmptyResult": {
+    "placeholders": {
+      "index": { "type": "int" }
+    }
+  },
+  "subtitleReplaceHint": "Literal search, ignoring case. Applies to the entire file, including hidden cues.",
+  "subtitleWillExport": "{count, plural, =1{Exports the cue even when it is filtered out.} other{Exports all {count} cues in time order, including hidden ones.}}",
+  "@subtitleWillExport": {
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+  "subtitleFallback": "{count, plural, =1{1 untranslated cue will use the original text.} other{{count} untranslated cues will use the original text.}}",
+  "@subtitleFallback": {
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+  "subtitleLyricsHint": "LRC keeps start times only and joins line breaks with spaces.",
+  "subtitleCopy": "Copy subtitles",
+  "subtitleCopied": "Copied the full subtitle file.",
+  "subtitleTranslate": "Translate subtitles",
+  "subtitleTranslateMissing": "{count, plural, =1{Fill 1 missing translation} other{Fill {count} missing translations}}",
+  "@subtitleTranslateMissing": {
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+  "subtitleTranslateAll": "Translate all",
+  "subtitleTranslationWarning": "{count, plural, =1{This will replace 1 existing translation. You can undo this change.} other{Translating all will replace {count} existing translations. You can undo this change.}}",
+  "@subtitleTranslationWarning": {
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+  "subtitleTranslationModelHint": "Optional. Select a language model to translate the text. No speech recognition needed.",
+  "subtitleTranscribeAgain": "Transcribe again",
+  "subtitleNoSpeech": "No speech was detected. The current subtitles have been kept.",
+  "subtitleVideoChanged": "The project changed during import. Reopen the file to review the latest cues.",
+  "subtitleEditSource": "Subtitle file",
+  "subtitleGenerateSource": "Audio or video",
+  "subtitleAdvanced": "Translation options",
+  "subtitleSetup": "To translate, enable a language model in AI Services. You can edit and export offline.",
+  "subtitleMediaSetup": "To transcribe, enable speech recognition and voice activity detection in AI Services.",
+  "subtitleInputs": "File & models",
+  "subtitleMissingCount": "{count} untranslated",
+  "@subtitleMissingCount": {
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+  "subtitleMissingOnly": "Show untranslated cues only",
+  "subtitleJoin": "Merge with next cue",
+  "subtitleJoinConfirm": "Merge",
+  "subtitleSplit": "Split cue",
+  "subtitleSplitAt": "Split at",
+  "subtitleSplitBounds": "Enter a time between the start and the end.",
+  "subtitleSplitFirst": "First cue",
+  "subtitleSplitSecond": "Second cue",
+  "subtitleMore": "More actions for cue {number}",
+  "@subtitleMore": {
+    "placeholders": {
+      "number": { "type": "int" }
+    }
+  },
+  "subtitleJoinOriginal": "One translation is missing. Its original text is included below. You can edit it before merging.",
+  "subtitleJoinRange": "Cues #{first} and #{second} will become one, including any gap. Check the text and timings before merging.",
+  "@subtitleJoinRange": {
+    "placeholders": {
+      "first": { "type": "int" },
+      "second": { "type": "int" }
+    }
+  },
+  "subtitleSplitHint": "Adjust the timing and both parts. The end of the first cue becomes the start of the second.",
+  "subtitleSplitTooShort": "The cue must last at least 2 ms to split.",
+  "subtitleAlignEnd": "End at the next cue’s start ({time})",
+  "@subtitleAlignEnd": {
+    "placeholders": {
+      "time": { "type": "String" }
+    }
+  },
+  "subtitleNavigation": "Go to cue {number}",
+  "@subtitleNavigation": {
+    "placeholders": {
+      "number": { "type": "int" }
+    }
+  },
+  "subtitleChinese": "Chinese (Simplified)",
+  "subtitleEnglish": "English",
+  "subtitleJapanese": "Japanese",
+  "subtitleKorean": "Korean",
+  "subtitleFrench": "French",
+  "subtitleGerman": "German",
+  "subtitleSpanish": "Spanish",
+  "subtitleRussian": "Russian",
+  "subtitleToDub": "Send to Video Dub",
+  "subtitleToDubHint": "{count, plural, =1{Add 1 cue with its original timing. Existing cues stay in place. No audio is generated.} other{Add {count} cues with their exact timings. Existing cues stay in place. No audio is generated.}}",
+  "@subtitleToDubHint": {
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+  "subtitleDubAdded": "{count, plural, =1{Added 1 cue to “{name}”. Open the project in Video Dub.} other{Added {count} cues to “{name}”. Open the project in Video Dub.}}",
+  "@subtitleDubAdded": {
+    "placeholders": {
+      "count": { "type": "int" },
+      "name": { "type": "String" }
+    }
+  },
+  "subtitleDubTarget": "Destination project",
+  "subtitleDubOutput": "Text for dubbing",
+  "subtitleDubBoth": "Both lines will be spoken. For a single language, select Original or Translation.",
+  "videoCueChanged": "This cue changed. Check the latest version and try again.",
+  "videoClearWarning": "{count, plural, =1{This removes the only cue, even if it is hidden. The audio file stays on disk. You can undo from the confirmation bar.} other{This removes all {count} cues, including hidden ones. The audio files stay on disk. You can undo from the confirmation bar.}}",
+  "@videoClearWarning": {
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+  "videoRemoved": "{count, plural, =1{Removed 1 cue} other{Removed {count} cues}}",
+  "@videoRemoved": {
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+  "videoRestored": "{count, plural, =1{Restored 1 cue} other{Restored {count} cues}}",
+  "@videoRestored": {
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+  "videoUndoBlocked": "The project changed. No newer cues were replaced.",
+  "videoStopAndLeave": "Stop and leave",
+  "videoLeaving": "Stop generating and return to projects? Completed takes and edits are saved.",
+  "videoExportWait": "An export is in progress. Please let it finish before leaving.",
+  "videoAutoSaved": "Changes saved",
+  "videoWebAudio": "Export WAV",
+  "videoWebFiles": "Download subtitle and audio ZIP",
+  "videoShowPreview": "Show preview",
+  "videoShowTracks": "Show tracks",
+  "videoRestart": "Return to start",
+  "videoPlay": "Play video",
+  "videoPause": "Pause video",
+  "videoMute": "Mute original audio",
+  "videoUnmute": "Enable original audio",
+  "videoSyncOn": "Play dubbed cues with the video",
+  "videoSyncOff": "Stop playing dubbed cues with the video",
+  "videoCaptionOn": "Show subtitles in the preview",
+  "videoCaptionOff": "Hide preview subtitles",
+  "videoPreviewHelp": "Choose a cue to preview it, or import a video on the timeline.",
+  "videoTrackVideo": "Video",
+  "videoTrackOriginal": "Source",
+  "videoTrackAudio": "Audio",
+  "videoTimelineSummary": "{cues, plural, =1{1 cue} other{{cues} cues}} · {clips, plural, =1{1 clip} other{{clips} clips}}",
+  "@videoTimelineSummary": {
+    "placeholders": {
+      "cues": { "type": "int" },
+      "clips": { "type": "int" }
+    }
+  },
+  "videoFitAll": "Fit the whole timeline",
+  "videoSourceBusy": "Importing media…",
+  "videoImportFailed": "Could not read this media file. Check the file or try another format.",
+  "videoRemoveClip": "Remove from timeline",
+  "videoRemovePair": "Remove the video and linked original audio from this project? Subtitles, other audio and the original file will stay in place.",
+  "videoRemoveAudio": "Remove this audio clip? The original file will stay in place.",
+  "videoSpoken": "Generated audio available",
+  "videoNeedsVoice": "Choose a voice from this bank",
+  "videoSyncCount": "Adjusted {changed, plural, =1{1 cue} other{{changed} cues}}. Skipped {skipped, plural, =1{1 unavailable or changed cue} other{{skipped} unavailable or changed cues}}.",
+  "@videoSyncCount": {
+    "placeholders": {
+      "changed": { "type": "int" },
+      "skipped": { "type": "int" }
+    }
+  },
+  "videoBatchProgress": "Generated {done} of {total} · {failed} failed",
+  "@videoBatchProgress": {
+    "placeholders": {
+      "done": { "type": "int" },
+      "total": { "type": "int" },
+      "failed": { "type": "int" }
+    }
+  },
+  "videoClipFailure": "Could not generate this cue. Check the voice and service settings.",
+  "videoStopMessage": "{count, plural, =1{Stopped. Kept 1 completed clip.} other{Stopped. Kept {count} completed clips.}}",
+  "@videoStopMessage": {
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+  "videoMissingAudio": "Audio file missing. Generate this cue to restore it.",
+  "videoSearch": "Search cues or voices",
+  "videoFailedOnly": "Failed cues",
+  "videoBundleContents": "Includes SRT, WebVTT, a TSV list and individual audio files. Every subtitle is retained.",
+  "videoBundleDone": "{total, plural, =1{1 cue} other{{total} cues}} · {copied, plural, =1{1 audio file} other{{copied} audio files}} · {missing} without audio",
+  "@videoBundleDone": {
+    "placeholders": {
+      "total": { "type": "int" },
+      "copied": { "type": "int" },
+      "missing": { "type": "int" }
+    }
+  },
+  "videoExportVoices": "Dubbed cues · {ready} of {total}",
+  "@videoExportVoices": {
+    "placeholders": {
+      "ready": { "type": "int" },
+      "total": { "type": "int" }
+    }
+  },
+  "videoExportSound": "Imported clips · {count} available",
+  "@videoExportSound": {
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+  "videoExportSkipped": "{count, plural, =1{1 audio clip is unavailable and will be skipped.} other{{count} audio clips are unavailable and will be skipped.}}",
+  "@videoExportSkipped": {
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+  "videoExportOriginal": "Include the original soundtrack",
+  "videoExportSilent": "This video has no audio track.",
+  "videoExportSrt": "Save an SRT file alongside the video",
+  "videoUniqueOutput": "If a name is taken, a number is added to keep the existing files.",
+  "videoUniqueFolder": "Each export goes into its own new folder.",
+  "videoExportDownload": "Download",
+  "videoChooseFolder": "Choose folder",
+  "videoBundleProgress": "Preparing subtitles and audio…",
+  "videoSourceMissing": "The source video is missing. Its soundtrack will be skipped.",
+  "videoNothingToMix": "Choose at least one audio source.",
+  "videoInProgress": "Generating audio",
+  "videoUnassignedOnly": "Without a voice",
+  "videoPendingOnly": "Needs audio",
+  "videoAllCues": "All cues",
+  "videoGenerateSelected": "{count, plural, =1{Generate 1 visible cue} other{Generate {count} visible cues}}",
+  "@videoGenerateSelected": {
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+  "videoAssignVisible": "Assign voice to visible cues",
+  "videoVoiceHint": "{count, plural, =1{Change the voice for 1 visible cue. You will need to generate its audio again. The previous audio file is kept.} other{Change the voice for {count} visible cues. Changed cues will need new audio. Previous audio files are kept.}}",
+  "@videoVoiceHint": {
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+  "videoVoiceAssigned": "{count, plural, =1{Voice changed on 1 cue.} other{Voice changed on {count} cues.}}",
+  "@videoVoiceAssigned": {
+    "placeholders": {
+      "count": { "type": "int" }
+    }
+  },
+  "videoNoChange": "The selected voice is already assigned.",
   "modalityText": "Text",
   "modalityImage": "Image",
   "modalityAudio": "Audio",

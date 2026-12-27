@@ -78,14 +78,8 @@ class _PhaseTtsScreenState extends ConsumerState<PhaseTtsScreen> {
     if (_selectedProjectId == null) {
       return _buildProjectListScreen();
     }
-    return PopScope(
-      canPop: false,
-      onPopInvokedWithResult: (didPop, _) {
-        if (!didPop) {
-          AppBackIntent.markChildHandled();
-          unawaited(_backActiveProject());
-        }
-      },
+    return WorkspaceBackScope(
+      onBack: _backActiveProject,
       child: _buildProjectContent(),
     );
   }
@@ -104,6 +98,7 @@ class _PhaseTtsScreenState extends ConsumerState<PhaseTtsScreen> {
             error: (e, _) =>
                 Center(child: Text(AppLocalizations.of(context).uiError2(e))),
             data: (projects) => ProjectCardGrid(
+              key: const PageStorageKey<String>('phase_tts.projects'),
               projects: [
                 for (final p in projects)
                   ProjectCardData(

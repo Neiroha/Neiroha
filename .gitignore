@@ -50,6 +50,8 @@ migrate_working_dir/
 /build/
 /web/sqlite3.wasm
 /web/drift_worker.js
+/web/fonts/NotoSansSC-Regular.otf
+/web/fonts/NotoSansSC-OFL.txt
 /coverage/
 
 # Symbolication related

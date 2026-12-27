@@ -1,5 +1,95 @@
 part of 'resizable_split_pane.dart';
 
+class _PaneTabs extends StatelessWidget {
+  const _PaneTabs({
+    required this.right,
+    required this.leftLabel,
+    required this.rightLabel,
+    required this.leftIcon,
+    required this.rightIcon,
+    required this.onLeft,
+    required this.onRight,
+  });
+
+  final bool right;
+  final String leftLabel, rightLabel;
+  final IconData leftIcon, rightIcon;
+  final VoidCallback onLeft, onRight;
+
+  @override
+  Widget build(BuildContext context) {
+    final colors = Theme.of(context).colorScheme;
+    Widget tab(
+      String label,
+      IconData icon,
+      bool selected,
+      VoidCallback select,
+    ) {
+      final color = selected ? colors.primary : colors.onSurfaceVariant;
+      return Expanded(
+        child: Semantics(
+          selected: selected,
+          button: true,
+          child: Tooltip(
+            message: label,
+            excludeFromSemantics: true,
+            child: InkWell(
+              onTap: () {
+                if (selected) return;
+                FocusScope.of(context).unfocus();
+                select();
+              },
+              child: Container(
+                height: 44,
+                padding: const EdgeInsets.symmetric(horizontal: 6),
+                decoration: BoxDecoration(
+                  border: Border(
+                    bottom: BorderSide(
+                      width: 2,
+                      color: selected ? color : Colors.transparent,
+                    ),
+                  ),
+                ),
+                child: Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    Icon(icon, color: color, size: 17),
+                    const SizedBox(width: 7),
+                    Flexible(
+                      child: Text(
+                        label,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        style: TextStyle(
+                          color: color,
+                          fontWeight: selected
+                              ? FontWeight.w600
+                              : FontWeight.w500,
+                          fontSize: 13,
+                        ),
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+          ),
+        ),
+      );
+    }
+
+    return Material(
+      color: context.colors.panel,
+      child: Row(
+        children: [
+          tab(leftLabel, leftIcon, !right, onLeft),
+          tab(rightLabel, rightIcon, right, onRight),
+        ],
+      ),
+    );
+  }
+}
+
 class _CompactPaneHandle extends StatelessWidget {
   final double width;
   final IconData icon;
@@ -16,7 +106,7 @@ class _CompactPaneHandle extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final compact = width < 72;
-    return Material(
+    final handle = Material(
       color: AppTheme.accentColor.withValues(alpha: 0.92),
       borderRadius: BorderRadius.circular(14),
       elevation: 8,
@@ -51,6 +141,7 @@ class _CompactPaneHandle extends StatelessWidget {
         ),
       ),
     );
+    return compact ? Tooltip(message: label, child: handle) : handle;
   }
 }
 

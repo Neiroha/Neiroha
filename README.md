@@ -53,9 +53,32 @@ Turn backend settings into named, reusable characters. Each character can carry 
   <img src="assets/images/screenshot_overview.png" alt="Voice characters and voice banks" width="900" />
 </div>
 
+### Language and Settings
+
+Neiroha follows your device’s language preferences, with support for Chinese and English. Open **Settings → General → Language** to pick one or return to **System default**. Starter examples follow the display language. Titles and scripts you edited stay as written. On narrow screens, switch sections at the top of Settings. Each section keeps its own scroll position.
+
+### Finding Projects
+
+Dialog TTS, long-form narration, the novel reader and video dubbing share a project browser. Use `⌘+F` or `Ctrl+F` to search names and previews, including script snippets or video filenames. Press `Enter` to open the first result or `Esc` to clear. Sort by name or update time and switch between cards and a compact list. Each workspace remembers its filter, order, layout and scroll position when you return.
+
 ### Dialog TTS
 
-Write multi-character dialog in a chat-style editor, assign every line to a voice character, generate missing audio in order, and review playback line by line.
+Open a project and choose **Import script** to paste text or load a UTF-8 TXT file. Each nonblank line becomes one line of dialogue. You can mix these formats.
+
+```text
+Mia: Is this where I change for the coast?
+Alex：Platform three.
+【Narrator】A whistle sounded in the distance.
+```
+
+1. **Assign voices** in the preview. Unique names match automatically. Choose a voice for unlabeled lines or turn off speaker recognition to keep each line intact. Appending uses the selected voice names in the editor. It does not start synthesis.
+2. **Edit the script** with `Cmd+F` or `Ctrl+F` to find text or voices. Press `Esc` in the search box to clear filters. Drag an avatar to reorder the full script. Editing text or changing voices requires a new take and keeps the original file. Group voice changes also apply to hidden lines. You can undo a deletion, stop a batch or retry just the failed lines.
+3. **Copy or save the full script** from the Generation panel at any time. Both actions include pending and filtered lines in script order. TXT files use one line per take and include the current voice names for reimport.
+4. **Generate pending lines** and listen to the result. Sequential playback and export use the same pause between lines. Review any skipped lines before exporting.
+
+Desktop exports use FFmpeg. Choose WAV, MP3, M4A or FLAC, enter a name and select a folder. A number is added if the audio file already exists. The browser exports WAV. Select **Include timed subtitles and script** to save SRT, VTT and a TXT script with voice names for just the exported lines. Desktop saves the bundle to a new folder. The browser downloads one ZIP.
+
+For individual lines, press `Enter` to send. Use `Shift+Enter` or `Ctrl+Enter` for a line break. On narrow screens, open settings and voices from the top right.
 
 <div align="center">
   <img src="assets/images/screenshot_dialog_tts.png" alt="Dialog TTS screen" width="900" />
@@ -69,9 +92,34 @@ Split scripts into segments, assign voices, batch-generate narration, and export
   <img src="assets/images/screenshot_phase_tts.png" alt="Phase TTS screen" width="900" />
 </div>
 
+### Novel Reader
+
+- Press `⌘+F` or `Ctrl+F` to search the current chapter or the book. Use `F3` or `⌘/Ctrl+G` for the next match, add `Shift` to go back, or return to your starting point. With playback stopped, swipe, use the left and right arrows, or press `Page Up` and `Page Down` to turn pages across chapters.
+- Use `⌘+D` or `Ctrl+D` to add or edit a bookmark. Bookmarks follow the text through font changes, pagination and chapter splits. Open **Bookmarks → Bookmark files** to export the filtered results as plain text, optionally with excerpts.
+- **Back up bookmarks** saves JSON with your notes and the full text of each marked passage. Preview new, duplicate and unmatched entries before restoring. Only new matches are added. Your reading position stays intact. You can reattach notes that have lost their place.
+
+<div align="center">
+  <img src="assets/images/screenshot_novel_reader.png" alt="A search result and bookmarks in the novel reader" width="900" />
+</div>
+
+### Transcription, Translation and Subtitle Editing
+
+1. **Import or paste** SRT, VTT, LRC or TXT. For multiline captions, optionally treat the first line as the original and the rest as a translation. Import, edit and export offline. Transcription and translation use the models you choose to run.
+2. Use `⌘/Ctrl+F` to search either language or type `#7` for the seventh cue. Filter for overlaps or missing translations, edit times, split cues or merge adjacent lines. **Review overlaps** previews earlier end times. Deselect intentional overlaps before applying. Bulk replacement, time shifts and overlap review include filtered-out cues. Press `⌘/Ctrl+Z` to undo or add `Shift` to redo.
+3. **Local draft** is opt-in. Once enabled, edits update one copy in the app or browser. Open **Local draft → Resume editing** to pick up later. Loading other subtitles or transcribing new media ends autosave. Press `⌘/Ctrl+S` for a separate bilingual JSON file and reopen it with **Import subtitles**. Neither copy includes media or model settings.
+4. Copy or export originals, translations or both. Missing translations fall back to the original. SRT and VTT keep both timestamps. LRC keeps start times only. **Send to Video Dub** creates a project or appends to an existing one. The original timestamps are preserved, so check for overlapping cues when appending.
+
+<div align="center">
+  <img src="assets/images/screenshot_subtitle_studio.png" alt="Bilingual subtitle editor showing overlapping and untranslated cues" width="900" />
+</div>
+
 ### Video Dubbing
 
-Import video and subtitles, generate TTS cues, align them on a lightweight timeline, and export audio or video with FFmpeg-backed workflows.
+Search by cue text, voice or number such as `#12`, and filter by generation status. Voice assignment, generation, retries and timing sync apply to the filtered selection. Stop a batch at any time. **Clear all** and exports include the entire project. Use the undo prompt to recover deleted cues.
+
+Select a cue to preview its text before adding a video. With a video loaded, use **CC** to check the timing on screen. In short windows, switch between the preview and tracks. Drag the handles below the timeline to zoom, then choose **Fit the whole timeline** to reset. Removing V1 or its linked A1 track leaves the source file, subtitles and independent A3 clips intact.
+
+On desktop, use FFmpeg to mix audio or render MP4. Choose whether to include the original soundtrack and a matching SRT file. Silent videos are supported. Review missing audio before exporting. Existing filenames are preserved by adding a number. The browser can mix a WAV. Export captions and individual takes to a new folder on desktop or a ZIP in the browser. Both include full SRT and VTT subtitles, a `manifest.tsv` timing sheet and the available takes in `tts/`.
 
 <div align="center">
   <img src="assets/images/screenshot_video_tts.png" alt="Video Dub screen" width="900" />
@@ -89,7 +137,7 @@ The full API reference lives in [assets/docs/api.md](assets/docs/api.md). Instal
 
 ## Web workspace
 
-The Web build compiles the same app to WebAssembly: every workspace, the voice bank, AI services, and OpenAI Realtime or Gemini Live over a browser WebSocket. Projects and generated audio persist in the browser, and merged export, loudness matching, trimming, transcription, recording, and ZIP backups work without FFmpeg. Video export, system voices, and the local API/MCP server stay on desktop. See the [Web build and hosting guide](assets/docs/web-preview-zh.md).
+The Web build compiles the same app to WebAssembly: every workspace, the voice bank, AI services, and OpenAI Realtime or Gemini Live over a browser WebSocket. Projects and generated audio persist in the browser, and merged export, loudness matching, trimming, transcription, recording, and ZIP file backups work without FFmpeg. The storage ZIP contains media and other files. Project data and settings remain in the browser database. Export bookmarks and subtitle drafts separately. Video export, system voices, and the local API/MCP server stay on desktop. See the [Web build and hosting guide](assets/docs/web-preview-zh.md).
 
 ## macOS
 

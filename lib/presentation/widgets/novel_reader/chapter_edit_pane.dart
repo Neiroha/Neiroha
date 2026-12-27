@@ -46,7 +46,8 @@ class _ChapterEditPane extends StatelessWidget {
                 SizedBox(width: 10),
                 Expanded(
                   child: Text(
-                    chapter?.title ?? 'No chapter selected',
+                    chapter?.title ??
+                        AppLocalizations.of(context).novelNoChapters,
                     overflow: TextOverflow.ellipsis,
                     style: const TextStyle(
                       fontSize: 13,
@@ -288,10 +289,21 @@ class _ChapterEditDialogState extends State<_ChapterEditDialog> {
   @override
   Widget build(BuildContext context) {
     return AlertDialog(
-      title: Text(widget.isNew ? 'Add Chapter' : 'Edit Chapter'),
+      scrollable: true,
+      insetPadding: const EdgeInsets.all(12),
+      title: Text(
+        widget.isNew
+            ? AppLocalizations.of(context).uiAddChapter
+            : AppLocalizations.of(context).uiEditChapter,
+      ),
       content: SizedBox(
         width: 640,
-        height: 560,
+        height:
+            (MediaQuery.sizeOf(context).height -
+                    MediaQuery.viewInsetsOf(context).bottom -
+                    205)
+                .clamp(220, 560)
+                .toDouble(),
         child: Column(
           children: [
             TextField(
@@ -302,7 +314,15 @@ class _ChapterEditDialogState extends State<_ChapterEditDialog> {
               ),
               onChanged: (_) => setState(() {}),
             ),
-            SizedBox(height: 14),
+            if (!widget.isNew)
+              Padding(
+                padding: const EdgeInsets.only(top: 8),
+                child: Text(
+                  AppLocalizations.of(context).novelRevisionHint,
+                  style: Theme.of(context).textTheme.bodySmall,
+                ),
+              ),
+            const SizedBox(height: 14),
             Expanded(
               child: TextField(
                 controller: _textController,

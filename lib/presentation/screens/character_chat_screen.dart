@@ -165,13 +165,8 @@ class _CharacterChatScreenState extends ConsumerState<CharacterChatScreen> {
               );
         if (!wide) {
           if (selected == null) return list;
-          return PopScope(
-            canPop: false,
-            onPopInvokedWithResult: (didPop, _) {
-              if (didPop) return;
-              AppBackIntent.markChildHandled();
-              setState(() => _selectedId = null);
-            },
+          return WorkspaceBackScope(
+            onBack: () => setState(() => _selectedId = null),
             child: chat(onBack: () => setState(() => _selectedId = null)),
           );
         }

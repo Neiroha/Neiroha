@@ -10,14 +10,16 @@ extension _VideoDubEditorGenerationActions on _VideoDubEditorState {
     List<db.SubtitleCue> cues,
     List<db.VoiceAsset> bankAssets,
   ) async {
-    final pending = cues
-        .where((c) => c.voiceAssetId != null && c.audioPath == null)
+    if (_generatingAll) return;
+    final available = {for (final voice in bankAssets) voice.id};
+    final assigned = cues
+        .where((c) => available.contains(c.voiceAssetId))
+        .toList();
+    final pending = assigned
+        .where((c) => c.audioPath == null || c.missing)
         .length;
-    final alreadyDone = cues
-        .where((c) => c.voiceAssetId != null && c.audioPath != null)
-        .length;
-    final missingVoice = cues.where((c) => c.voiceAssetId == null).length;
-
+    final alreadyDone = assigned.length - pending;
+    final missingVoice = cues.length - assigned.length;
     final l10n = AppLocalizations.of(context);
     bool forceRegen = false;
     if (alreadyDone > 0) {
@@ -39,10 +41,11 @@ extension _VideoDubEditorGenerationActions on _VideoDubEditorState {
               onPressed: () => Navigator.pop(ctx, 'cancel'),
               child: Text(l10n.uiCancel),
             ),
-            TextButton(
-              onPressed: () => Navigator.pop(ctx, 'skip'),
-              child: Text(l10n.uiOnlyPending),
-            ),
+            if (pending > 0)
+              TextButton(
+                onPressed: () => Navigator.pop(ctx, 'skip'),
+                child: Text(l10n.uiOnlyPending),
+              ),
             FilledButton(
               onPressed: () => Navigator.pop(ctx, 'regen'),
               child: Text(l10n.uiRegenerateAll),
@@ -60,195 +63,168 @@ extension _VideoDubEditorGenerationActions on _VideoDubEditorState {
     await _runGenerateAll(project, cues, bankAssets, forceRegen: forceRegen);
   }
 
-  /// Generation loop without the confirm dialog. Used by both the
-  /// "Generate All" button (after its confirm) and the auto-TTS path
-  /// after import. Reports a snackbar with done/failed counts.
   Future<void> _runGenerateAll(
     db.VideoDubProject project,
     List<db.SubtitleCue> cues,
     List<db.VoiceAsset> bankAssets, {
     required bool forceRegen,
+    bool syncLength = false,
+    bool batch = true,
   }) async {
-    _updateState(() => _generatingAll = true);
-    var done = 0;
-    var failed = 0;
-    try {
-      final results = await Future.wait([
-        for (final cue in cues)
-          if (cue.voiceAssetId != null && (forceRegen || cue.audioPath == null))
-            _generateOne(
-              project,
-              cue,
-              bankAssets,
-            ).then((_) => true).catchError((_) => false),
-      ]);
-      done = results.where((ok) => ok).length;
-      failed = results.length - done;
-    } finally {
-      if (mounted) _updateState(() => _generatingAll = false);
-    }
-    if (done > 0) _markDirty();
-    if (mounted) {
-      _snack(
-        failed > 0
-            ? AppLocalizations.of(
-                context,
-              ).uiGeneratedCuesWithFailures(done, failed)
-            : AppLocalizations.of(context).uiGeneratedCues(done),
+    if (!mounted || _generatingAll) return;
+    final voices = {for (final asset in bankAssets) asset.id: asset};
+    final targets = [
+      for (final c in cues)
+        if (voices.containsKey(c.voiceAssetId) &&
+            !_cueRenders.containsKey(c.id) &&
+            (forceRegen || c.audioPath == null || c.missing))
+          c,
+    ];
+    if (targets.isEmpty) return;
+    final l = AppLocalizations.of(context);
+    final token = TtsCancelToken();
+    final service = VideoGeneration(
+      ref.read(databaseProvider),
+      ref.read(storageServiceProvider),
+      ref.read(synthesisServiceProvider),
+      ref.read(autoLoudnessServiceProvider),
+      measureDuration: _probeMediaDuration,
+    );
+    for (final id in targets.map((c) => c.voiceAssetId).toSet()) {
+      warnIfVoiceHealthFailedOnce(
+        context: context,
+        ref: ref,
+        asset: voices[id]!,
       );
+    }
+    _updateState(() {
+      for (final c in targets) {
+        _cueRenders[c.id] = token;
+      }
+      if (batch) {
+        _batchToken = token;
+        _batchTotal = targets.length;
+        _batchDone = _batchFailed = 0;
+      }
+    });
+    try {
+      await service.run(
+        project: project,
+        targets: targets,
+        voices: voices,
+        cancellation: token,
+        providerMissing: l.uiProviderNotFoundForThisCharacter,
+        providerDisabled: l.webSpeechProviderDisabled,
+        syncLength: syncLength,
+        onFinished: (cue, path) {
+          if (!mounted || token.isCancelled) return;
+          _updateState(() {
+            _cueRenders.remove(cue.id);
+            if (path != null) _dirty = true;
+            if (batch) {
+              if (path == null) {
+                _batchFailed++;
+              } else {
+                _batchDone++;
+              }
+            }
+          });
+          if (!batch && path == null) _snack(l.videoClipFailure);
+        },
+      );
+      if (mounted && batch) {
+        _snack(
+          token.isCancelled
+              ? l.videoStopMessage(_batchDone)
+              : _batchFailed > 0
+              ? l.uiGeneratedCuesWithFailures(_batchDone, _batchFailed)
+              : l.uiGeneratedCues(_batchDone),
+        );
+      }
+    } catch (e) {
+      if (mounted) _snack(l.uiGenerateAllStopped(e));
+    } finally {
+      _updateState(() {
+        _cueRenders.removeWhere((_, active) => identical(active, token));
+        if (batch) _batchToken = null;
+      });
     }
   }
 
   Future<void> _generateOne(
     db.VideoDubProject project,
     db.SubtitleCue cue,
-    List<db.VoiceAsset> bankAssets,
-  ) async {
-    if (cue.voiceAssetId == null) {
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(
-              AppLocalizations.of(context).uiAssignAVoiceToThisCueFirst,
-            ),
+    List<db.VoiceAsset> bankAssets, {
+    bool syncLength = false,
+  }) => _runGenerateAll(
+    project,
+    [cue],
+    bankAssets,
+    forceRegen: true,
+    batch: false,
+    syncLength: syncLength,
+  );
+
+  Future<bool> _save(db.VideoDubProject project, {bool notify = true}) async {
+    final l = AppLocalizations.of(context);
+    try {
+      final database = ref.read(databaseProvider);
+      final changed =
+          await (database.update(
+            database.videoDubProjects,
+          )..where((p) => p.id.equals(project.id))).write(
+            db.VideoDubProjectsCompanion(updatedAt: Value(DateTime.now())),
+          );
+      if (!mounted || changed == 0) return false;
+      _updateState(() => _dirty = false);
+      if (notify) _snack(l.videoAutoSaved);
+      return true;
+    } catch (e) {
+      if (mounted) _snack(l.uiFailedToSave(e));
+      return false;
+    }
+  }
+
+  /// Every edit has already been written. Leaving only cancels unfinished
+  /// synthesis, so ask about that work instead of offering a false discard.
+  Future<void> _back(db.VideoDubProject project) async {
+    if (_closing) return;
+    final l = AppLocalizations.of(context);
+    if (_exporting || _exportingSubtitles) {
+      _snack(l.videoExportWait);
+      return;
+    }
+    _closing = true;
+    try {
+      if (_cueRenders.isNotEmpty || _generatingAll) {
+        final leave = await showDialog<bool>(
+          context: context,
+          builder: (ctx) => AlertDialog(
+            scrollable: true,
+            title: Text(l.uiBackToProjects),
+            content: Text(l.videoLeaving),
+            actions: [
+              TextButton(
+                onPressed: () => Navigator.pop(ctx),
+                child: Text(l.uiCancel),
+              ),
+              FilledButton(
+                onPressed: () => Navigator.pop(ctx, true),
+                child: Text(l.videoStopAndLeave),
+              ),
+            ],
           ),
         );
+        if (!mounted || leave != true) return;
+        _batchToken?.cancel();
+        for (final token in _cueRenders.values.toSet()) {
+          token.cancel();
+        }
       }
-      return;
-    }
-    // ttsProvidersStreamProvider isn't watched in this screen, so the
-    // first read from valueOrNull is `null` until the stream warms up
-    // — which is what made the auto-TTS path appear to "only work after
-    // a manual generate". Read straight from the DB instead.
-    final database = ref.read(databaseProvider);
-    final providers = await database.getAllProviders();
-    final assetMap = {for (final a in bankAssets) a.id: a};
-    final providerMap = {for (final p in providers) p.id: p};
-    final asset = assetMap[cue.voiceAssetId];
-    if (asset == null) return;
-    final provider = providerMap[asset.providerId];
-    if (provider == null) return;
-    if (mounted) {
-      warnIfVoiceHealthFailedOnce(context: context, ref: ref, asset: asset);
-    }
-
-    final slug = await ref
-        .read(storageServiceProvider)
-        .ensureVideoDubProjectSlug(project.id);
-    final outDir = await PathService.instance.videoDubDir(slug);
-
-    _updateState(() => _generatingCueIds.add(cue.id));
-    try {
-      final result = await ref
-          .read(ttsQueueServiceProvider)
-          .synthesize(
-            provider: provider,
-            modelName: asset.modelName,
-            source: 'Video Dub',
-            label: 'Cue ${cue.orderIndex + 1}: ${cue.cueText}',
-            request: TtsRequest(
-              text: cue.cueText,
-              voice: asset.presetVoiceName ?? asset.name,
-              seed: asset.seed,
-              voiceAssetId: asset.id,
-              speed: asset.speed,
-              textLang: TtsRequest.legacyTextLanguage(
-                provider.adapterType,
-                asset.modelName,
-              ),
-              presetVoiceName: asset.presetVoiceName,
-              voiceInstruction: asset.voiceInstruction,
-              refAudioPath: asset.refAudioPath,
-              promptText: asset.promptText,
-              promptLang: asset.promptLang,
-            ),
-          );
-      final ext = result.contentType.contains('wav') ? '.wav' : '.mp3';
-      final filePath = PathService.dedupeFilename(
-        outDir,
-        'cue_${cue.orderIndex}_${PathService.formatTimestamp()}',
-        ext,
-      );
-      await File(filePath).writeAsBytes(result.audioBytes);
-      await ref
-          .read(autoLoudnessServiceProvider)
-          .normalizeGenerated(
-            enabled: project.autoNormalizeLoudness,
-            path: filePath,
-            bankId: project.bankId,
-            voiceAssetId: asset.id,
-          );
-      final durationSec = await _probeMediaDuration(filePath);
-      await database.updateSubtitleCue(
-        cue.copyWith(
-          audioPath: Value(filePath),
-          audioDuration: Value(durationSec),
-          error: const Value(null),
-        ),
-      );
-      _markDirty();
-    } catch (e) {
-      await database.updateSubtitleCue(
-        cue.copyWith(error: Value(e.toString())),
-      );
+      if (_dirty && !await _save(project, notify: false)) return;
+      if (mounted) widget.onClose();
     } finally {
-      if (mounted) _updateState(() => _generatingCueIds.remove(cue.id));
+      _closing = false;
     }
-  }
-
-  /// Save bumps `updatedAt` so the project sorts to the top of the
-  /// list, clears the dirty flag, and shows a confirmation snackbar.
-  /// Stays in the editor — leaving is a separate action via the back
-  /// arrow.
-  Future<void> _save(db.VideoDubProject project) async {
-    await ref
-        .read(databaseProvider)
-        .updateVideoDubProject(project.copyWith(updatedAt: DateTime.now()));
-    if (!mounted) return;
-    _updateState(() => _dirty = false);
-    _snack(AppLocalizations.of(context).uiSaved);
-  }
-
-  /// Handle the back arrow. If there's unsaved work, prompt with
-  /// Save & Exit / Discard / Cancel before leaving — otherwise just
-  /// close. ("Discard" is a slight misnomer since edits are written to
-  /// the DB immediately; it really just means "don't bump updatedAt".)
-  Future<void> _back(db.VideoDubProject project) async {
-    if (!_dirty) {
-      widget.onClose();
-      return;
-    }
-    final choice = await showDialog<String>(
-      context: context,
-      builder: (ctx) => AlertDialog(
-        title: Text(AppLocalizations.of(context).uiUnsavedChanges),
-        content: Text(
-          AppLocalizations.of(
-            context,
-          ).uiYouHaveUnsavedChangesInThisProjectSaveBeforeLeaving,
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pop(ctx, 'cancel'),
-            child: Text(AppLocalizations.of(context).uiCancel),
-          ),
-          TextButton(
-            onPressed: () => Navigator.pop(ctx, 'discard'),
-            child: Text(AppLocalizations.of(context).uiDontSave),
-          ),
-          FilledButton(
-            onPressed: () => Navigator.pop(ctx, 'save'),
-            child: Text(AppLocalizations.of(context).uiSaveExit),
-          ),
-        ],
-      ),
-    );
-    if (choice == 'save') {
-      await _save(project);
-      if (mounted) widget.onClose();
-    } else if (choice == 'discard') {
-      if (mounted) widget.onClose();
-    }
-    // 'cancel' / null: stay in the editor.
   }
 }

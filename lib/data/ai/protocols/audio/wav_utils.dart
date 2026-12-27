@@ -46,6 +46,24 @@ typedef WavPcm = ({Uint8List pcm, int sampleRate, int channels});
 /// Reads a 16-bit PCM WAV, skipping non-audio chunks. Streamed WAVs whose
 /// data size is 0 or 0xFFFFFFFF run to the end of the file.
 WavPcm parsePcmWav(Uint8List bytes) {
+  final layout = pcmWavLayout(bytes, fileLength: bytes.length);
+  return (
+    pcm: Uint8List.sublistView(
+      bytes,
+      layout.offset,
+      layout.offset + layout.frames * 2 * layout.channels,
+    ),
+    sampleRate: layout.sampleRate,
+    channels: layout.channels,
+  );
+}
+
+/// The header through the data chunk is enough to count sample frames.
+/// In a long merge this avoids reloading every rendered clip into memory.
+({int offset, int frames, int sampleRate, int channels}) pcmWavLayout(
+  Uint8List bytes, {
+  required int fileLength,
+}) {
   if (!isRiffWav(bytes) ||
       ascii.decode(bytes.sublist(8, 12), allowInvalid: true) != 'WAVE') {
     throw const FormatException('Not a WAV file.');
@@ -73,17 +91,22 @@ WavPcm parsePcmWav(Uint8List bytes) {
       }
       channels = view.getUint16(body + 2, Endian.little);
       rate = view.getUint32(body + 4, Endian.little);
+      if (rate == 0 || channels == 0) {
+        throw const FormatException(
+          'Invalid WAV channel count or sample rate.',
+        );
+      }
     } else if (id == 'data') {
       if (rate == null || channels == null) {
         throw const FormatException('WAV data before its format chunk.');
       }
-      final end = size == 0 || size == 0xFFFFFFFF || body + size > bytes.length
-          ? bytes.length
+      if (body > fileLength) throw const FormatException('Truncated WAV file.');
+      final end = size == 0 || size == 0xFFFFFFFF || body + size > fileLength
+          ? fileLength
           : body + size;
-      final frame = 2 * channels;
-      final usable = end - body - (end - body) % frame;
       return (
-        pcm: Uint8List.sublistView(bytes, body, body + usable),
+        offset: body,
+        frames: (end - body) ~/ (2 * channels),
         sampleRate: rate,
         channels: channels,
       );

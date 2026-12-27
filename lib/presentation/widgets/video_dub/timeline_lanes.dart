@@ -8,38 +8,49 @@ extension _TimelineLanes on _VideoDubTimelineState {
       onTapDown: (d) => _handleBodyTap(d.localPosition, pxPerMs),
       child: Stack(
         children: [
-          // Ruler at the top.
-          Positioned(
-            top: 0,
-            left: 0,
-            right: 0,
-            height: _rulerHeight,
-            child: CustomPaint(
-              painter: _RulerPainter(
-                pxPerMs: pxPerMs,
-                viewLeftMs: _viewLeftMs,
-                viewSpanMs: _viewSpanMs,
-                fg: context.fg,
+          Positioned.fill(
+            child: RepaintBoundary(
+              child: Stack(
+                children: [
+                  // Ruler at the top.
+                  Positioned(
+                    top: 0,
+                    left: 0,
+                    right: 0,
+                    height: _rulerHeight,
+                    child: CustomPaint(
+                      painter: _RulerPainter(
+                        pxPerMs: pxPerMs,
+                        viewLeftMs: _viewLeftMs,
+                        viewSpanMs: _viewSpanMs,
+                        fg: context.fg,
+                      ),
+                    ),
+                  ),
+                  // Lane backgrounds + clips.
+                  for (var i = 0; i < tracks.length; i++) ...[
+                    Positioned(
+                      top: _rulerHeight + i * _trackHeight,
+                      left: 0,
+                      right: 0,
+                      height: _trackHeight,
+                      child: Container(
+                        color: i.isOdd
+                            ? context.fg.withValues(alpha: 0.015)
+                            : Colors.transparent,
+                      ),
+                    ),
+                    _buildTrackContent(tracks[i], i, pxPerMs),
+                  ],
+                ],
               ),
             ),
           ),
-          // Lane backgrounds + clips.
-          for (var i = 0; i < tracks.length; i++) ...[
-            Positioned(
-              top: _rulerHeight + i * _trackHeight,
-              left: 0,
-              right: 0,
-              height: _trackHeight,
-              child: Container(
-                color: i.isOdd
-                    ? context.fg.withValues(alpha: 0.015)
-                    : Colors.transparent,
-              ),
-            ),
-            _buildTrackContent(tracks[i], i, pxPerMs),
-          ],
-          // Playhead overlay.
-          _buildPlayhead(tracks, pxPerMs),
+          _livePosition(
+            widget.position,
+            widget.playhead,
+            (ms) => _buildPlayhead(tracks, pxPerMs, ms),
+          ),
         ],
       ),
     );
@@ -80,124 +91,6 @@ extension _TimelineLanes on _VideoDubTimelineState {
     }
   }
 
-  Widget _buildCueLane(double pxPerMs) {
-    return Stack(
-      children: [for (final cue in widget.cues) _buildCueBlock(cue, pxPerMs)],
-    );
-  }
-
-  Widget _buildCueBlock(db.SubtitleCue cue, double pxPerMs) {
-    final isDragging = _dragCueId == cue.id;
-    final dx = isDragging ? _dragCueDxPx : 0.0;
-    final left = (cue.startMs - _viewLeftMs) * pxPerMs + dx;
-    final width = ((cue.endMs - cue.startMs) * pxPerMs).clamp(8.0, 4000.0);
-    // Off-screen clips clipped by Positioned's parent bounds; no pre-filter.
-    final isSelected = widget.selectedCueId == cue.id;
-    final hasAudio = cue.audioPath != null;
-    final hasError = cue.error != null;
-    final voiceName = cue.voiceAssetId == null
-        ? null
-        : widget.assetMap[cue.voiceAssetId]?.name;
-
-    Color bg;
-    if (hasError) {
-      bg = context.colors.danger.withValues(alpha: 0.55);
-    } else if (hasAudio) {
-      bg = AppTheme.accentColor;
-    } else {
-      bg = const Color(0xFF4A4A55);
-    }
-
-    return Positioned(
-      top: 4,
-      left: left,
-      width: width,
-      height: _trackHeight - 8,
-      child: MouseRegion(
-        cursor: widget.onMoveCue == null
-            ? MouseCursor.defer
-            : SystemMouseCursors.grab,
-        child: GestureDetector(
-          behavior: HitTestBehavior.opaque,
-          onTap: () => widget.onTapCue(cue),
-          onHorizontalDragStart: widget.onMoveCue == null
-              ? null
-              : (_) {
-                  _update(() {
-                    _dragCueId = cue.id;
-                    _dragCueDxPx = 0.0;
-                  });
-                },
-          onHorizontalDragUpdate: widget.onMoveCue == null
-              ? null
-              : (d) {
-                  if (_dragCueId != cue.id) return;
-                  _update(() => _dragCueDxPx += d.delta.dx);
-                },
-          onHorizontalDragEnd: widget.onMoveCue == null
-              ? null
-              : (_) {
-                  if (_dragCueId != cue.id) return;
-                  final dxMs = (_dragCueDxPx / pxPerMs).round();
-                  _update(() {
-                    _dragCueId = null;
-                    _dragCueDxPx = 0.0;
-                  });
-                  if (dxMs != 0) {
-                    widget.onMoveCue!(cue, cue.startMs + dxMs);
-                  }
-                },
-          onHorizontalDragCancel: () {
-            if (_dragCueId != cue.id) return;
-            _update(() {
-              _dragCueId = null;
-              _dragCueDxPx = 0.0;
-            });
-          },
-          child: Container(
-            decoration: BoxDecoration(
-              color: isSelected ? bg : bg.withValues(alpha: 0.7),
-              border: Border.all(
-                color: isSelected
-                    ? Colors.amber
-                    : Colors.white.withValues(alpha: 0.2),
-                width: isSelected ? 2 : 1,
-              ),
-              borderRadius: BorderRadius.circular(4),
-            ),
-            padding: const EdgeInsets.symmetric(horizontal: 5, vertical: 3),
-            child: Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  cue.cueText,
-                  maxLines: 1,
-                  overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
-                    fontSize: 10,
-                    color: Colors.white,
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
-                if (voiceName != null)
-                  Text(
-                    voiceName,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                    style: TextStyle(
-                      fontSize: 9,
-                      color: Colors.white.withValues(alpha: 0.7),
-                    ),
-                  ),
-              ],
-            ),
-          ),
-        ),
-      ),
-    );
-  }
-
   Widget _buildClipLane(_TrackKind kind, double pxPerMs) {
     final lane = switch (kind) {
       _TrackKind.v1 => DubLanes.v1,
@@ -206,7 +99,12 @@ extension _TimelineLanes on _VideoDubTimelineState {
       _TrackKind.tts => null, // rendered via _buildCueLane
     };
     if (lane == null) return const SizedBox.shrink();
-    final clips = widget.clips.where((c) => c.laneIndex == lane).toList();
+    final clips = widget.clips.where(
+      (c) =>
+          c.laneIndex == lane &&
+          c.startTimeMs < _viewRightMs! &&
+          c.startTimeMs + ((c.durationSec ?? 1) * 1000).round() > _viewLeftMs,
+    );
     return Stack(
       children: [
         // Waveform rendered as the A1 lane's background so the user sees
@@ -238,8 +136,10 @@ extension _TimelineLanes on _VideoDubTimelineState {
     double pxPerMs,
   ) {
     final durMs = ((clip.durationSec ?? 1) * 1000).round();
-    final left = (clip.startTimeMs - _viewLeftMs) * pxPerMs;
-    final width = (durMs * pxPerMs).clamp(8.0, 20000.0);
+    final start = clip.startTimeMs.clamp(_viewLeftMs, _viewRightMs!);
+    final end = (clip.startTimeMs + durMs).clamp(_viewLeftMs, _viewRightMs!);
+    final left = (start - _viewLeftMs) * pxPerMs;
+    final width = ((end - start) * pxPerMs).clamp(8.0, double.infinity);
     final isSelected = widget.selectedClipId == clip.id;
 
     final isMissing = clip.missing;
@@ -287,44 +187,45 @@ extension _TimelineLanes on _VideoDubTimelineState {
             borderRadius: BorderRadius.circular(4),
           ),
           padding: const EdgeInsets.symmetric(horizontal: 4, vertical: 2),
-          child: Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Icon(icon, size: 11, color: Colors.white),
-              SizedBox(width: 4),
-              Expanded(
-                child: Text(
-                  clip.label.isEmpty ? kind.name : clip.label,
-                  maxLines: 2,
-                  overflow: TextOverflow.ellipsis,
-                  style: const TextStyle(
-                    fontSize: 10,
-                    color: Colors.white,
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
-              ),
-              if (isSelected)
-                GestureDetector(
-                  onTap: () => widget.onDeleteClip(clip),
-                  child: Padding(
-                    padding: const EdgeInsets.only(left: 2),
-                    child: Icon(
-                      Icons.close_rounded,
-                      size: 12,
-                      color: Colors.white.withValues(alpha: 0.8),
+          child: width < 38
+              ? const SizedBox.shrink()
+              : Row(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Icon(icon, size: 11, color: Colors.white),
+                    SizedBox(width: 4),
+                    Expanded(
+                      child: Text(
+                        clip.label.isEmpty ? kind.name : clip.label,
+                        maxLines: 2,
+                        overflow: TextOverflow.ellipsis,
+                        style: const TextStyle(
+                          fontSize: 10,
+                          color: Colors.white,
+                          fontWeight: FontWeight.w600,
+                        ),
+                      ),
                     ),
-                  ),
+                    if (isSelected && width >= 58 && !widget.busy)
+                      GestureDetector(
+                        onTap: () => widget.onDeleteClip(clip),
+                        child: Padding(
+                          padding: const EdgeInsets.only(left: 2),
+                          child: Icon(
+                            Icons.close_rounded,
+                            size: 12,
+                            color: Colors.white.withValues(alpha: 0.8),
+                          ),
+                        ),
+                      ),
+                  ],
                 ),
-            ],
-          ),
         ),
       ),
     );
   }
 
-  Widget _buildPlayhead(List<_TrackRow> tracks, double pxPerMs) {
-    final ms = widget.position.inMilliseconds;
+  Widget _buildPlayhead(List<_TrackRow> tracks, double pxPerMs, int ms) {
     if (ms < _viewLeftMs || ms > (_viewRightMs ?? _contentTotalMs)) {
       return const SizedBox.shrink();
     }
@@ -335,7 +236,12 @@ extension _TimelineLanes on _VideoDubTimelineState {
       top: 0,
       width: 2,
       height: bodyHeight,
-      child: Container(color: context.colors.warning),
+      child: IgnorePointer(
+        child: ColoredBox(
+          key: const ValueKey('dub-playhead'),
+          color: context.colors.warning,
+        ),
+      ),
     );
   }
 
@@ -356,7 +262,8 @@ extension _TimelineLanes on _VideoDubTimelineState {
           totalMs: totalMs,
           leftMs: _viewLeftMs,
           rightMs: _viewRightMs ?? totalMs,
-          playheadMs: widget.position.inMilliseconds,
+          position: widget.position,
+          playhead: widget.playhead,
           clips: widget.clips,
           cues: widget.cues,
           onRangeChanged: (l, r) {
@@ -372,6 +279,7 @@ extension _TimelineLanes on _VideoDubTimelineState {
   }
 
   String _fmtMs(int ms) {
+    if (ms > 0 && ms < 1000) return '00:00.${ms.toString().padLeft(3, "0")}';
     final d = Duration(milliseconds: ms);
     final h = d.inHours;
     final m = d.inMinutes.remainder(60);

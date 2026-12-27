@@ -39,13 +39,25 @@ class _TrackRow {
       accent = const Color(0xFFE0B97A);
 }
 
-// ─────────────── range scrubber widget ───────────────
+/// Listen only at the playheads so playback never rebuilds the lanes.
+Widget _livePosition(
+  Duration initial,
+  ValueListenable<Duration>? clock,
+  Widget Function(int ms) marker,
+) {
+  if (clock == null) return marker(initial.inMilliseconds);
+  return ValueListenableBuilder(
+    valueListenable: clock,
+    builder: (_, value, _) => marker(value.inMilliseconds),
+  );
+}
 
 class _RangeScrubber extends StatefulWidget {
   final int totalMs;
   final int leftMs;
   final int rightMs;
-  final int playheadMs;
+  final Duration position;
+  final ValueListenable<Duration>? playhead;
   final List<db.TimelineClip> clips;
   final List<db.SubtitleCue> cues;
   final void Function(int leftMs, int rightMs) onRangeChanged;
@@ -55,7 +67,8 @@ class _RangeScrubber extends StatefulWidget {
     required this.totalMs,
     required this.leftMs,
     required this.rightMs,
-    required this.playheadMs,
+    required this.position,
+    required this.playhead,
     required this.clips,
     required this.cues,
     required this.onRangeChanged,
@@ -91,7 +104,6 @@ class _RangeScrubberState extends State<_RangeScrubber> {
         final rightMs = _dragRightMs ?? widget.rightMs;
         final leftX = msToPx(leftMs);
         final rightX = msToPx(rightMs);
-        final playX = msToPx(widget.playheadMs);
 
         return GestureDetector(
           behavior: HitTestBehavior.opaque,
@@ -113,11 +125,13 @@ class _RangeScrubberState extends State<_RangeScrubber> {
               ),
               // Miniaturised clip blocks (top half) + cue blocks (bottom half).
               Positioned.fill(
-                child: CustomPaint(
-                  painter: _MiniOverviewPainter(
-                    totalMs: widget.totalMs,
-                    clips: widget.clips,
-                    cues: widget.cues,
+                child: RepaintBoundary(
+                  child: CustomPaint(
+                    painter: _MiniOverviewPainter(
+                      totalMs: widget.totalMs,
+                      clips: widget.clips,
+                      cues: widget.cues,
+                    ),
                   ),
                 ),
               ),
@@ -159,14 +173,19 @@ class _RangeScrubberState extends State<_RangeScrubber> {
                   ),
                 ),
               ),
-              // Playhead dot.
-              Positioned(
-                left: playX - 1,
-                top: 2,
-                width: 2,
-                bottom: 2,
-                child: Container(
-                  color: context.colors.warning.withValues(alpha: 0.8),
+              _livePosition(
+                widget.position,
+                widget.playhead,
+                (ms) => Positioned(
+                  left: msToPx(ms) - 1,
+                  top: 2,
+                  width: 2,
+                  bottom: 2,
+                  child: IgnorePointer(
+                    child: ColoredBox(
+                      color: context.colors.warning.withValues(alpha: 0.8),
+                    ),
+                  ),
                 ),
               ),
               // Left handle.
@@ -208,6 +227,15 @@ class _RangeScrubberState extends State<_RangeScrubber> {
         );
       },
     );
+  }
+
+  @override
+  void didUpdateWidget(_RangeScrubber oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.totalMs != widget.totalMs) {
+      _dragLeftMs = null;
+      _dragRightMs = null;
+    }
   }
 
   void _beginDrag() {

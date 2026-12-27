@@ -1,34 +1,18 @@
 import 'dart:async';
+import 'dart:convert';
 import 'dart:io';
 import 'dart:math' as math;
-
 import 'dart:typed_data';
 
 import 'package:flutter/foundation.dart' show kIsWeb, visibleForTesting;
+import 'package:neiroha/data/services/audio_merge_timings.dart';
 import 'package:neiroha/data/services/browser_audio/browser_audio_decoder.dart';
 import 'package:neiroha/data/services/browser_audio/wav_merger.dart';
+import 'package:neiroha/data/storage/pcm_wav_metadata.dart';
+import 'package:neiroha/domain/synthesis/audio_merge_options.dart';
 import 'package:path/path.dart' as p;
 
-/// Spacing and fades applied between clips when merging a batch into one
-/// file (Phase TTS "Export Merged", Novel Reader book export).
-class AudioMergeOptions {
-  /// Silence inserted after every clip except the last.
-  final double gapSeconds;
-
-  /// Fade at the head / tail of every clip; short values (10–50 ms) remove
-  /// the clicks a hard cut between two takes produces.
-  final int fadeInMs;
-  final int fadeOutMs;
-
-  const AudioMergeOptions({
-    this.gapSeconds = 0,
-    this.fadeInMs = 0,
-    this.fadeOutMs = 0,
-  });
-
-  /// No spacing or fades: a plain concat is enough.
-  bool get isPlain => gapSeconds <= 0 && fadeInMs <= 0 && fadeOutMs <= 0;
-}
+export 'package:neiroha/domain/synthesis/audio_merge_options.dart';
 
 class AudioMergeCancelled implements Exception {
   const AudioMergeCancelled();
@@ -69,7 +53,7 @@ class AudioMergeService {
         'areverse',
       ],
       if (!last && o.gapSeconds > 0)
-        'apad=pad_dur=${o.gapSeconds.toStringAsFixed(3)}',
+        'apad=pad_dur=${sec((o.gapSeconds * 1000).round())}',
     ].join(',');
   }
 
@@ -85,6 +69,7 @@ class AudioMergeService {
     required List<String> encoderArgs,
     void Function(double progress)? onProgress,
     bool Function()? isCancelled,
+    AudioMergeTimings? timings,
   }) async {
     if (inputs.isEmpty) throw const AudioMergeException('Nothing to merge');
     if (kIsWeb) {
@@ -94,10 +79,12 @@ class AudioMergeService {
         options: options,
         onProgress: onProgress,
         isCancelled: isCancelled,
+        timings: timings,
       );
     }
     final ffmpeg = await _resolveFfmpeg();
     final work = await Directory.systemTemp.createTemp('neiroha_merge_');
+    Directory? staging;
     try {
       final rendered = List<String?>.filled(inputs.length, null);
       var done = 0;
@@ -114,23 +101,36 @@ class AudioMergeService {
             work.path,
             'clip_${i.toString().padLeft(5, '0')}.wav',
           );
-          final r = await Process.run(ffmpeg, [
-            '-y',
-            '-hide_banner',
-            '-v',
-            'error',
-            '-i',
-            inputs[i],
-            '-vn',
-            '-af',
-            buildClipFilter(options, last: i == inputs.length - 1),
-            '-c:a',
-            'pcm_s16le',
-            out,
-          ]);
-          if (r.exitCode != 0) {
-            throw AudioMergeException(
-              '${p.basename(inputs[i])}: ${_tail('${r.stderr}')}',
+          await _encode(
+            ffmpeg,
+            [
+              '-i',
+              inputs[i],
+              '-vn',
+              // Do not copy tags or artwork into the intermediate WAV.
+              '-map_metadata',
+              '-1',
+              '-af',
+              buildClipFilter(options, last: i == inputs.length - 1),
+              '-c:a',
+              'pcm_s16le',
+              out,
+            ],
+            isCancelled,
+            input: inputs[i],
+          );
+          if (timings != null) {
+            final clip = await readPcmWavMetadata(out);
+            // The FFmpeg filter above expresses the pause to the nearest ms.
+            final gap = i == inputs.length - 1
+                ? 0
+                : ((options.gapSeconds * 1000).round() * clip.sampleRate / 1000)
+                      .round();
+            timings.record(
+              i,
+              sampleRate: clip.sampleRate,
+              frames: clip.frames - gap,
+              gapFrames: gap,
             );
           }
           rendered[i] = out;
@@ -152,12 +152,14 @@ class AudioMergeService {
             .join('\n'),
         flush: true,
       );
-      await File(outputPath).parent.create(recursive: true);
-      final r = await Process.run(ffmpeg, [
-        '-y',
-        '-hide_banner',
-        '-v',
-        'error',
+      // Encode beside the destination. A cancelled or failed export must
+      // not truncate a previous take, even on a different filesystem.
+      final parent = await File(outputPath).parent.create(recursive: true);
+      staging = await parent.createTemp('.neiroha_merge_');
+      final output = File(
+        p.join(staging.path, 'audio${p.extension(outputPath)}'),
+      );
+      await _encode(ffmpeg, [
         '-f',
         'concat',
         '-safe',
@@ -165,16 +167,62 @@ class AudioMergeService {
         '-i',
         list.path,
         ...encoderArgs,
-        outputPath,
-      ]);
-      if (r.exitCode != 0) {
-        throw AudioMergeException(_tail('${r.stderr}'));
-      }
+        output.path,
+      ], isCancelled);
+      if (isCancelled?.call() ?? false) throw const AudioMergeCancelled();
+      await output.rename(outputPath);
       onProgress?.call(1);
     } finally {
       try {
+        await staging?.delete(recursive: true);
+      } on FileSystemException {
+        // Best-effort cleanup of our private staging directory.
+      }
+      try {
         await work.delete(recursive: true);
       } catch (_) {}
+    }
+  }
+
+  Future<void> _encode(
+    String ffmpeg,
+    List<String> args,
+    bool Function()? isCancelled, {
+    String? input,
+  }) async {
+    if (isCancelled?.call() ?? false) throw const AudioMergeCancelled();
+    final process = await Process.start(ffmpeg, [
+      '-nostdin',
+      '-y',
+      '-hide_banner',
+      '-v',
+      'error',
+      ...args,
+    ]);
+    final output = process.stdout.drain<void>();
+    final errors = process.stderr
+        .transform(const Utf8Decoder(allowMalformed: true))
+        .join();
+    // Final encoding may run long after the last clip was rendered.
+    final timer = isCancelled == null
+        ? null
+        : Timer.periodic(const Duration(milliseconds: 150), (timer) {
+            if (isCancelled()) {
+              timer.cancel();
+              process.kill();
+            }
+          });
+    try {
+      final exitCode = await process.exitCode;
+      await output;
+      final stderr = await errors;
+      if (isCancelled?.call() ?? false) throw const AudioMergeCancelled();
+      if (exitCode != 0) {
+        final prefix = input == null ? '' : '${p.basename(input)}: ';
+        throw AudioMergeException('$prefix${_tail(stderr)}');
+      }
+    } finally {
+      timer?.cancel();
     }
   }
 
@@ -186,6 +234,7 @@ class AudioMergeService {
     required AudioMergeOptions options,
     void Function(double progress)? onProgress,
     bool Function()? isCancelled,
+    AudioMergeTimings? timings,
   }) async {
     final merger = WavMerger(
       decode: (bytes, rate) => decodeAudioInBrowser(bytes, sampleRate: rate),
@@ -200,12 +249,14 @@ class AudioMergeService {
         fadeOutMs: options.fadeOutMs,
         onProgress: onProgress,
         isCancelled: isCancelled,
+        timings: timings,
       );
     } on WavMergeCancelled {
       throw const AudioMergeCancelled();
     } catch (error) {
       throw AudioMergeException('$error');
     }
+    if (isCancelled?.call() ?? false) throw const AudioMergeCancelled();
     await File(outputPath).parent.create(recursive: true);
     await File(outputPath).writeAsBytes(wav, flush: true);
   }

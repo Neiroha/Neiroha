@@ -1,3 +1,5 @@
+import 'dart:async';
+
 import 'package:flutter/material.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 
@@ -18,8 +20,8 @@ class LanguageSettingsCard extends ConsumerWidget {
   @override
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
-    final locale = ref.watch(appLocaleProvider);
-    final current = AppLocaleSettings.storageValue(locale);
+    final language = ref.watch(appLocaleProvider);
+    final current = AppLocaleSettings.storageValue(language.preference);
 
     return Card(
       child: Padding(
@@ -28,33 +30,37 @@ class LanguageSettingsCard extends ConsumerWidget {
           icon: Icons.translate_rounded,
           title: l10n.languageTitle,
           subtitle: l10n.languageSubtitle,
-          trailing: DropdownButton<String>(
+          trailing: SettingsDropdown<String>(
             value: current,
-            underline: const SizedBox.shrink(),
-            items: [
-              DropdownMenuItem(value: 'en', child: Text(l10n.languageEnglish)),
-              DropdownMenuItem(value: 'zh', child: Text(l10n.languageChinese)),
-            ],
+            choices: {
+              'system': l10n.languageSystem,
+              'en': l10n.languageEnglish,
+              'zh': l10n.languageChinese,
+            },
             onChanged: (value) async {
               if (value == null || value == current) return;
-              final nextLocale = AppLocaleSettings.parse(value);
-              ref.read(appLocaleProvider.notifier).state = nextLocale;
-              await ref
-                  .read(databaseProvider)
-                  .setSetting(
-                    AppLocaleSettings.localeKey,
-                    AppLocaleSettings.storageValue(nextLocale),
+              final controller = ref.read(appLocaleProvider.notifier);
+              try {
+                await controller.selectLanguage(value);
+              } catch (error) {
+                if (context.mounted) {
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    SnackBar(content: Text(l10n.uiFailedToSave(error))),
                   );
-              await ref
-                  .read(databaseProvider)
-                  .localizeStarterContent(
-                    AppLocaleSettings.storageValue(nextLocale),
-                  );
+                }
+                return;
+              }
               if (!context.mounted) return;
-              final nextL10n = AppLocalizations.of(context);
-              final label = value == 'zh'
-                  ? nextL10n.languageChinese
-                  : nextL10n.languageEnglish;
+              final active = ref.read(appLocaleProvider);
+              if (AppLocaleSettings.storageValue(active.preference) != value) {
+                return;
+              }
+              final nextL10n = lookupAppLocalizations(active.locale);
+              final label = switch (value) {
+                'zh' => nextL10n.languageChinese,
+                'en' => nextL10n.languageEnglish,
+                _ => nextL10n.languageSystem,
+              };
               ScaffoldMessenger.of(context).showSnackBar(
                 SnackBar(content: Text(nextL10n.languageSaved(label))),
               );
@@ -80,7 +86,7 @@ class _FontSettingsCardState extends ConsumerState<FontSettingsCard> {
   @override
   void initState() {
     super.initState();
-    Future.microtask(_load);
+    unawaited(_load());
   }
 
   Future<void> _load() async {
@@ -119,16 +125,12 @@ class _FontSettingsCardState extends ConsumerState<FontSettingsCard> {
           icon: Icons.font_download_rounded,
           title: l10n.fontSettingsTitle,
           subtitle: l10n.fontSettingsSubtitle,
-          trailing: DropdownButton<AppFontMode>(
+          trailing: SettingsDropdown<AppFontMode>(
             value: _fontMode,
-            underline: const SizedBox.shrink(),
-            items: [
+            choices: {
               for (final mode in AppFontMode.values)
-                DropdownMenuItem(
-                  value: mode,
-                  child: Text(_fontModeLabel(l10n, mode)),
-                ),
-            ],
+                mode: _fontModeLabel(l10n, mode),
+            },
             onChanged: !_loaded
                 ? null
                 : (mode) {
@@ -158,7 +160,7 @@ class _StartupSettingsCardState extends ConsumerState<StartupSettingsCard> {
   @override
   void initState() {
     super.initState();
-    Future.microtask(_load);
+    unawaited(_load());
   }
 
   Future<void> _load() async {
@@ -200,20 +202,13 @@ class _StartupSettingsCardState extends ConsumerState<StartupSettingsCard> {
           icon: Icons.home_work_rounded,
           title: l10n.startupScreenTitle,
           subtitle: l10n.startupScreenSubtitle,
-          trailing: DropdownButton<String>(
+          trailing: SettingsDropdown<String>(
             value: _startupValue,
-            underline: const SizedBox.shrink(),
-            items: [
-              DropdownMenuItem(
-                value: AppNavigationSettings.startupLastValue,
-                child: Text(l10n.startupLastPage),
-              ),
+            choices: {
+              AppNavigationSettings.startupLastValue: l10n.startupLastPage,
               for (final tab in NavTab.values)
-                DropdownMenuItem(
-                  value: tab.name,
-                  child: Text(tab.localizedLabel(l10n)),
-                ),
-            ],
+                tab.name: tab.localizedLabel(l10n),
+            },
             onChanged: !_loaded
                 ? null
                 : (value) {
@@ -260,7 +255,7 @@ class _TaskBehaviorSettingsCardState
   @override
   void initState() {
     super.initState();
-    Future.microtask(_load);
+    unawaited(_load());
   }
 
   Future<void> _load() async {
@@ -337,7 +332,7 @@ class _HealthCheckTimeoutSettingsCardState
   @override
   void initState() {
     super.initState();
-    Future.microtask(_load);
+    unawaited(_load());
   }
 
   Future<void> _load() async {
@@ -373,15 +368,11 @@ class _HealthCheckTimeoutSettingsCardState
           icon: Icons.health_and_safety_rounded,
           title: l10n.healthCheckTimeoutTitle,
           subtitle: l10n.healthCheckTimeoutSubtitle,
-          trailing: DropdownButton<int>(
+          trailing: SettingsDropdown<int>(
             value: _options.contains(_seconds)
                 ? _seconds
                 : HealthCheckSettings.defaultTimeoutSeconds,
-            underline: const SizedBox.shrink(),
-            items: [
-              for (final seconds in _options)
-                DropdownMenuItem(value: seconds, child: Text('${seconds}s')),
-            ],
+            choices: {for (final seconds in _options) seconds: '${seconds}s'},
             onChanged: !_loaded
                 ? null
                 : (value) {

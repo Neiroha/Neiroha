@@ -254,6 +254,30 @@ class FFmpegService {
     }
   }
 
+  /// False only for a readable container with no audio track. An unknown
+  /// result (e.g. no sibling ffprobe) preserves the caller's original choice.
+  Future<bool?> hasAudioStream(String mediaPath) async {
+    if (!_capabilities.supportsFfmpegCli) return null;
+    try {
+      final result =
+          await Process.run(_deriveFfprobePath(await resolvePath()), [
+            '-v',
+            'error',
+            '-select_streams',
+            'a:0',
+            '-show_entries',
+            'stream=index',
+            '-of',
+            'csv=p=0',
+            mediaPath,
+          ]);
+      if (result.exitCode != 0) return null;
+      return (result.stdout as String).trim().isNotEmpty;
+    } on ProcessException {
+      return null;
+    }
+  }
+
   /// Probe media duration (seconds) via `ffprobe`. Returns `null` if
   /// ffprobe is missing or the probe fails. Images report 0 — callers
   /// should substitute a sensible default (e.g. 3 s still frame).

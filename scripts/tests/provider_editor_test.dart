@@ -39,6 +39,7 @@ void main() {
   Future<void> pump(
     WidgetTester tester, {
     List<Override> overrides = const [],
+    db.TtsProvider? provider,
   }) async {
     await tester.binding.setSurfaceSize(const Size(1200, 1600));
     addTearDown(() => tester.binding.setSurfaceSize(null));
@@ -50,6 +51,7 @@ void main() {
             (_) => Stream.value(const []),
           ),
           providerModelsProvider.overrideWith((_) => Stream.value(const [])),
+          voiceAssetsStreamProvider.overrideWith((_) => Stream.value(const [])),
           capabilityDefaultsProvider.overrideWith(
             (_) => Stream.value(const []),
           ),
@@ -64,7 +66,7 @@ void main() {
           locale: const Locale('zh'),
           localizationsDelegates: AppLocalizations.localizationsDelegates,
           supportedLocales: AppLocalizations.supportedLocales,
-          home: Scaffold(body: ProviderEditor(provider: _openAi())),
+          home: Scaffold(body: ProviderEditor(provider: provider ?? _openAi())),
         ),
       ),
     );
@@ -146,5 +148,25 @@ void main() {
     final rows = await tester.runAsync(database.getProviderModels);
     expect(rows!.single.modelId, 'gpt-9-test');
     expect(rows.single.capability, 'llm');
+  }, timeout: const Timeout(Duration(seconds: 60)));
+
+  testWidgets('saving after a migration keeps the migrated default model', (
+    tester,
+  ) async {
+    final old = _openAi().copyWith(defaultModelName: 'gpt-4o-mini-tts');
+    await tester.runAsync(
+      () => database.insertProvider(old.toCompanion(false)),
+    );
+    await pump(tester, provider: old);
+    // The migration rewrote the row while the editor stayed open.
+    await pump(tester, provider: _openAi());
+    await tester.tap(find.byTooltip('保存'));
+    await tester.pump();
+    final rows = await tester.runAsync(database.getAllProviders);
+    expect(
+      rows!.firstWhere((p) => p.id == 'openai').defaultModelName,
+      'gpt-realtime-2.1-mini',
+    );
+    await tester.pumpAndSettle(const Duration(seconds: 2));
   }, timeout: const Timeout(Duration(seconds: 60)));
 }

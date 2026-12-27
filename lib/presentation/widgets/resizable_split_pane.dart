@@ -40,6 +40,11 @@ class ResizableSplitPane extends StatefulWidget {
   final String? compactRightLabel;
   final double compactHandleBottomInset;
 
+  /// Provide a label for the left pane to use inline tabs on a small
+  /// display. Floating handles can obscure captions and book text.
+  final String? compactLeftLabel;
+  final IconData compactLeftIcon;
+
   const ResizableSplitPane({
     super.key,
     required this.left,
@@ -53,6 +58,8 @@ class ResizableSplitPane extends StatefulWidget {
     this.compactBreakpoint = 840,
     this.compactRightIcon = Icons.tune_rounded,
     this.compactRightLabel,
+    this.compactLeftLabel,
+    this.compactLeftIcon = Icons.article_outlined,
     this.compactHandleBottomInset = 16,
   });
 
@@ -285,15 +292,35 @@ class ResizableSplitPaneState extends State<ResizableSplitPane> {
   }
 
   Widget _buildCompact(BoxConstraints constraints) {
+    if (widget.compactLeftLabel != null) {
+      final right = _collapsed == true;
+      final content = right
+          ? WorkspaceBackScope(
+              onBack: _goBackFromRight,
+              child: widget.rightBuilder(_goBackFromRight),
+            )
+          : widget.left;
+      return Column(
+        children: [
+          if (constraints.maxHeight >= 165)
+            _PaneTabs(
+              right: right,
+              leftLabel: widget.compactLeftLabel!,
+              leftIcon: widget.compactLeftIcon,
+              rightLabel:
+                  widget.compactRightLabel ??
+                  AppLocalizations.of(context).uiDetails,
+              rightIcon: widget.compactRightIcon,
+              onLeft: _goBackFromRight,
+              onRight: () => showRightPane(onlyWhenCompact: true),
+            ),
+          Expanded(child: content),
+        ],
+      );
+    }
     if (_collapsed == true) {
-      return PopScope(
-        canPop: false,
-        onPopInvokedWithResult: (didPop, _) {
-          if (!didPop) {
-            AppBackIntent.markChildHandled();
-            _goBackFromRight();
-          }
-        },
+      return WorkspaceBackScope(
+        onBack: _goBackFromRight,
         child: Stack(
           children: [
             widget.rightBuilder(_goBackFromRight),

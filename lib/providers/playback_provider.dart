@@ -379,11 +379,12 @@ class PlaybackNotifier extends Notifier<PlaybackState> {
   }
 
   Future<void> stopIfSourceTag(String sourceTag) async {
-    if (state.sourceTag != sourceTag) return;
+    if (!ref.mounted || state.sourceTag != sourceTag) return;
     await stop();
   }
 
   Future<void> stopIfSourceTagPrefix(String sourceTagPrefix) async {
+    if (!ref.mounted) return;
     if (state.sourceTag?.startsWith(sourceTagPrefix) != true) return;
     await stop();
   }

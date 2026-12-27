@@ -1,5 +1,7 @@
 part of '../../screens/novel_reader_screen.dart';
 
+double _controlsHeight(double width) => width < 520 ? 120 : 108;
+
 class _NovelReaderBottomBar extends ConsumerWidget {
   final db.NovelProject project;
   final _ReaderColors colors;
@@ -58,6 +60,7 @@ class _NovelReaderBottomBar extends ConsumerWidget {
 
   @override
   Widget build(BuildContext context, WidgetRef ref) {
+    final l = AppLocalizations.of(context);
     final playback = ref.watch(
       playbackNotifierProvider.select(
         (state) => (
@@ -93,9 +96,9 @@ class _NovelReaderBottomBar extends ConsumerWidget {
     return LayoutBuilder(
       builder: (context, constraints) {
         final compact = constraints.maxWidth < 520;
-        final ultraCompact = constraints.maxWidth < 360;
+        final ultraCompact = constraints.maxWidth < 340;
         return Container(
-          height: compact ? 144 : 108,
+          height: _controlsHeight(constraints.maxWidth),
           padding: EdgeInsets.fromLTRB(
             ultraCompact
                 ? 8
@@ -161,7 +164,9 @@ class _NovelReaderBottomBar extends ConsumerWidget {
                           SizedBox.square(
                             dimension: 30,
                             child: IconButton(
-                              tooltip: playback.isPlaying ? 'Pause' : 'Resume',
+                              tooltip: playback.isPlaying
+                                  ? l.novelPause
+                                  : l.novelResume,
                               onPressed: isNovelAudio
                                   ? notifier.togglePlay
                                   : null,
@@ -205,10 +210,10 @@ class _NovelReaderBottomBar extends ConsumerWidget {
                             onPressed: onPreviousPage,
                           ),
                           Expanded(
-                            child: ultraCompact
+                            child: constraints.maxWidth < 430
                                 ? Center(
                                     child: SizedBox.square(
-                                      dimension: 32,
+                                      dimension: ultraCompact ? 32 : 36,
                                       child: IconButton.outlined(
                                         tooltip:
                                             chapter?.title ??
@@ -246,10 +251,7 @@ class _NovelReaderBottomBar extends ConsumerWidget {
                                       size: 16,
                                     ),
                                     label: Text(
-                                      chapter?.title ??
-                                          AppLocalizations.of(
-                                            context,
-                                          ).uiChapters,
+                                      l.uiChapters,
                                       overflow: TextOverflow.ellipsis,
                                     ),
                                   ),
@@ -258,8 +260,8 @@ class _NovelReaderBottomBar extends ConsumerWidget {
                             compact: true,
                             ultraCompact: ultraCompact,
                             tooltip: project.overwriteCacheWhilePlaying
-                                ? 'Overwrite cache while reading: on'
-                                : 'Overwrite cache while reading: off',
+                                ? l.novelOverwriteOn
+                                : l.novelOverwriteOff,
                             icon: Icons.sync_rounded,
                             selected: project.overwriteCacheWhilePlaying,
                             onPressed: () => onOverwriteWhilePlayingChanged(
@@ -270,10 +272,10 @@ class _NovelReaderBottomBar extends ConsumerWidget {
                             compact: true,
                             ultraCompact: ultraCompact,
                             tooltip: showStopForSelection
-                                ? 'Stop reading'
+                                ? l.novelStopReading
                                 : selectedIsActiveRead
-                                ? 'Resume reading'
-                                : 'Play selected segment',
+                                ? l.novelResume
+                                : l.novelPlaySelected,
                             icon: showStopForSelection
                                 ? Icons.stop_rounded
                                 : Icons.play_arrow_rounded,
@@ -357,7 +359,9 @@ class _NovelReaderBottomBar extends ConsumerWidget {
                                 ),
                           SizedBox(width: 8),
                           IconButton(
-                            tooltip: playback.isPlaying ? 'Pause' : 'Resume',
+                            tooltip: playback.isPlaying
+                                ? l.novelPause
+                                : l.novelResume,
                             onPressed: isNovelAudio
                                 ? notifier.togglePlay
                                 : null,
@@ -405,8 +409,8 @@ class _NovelReaderBottomBar extends ConsumerWidget {
                           SizedBox(width: 6),
                           _ReaderToggleButton(
                             tooltip: project.overwriteCacheWhilePlaying
-                                ? 'Overwrite cache while reading: on'
-                                : 'Overwrite cache while reading: off',
+                                ? l.novelOverwriteOn
+                                : l.novelOverwriteOff,
                             icon: Icons.sync_rounded,
                             selected: project.overwriteCacheWhilePlaying,
                             onPressed: () => onOverwriteWhilePlayingChanged(
@@ -415,10 +419,10 @@ class _NovelReaderBottomBar extends ConsumerWidget {
                           ),
                           _ReaderControlButton(
                             tooltip: showStopForSelection
-                                ? 'Stop reading'
+                                ? l.novelStopReading
                                 : selectedIsActiveRead
-                                ? 'Resume reading'
-                                : 'Play selected segment',
+                                ? l.novelResume
+                                : l.novelPlaySelected,
                             icon: showStopForSelection
                                 ? Icons.stop_rounded
                                 : Icons.play_arrow_rounded,

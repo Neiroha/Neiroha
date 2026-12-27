@@ -15,7 +15,11 @@ class _ReaderPane extends ConsumerWidget {
   final Set<String> generatingSegmentIds;
   final bool importing;
   final ValueChanged<int> onPageSelected;
-  final ValueChanged<db.NovelSegment> onPickSegment;
+  final _ReadAction onAction;
+  final int offset;
+  final bool canReturn;
+  final List<db.NovelBookmark> marks;
+  final String query;
   final ValueChanged<db.NovelSegment> onPlayFromSegment;
   final ValueChanged<String> onChapterSelected;
   final VoidCallback onImportFiles;
@@ -43,7 +47,11 @@ class _ReaderPane extends ConsumerWidget {
     required this.generatingSegmentIds,
     required this.importing,
     required this.onPageSelected,
-    required this.onPickSegment,
+    required this.onAction,
+    required this.offset,
+    required this.canReturn,
+    required this.marks,
+    required this.query,
     required this.onPlayFromSegment,
     required this.onChapterSelected,
     required this.onImportFiles,
@@ -61,57 +69,153 @@ class _ReaderPane extends ConsumerWidget {
     final colors = _readerColors(project.readerTheme);
     return LayoutBuilder(
       builder: (context, constraints) {
-        final layout = _buildPages(
-          cacheKey: _readerPagesCacheKey(
-            constraints: constraints,
-            segments: segments,
+        final l = AppLocalizations.of(context);
+        final compact = constraints.maxWidth < 520;
+        final margin = compact ? 12.0 : 34.0;
+        final controls = _controlsHeight(constraints.maxWidth);
+        final height = math.max(controls + 142, constraints.maxHeight);
+        final style = DefaultTextStyle.of(context).style.merge(
+          TextStyle(
             fontSize: project.fontSize,
-            lineHeight: project.lineHeight,
+            height: project.lineHeight,
+            letterSpacing: 0,
           ),
-          constraints: constraints,
-          colors: colors,
-          segments: segments,
-          fontSize: project.fontSize,
-          lineHeight: project.lineHeight,
         );
+        _ReaderPagesLayout paginate(List<db.NovelSegment> rows) => _paginate(
+          segments: rows,
+          style: style,
+          scaler: MediaQuery.textScalerOf(context),
+          width: constraints.maxWidth - margin * 2 - 24,
+          height: height - controls - 48 - 26,
+        );
+        final layout = paginate(segments);
         final pages = layout.pages;
         final pageCount = math.max(1, pages.length);
-        final activePage = _pageForCurrentSegment(layout);
-        final pageIndex = (requestedPageIndex ?? activePage)
-            .clamp(0, pageCount - 1)
-            .toInt();
+        final selected = segments.indexWhere(
+          (s) => s.globalIndex == currentGlobalIndex,
+        );
+        final activePage = layout.at(selected, offset);
+        final pageIndex = (requestedPageIndex ?? activePage).clamp(
+          0,
+          pageCount - 1,
+        );
         final pagePieces = pages.isEmpty
             ? const <_ReaderPagePiece>[]
             : pages[pageIndex];
-        final selectedSegment = segments
-            .where((segment) => segment.globalIndex == currentGlobalIndex)
-            .firstOrNull;
+        final visible =
+            pagePieces.where((p) => p.index == selected).firstOrNull ??
+            pagePieces.firstOrNull;
+        final selectedSegment = visible == null
+            ? null
+            : segments[visible.index];
+        final at = visible == null
+            ? 0
+            : (visible.index == selected && visible.contains(offset)
+                  ? offset
+                  : visible.start);
+        final onPage = marks.where(
+          (m) =>
+              m.point.segmentId == selectedSegment?.id &&
+              (visible?.contains(m.point.offset) ?? false),
+        );
+        final mark =
+            onPage.where((m) => m.point.offset == at).firstOrNull ??
+            (query.isEmpty ? onPage.firstOrNull : null);
         final chapterIndex = chapter == null
             ? -1
             : chapters.indexWhere((item) => item.id == chapter!.id);
 
-        void goToPage(int index) =>
-            onPageSelected(index.clamp(0, pageCount - 1).toInt());
+        void command(_ReaderCommand action) =>
+            onAction(action, selectedSegment, at, mark);
+        void pick(_ReaderPagePiece piece) => onAction(
+          _ReaderCommand.pick,
+          segments[piece.index],
+          piece.start,
+          null,
+        );
+        void goToPage(int index) {
+          if (index < 0 || index >= pages.length) return;
+          if (readingActive) {
+            onPageSelected(index);
+          } else {
+            pick(pages[index].first);
+          }
+        }
 
-        return KeyboardListener(
-          focusNode: FocusNode(),
+        // A manual page turn may cross a chapter boundary. During
+        // playback, keep browsing separate from the audio cursor.
+        void previousChapterEnd() {
+          final id = chapters[chapterIndex - 1].id;
+          final rows = allSegments.where((s) => s.chapterId == id).toList();
+          final previous = paginate(rows).pages;
+          if (previous.isEmpty) {
+            onChapterSelected(id);
+            return;
+          }
+          final piece = previous.last.first;
+          onAction(_ReaderCommand.pick, rows[piece.index], piece.start, null);
+        }
+
+        final VoidCallback? previousPage = pageIndex > 0
+            ? () => goToPage(pageIndex - 1)
+            : !readingActive && chapterIndex > 0
+            ? previousChapterEnd
+            : null;
+        final VoidCallback? nextPage = pageIndex + 1 < pageCount
+            ? () => goToPage(pageIndex + 1)
+            : !readingActive &&
+                  chapterIndex >= 0 &&
+                  chapterIndex < chapters.length - 1
+            ? () => onChapterSelected(chapters[chapterIndex + 1].id)
+            : null;
+
+        final reader = Focus(
           autofocus: true,
-          onKeyEvent: (event) {
-            if (event is! KeyDownEvent) return;
-            if (event.logicalKey == LogicalKeyboardKey.arrowLeft &&
-                pageIndex > 0) {
-              goToPage(pageIndex - 1);
-            } else if (event.logicalKey == LogicalKeyboardKey.arrowRight &&
-                pageIndex < pageCount - 1) {
-              goToPage(pageIndex + 1);
+          onKeyEvent: (_, event) {
+            if (event is! KeyDownEvent) return KeyEventResult.ignored;
+            final key = event.logicalKey;
+            final keyboard = HardwareKeyboard.instance;
+            final shortcut =
+                keyboard.isMetaPressed || keyboard.isControlPressed;
+            if (!shortcut &&
+                previousPage != null &&
+                (key == LogicalKeyboardKey.arrowLeft ||
+                    key == LogicalKeyboardKey.pageUp)) {
+              previousPage();
+            } else if (!shortcut &&
+                nextPage != null &&
+                (key == LogicalKeyboardKey.arrowRight ||
+                    key == LogicalKeyboardKey.pageDown)) {
+              nextPage();
+            } else if (shortcut && key == LogicalKeyboardKey.keyF) {
+              command(_ReaderCommand.find);
+            } else if (shortcut && key == LogicalKeyboardKey.keyD) {
+              command(_ReaderCommand.bookmark);
+            } else if (query.isNotEmpty &&
+                (key == LogicalKeyboardKey.f3 ||
+                    (shortcut && key == LogicalKeyboardKey.keyG))) {
+              command(
+                keyboard.isShiftPressed
+                    ? _ReaderCommand.previous
+                    : _ReaderCommand.next,
+              );
+            } else {
+              return KeyEventResult.ignored;
             }
+            return KeyEventResult.handled;
           },
           child: Container(
             color: colors.background,
             child: Column(
               children: [
                 _ReaderTopBar(
-                  chapterTitle: chapter?.title ?? 'No chapters imported',
+                  chapterTitle: chapter?.title ?? l.novelNoChapters,
+                  hasText: allSegments.isNotEmpty || marks.isNotEmpty,
+                  canMark: selectedSegment != null,
+                  marked: mark != null,
+                  hasQuery: query.isNotEmpty,
+                  canReturn: canReturn,
+                  command: command,
                   pageIndex: pageIndex,
                   pageCount: pageCount,
                   colors: colors,
@@ -133,40 +237,73 @@ class _ReaderPane extends ConsumerWidget {
                             ),
                           ),
                         )
-                      : Padding(
-                          padding: const EdgeInsets.fromLTRB(46, 18, 46, 8),
-                          child: SelectionArea(
-                            child: ListView.builder(
-                              itemCount: pagePieces.length,
-                              itemBuilder: (context, index) {
-                                final piece = pagePieces[index];
-                                final active =
-                                    piece.segment.globalIndex ==
-                                    currentGlobalIndex;
-                                return _ReaderSegment(
-                                  piece: piece,
-                                  active: active,
-                                  cacheState:
-                                      cacheStates[piece.segment.id] ??
-                                      _NovelSegmentCacheState.none,
-                                  currentCacheColor: _colorFromHex(
-                                    project.cacheCurrentColor,
-                                    const Color(0xFF2F6B54),
+                      : SelectionArea(
+                          child: _PageSwipe(
+                            onPrevious: previousPage,
+                            onNext: nextPage,
+                            child: pages.isEmpty
+                                ? Center(
+                                    child: OutlinedButton.icon(
+                                      onPressed: importing
+                                          ? null
+                                          : () => onEditChapter(chapter!),
+                                      icon: const Icon(Icons.edit_outlined),
+                                      label: Text(l.uiEditChapter),
+                                    ),
+                                  )
+                                : Padding(
+                                    padding: EdgeInsets.fromLTRB(
+                                      margin,
+                                      18,
+                                      margin,
+                                      8,
+                                    ),
+                                    child: ListView.builder(
+                                      key: ValueKey((chapter?.id, pageIndex)),
+                                      itemCount: pagePieces.length,
+                                      itemBuilder: (context, index) {
+                                        final piece = pagePieces[index];
+                                        final segment = segments[piece.index];
+                                        final active =
+                                            segment.globalIndex ==
+                                            currentGlobalIndex;
+                                        return _ReaderSegment(
+                                          piece: piece,
+                                          active: active,
+                                          bookmarked: marks.any(
+                                            (m) =>
+                                                m.point.segmentId ==
+                                                    segment.id &&
+                                                piece.contains(m.point.offset),
+                                          ),
+                                          query: query,
+                                          activeOffset: active
+                                              ? offset - piece.start
+                                              : null,
+                                          source: segment.segmentText,
+                                          cacheState:
+                                              cacheStates[segment.id] ??
+                                              _NovelSegmentCacheState.none,
+                                          currentCacheColor: _colorFromHex(
+                                            project.cacheCurrentColor,
+                                            const Color(0xFF2F6B54),
+                                          ),
+                                          staleCacheColor: _colorFromHex(
+                                            project.cacheStaleColor,
+                                            const Color(0xFF7A5A2A),
+                                          ),
+                                          cacheOpacity:
+                                              project.cacheHighlightOpacity,
+                                          colors: colors,
+                                          fontSize: project.fontSize,
+                                          lineHeight: project.lineHeight,
+                                          onTap: () => pick(piece),
+                                          onDoubleTap: () =>
+                                              onPlayFromSegment(segment),
+                                        );
+                                      },
+                                    ),
                                   ),
-                                  staleCacheColor: _colorFromHex(
-                                    project.cacheStaleColor,
-                                    const Color(0xFF7A5A2A),
-                                  ),
-                                  cacheOpacity: project.cacheHighlightOpacity,
-                                  colors: colors,
-                                  fontSize: project.fontSize,
-                                  lineHeight: project.lineHeight,
-                                  onTap: () => onPickSegment(piece.segment),
-                                  onDoubleTap: () =>
-                                      onPlayFromSegment(piece.segment),
-                                );
-                              },
-                            ),
                           ),
                         ),
                 ),
@@ -189,12 +326,8 @@ class _ReaderPane extends ConsumerWidget {
                       chapterIndex < 0 || chapterIndex >= chapters.length - 1
                       ? null
                       : () => onChapterSelected(chapters[chapterIndex + 1].id),
-                  onPreviousPage: pageIndex == 0
-                      ? null
-                      : () => goToPage(pageIndex - 1),
-                  onNextPage: pageIndex >= pageCount - 1
-                      ? null
-                      : () => goToPage(pageIndex + 1),
+                  onPreviousPage: previousPage,
+                  onNextPage: nextPage,
                   onChapterSelected: onChapterSelected,
                   onImportFiles: onImportFiles,
                   onImportFolder: onImportFolder,
@@ -213,197 +346,16 @@ class _ReaderPane extends ConsumerWidget {
             ),
           ),
         );
+        return height > constraints.maxHeight
+            ? SingleChildScrollView(
+                child: SizedBox(height: height, child: reader),
+              )
+            : reader;
       },
     );
   }
 
-  int _pageForCurrentSegment(_ReaderPagesLayout layout) {
-    final current = currentGlobalIndex;
-    if (current == null) return 0;
-    return layout.pageByGlobalIndex[current] ?? 0;
-  }
-
-  _ReaderPagesLayout _buildPages({
-    required String cacheKey,
-    required BoxConstraints constraints,
-    required _ReaderColors colors,
-    required List<db.NovelSegment> segments,
-    required double fontSize,
-    required double lineHeight,
-  }) {
-    final cached = _readerPagesCache[cacheKey];
-    if (cached != null) return cached;
-
-    if (segments.isEmpty ||
-        constraints.maxWidth <= 0 ||
-        constraints.maxHeight <= 0) {
-      return const _ReaderPagesLayout(pages: [], pageByGlobalIndex: {});
-    }
-    final textStyle = TextStyle(
-      color: colors.text,
-      fontSize: fontSize,
-      height: lineHeight,
-      letterSpacing: 0,
-    );
-    final contentWidth = math.max(120.0, constraints.maxWidth - 92);
-    final pageHeight = math.max(160.0, constraints.maxHeight - 48 - 108 - 34);
-    const gap = 12.0;
-    const activePaddingAllowance = 16.0;
-
-    final pages = <List<_ReaderPagePiece>>[];
-    var currentPage = <_ReaderPagePiece>[];
-    var remainingHeight = pageHeight;
-
-    void startPage() {
-      if (currentPage.isNotEmpty) pages.add(currentPage);
-      currentPage = <_ReaderPagePiece>[];
-      remainingHeight = pageHeight;
-    }
-
-    for (final segment in segments) {
-      var rest = segment.segmentText.trim();
-      var continuation = false;
-      while (rest.isNotEmpty) {
-        final usableHeight = remainingHeight - gap - activePaddingAllowance;
-        if (usableHeight <= fontSize * lineHeight * 1.25) {
-          startPage();
-          continue;
-        }
-
-        final fullHeight = _measureTextHeight(rest, textStyle, contentWidth);
-        if (fullHeight <= usableHeight) {
-          currentPage.add(
-            _ReaderPagePiece(
-              segment: segment,
-              text: rest,
-              continuation: continuation,
-            ),
-          );
-          remainingHeight -= fullHeight + gap;
-          rest = '';
-          continue;
-        }
-
-        final fit = _fitTextLength(rest, textStyle, contentWidth, usableHeight);
-        if (fit <= 0) {
-          startPage();
-          continue;
-        }
-        final splitAt = _readableSplitIndex(rest, fit);
-        final pieceText = rest.substring(0, splitAt).trimRight();
-        currentPage.add(
-          _ReaderPagePiece(
-            segment: segment,
-            text: pieceText,
-            continuation: continuation,
-          ),
-        );
-        startPage();
-        rest = rest.substring(splitAt).trimLeft();
-        continuation = true;
-      }
-    }
-    if (currentPage.isNotEmpty) pages.add(currentPage);
-    final layout = _ReaderPagesLayout(
-      pages: pages,
-      pageByGlobalIndex: _buildPageIndex(pages),
-    );
-    _readerPagesCache[cacheKey] = layout;
-    if (_readerPagesCache.length > _readerPagesCacheLimit) {
-      _readerPagesCache.remove(_readerPagesCache.keys.first);
-    }
-    return layout;
-  }
-
-  Map<int, int> _buildPageIndex(List<List<_ReaderPagePiece>> pages) {
-    final pageByGlobalIndex = <int, int>{};
-    for (var pageIndex = 0; pageIndex < pages.length; pageIndex++) {
-      for (final piece in pages[pageIndex]) {
-        pageByGlobalIndex.putIfAbsent(
-          piece.segment.globalIndex,
-          () => pageIndex,
-        );
-      }
-    }
-    return pageByGlobalIndex;
-  }
-
-  String _readerPagesCacheKey({
-    required BoxConstraints constraints,
-    required List<db.NovelSegment> segments,
-    required double fontSize,
-    required double lineHeight,
-  }) {
-    final first = segments.firstOrNull;
-    final last = segments.lastOrNull;
-    var revision = 0x811c9dc5;
-    for (final segment in segments) {
-      revision = _combineReaderRevision(revision, segment.id.hashCode);
-      revision = _combineReaderRevision(revision, segment.globalIndex);
-      revision = _combineReaderRevision(revision, segment.orderIndex);
-      revision = _combineReaderRevision(revision, segment.segmentText.length);
-      revision = _combineReaderRevision(revision, segment.segmentType.hashCode);
-    }
-    return [
-      constraints.maxWidth.round(),
-      constraints.maxHeight.round(),
-      fontSize.toStringAsFixed(2),
-      lineHeight.toStringAsFixed(2),
-      segments.length,
-      revision,
-      first?.id ?? '',
-      first?.globalIndex ?? 0,
-      last?.id ?? '',
-      last?.globalIndex ?? 0,
-    ].join('|');
-  }
-
-  int _combineReaderRevision(int hash, int value) {
-    return 0x1fffffff & ((hash ^ value) * 16777619);
-  }
-
-  double _measureTextHeight(String text, TextStyle style, double width) {
-    final painter = TextPainter(
-      text: TextSpan(text: text, style: style),
-      textDirection: TextDirection.ltr,
-      maxLines: null,
-    )..layout(maxWidth: width);
-    return painter.height;
-  }
-
-  int _fitTextLength(
-    String text,
-    TextStyle style,
-    double width,
-    double maxHeight,
-  ) {
-    var low = 0;
-    var high = text.length;
-    while (low < high) {
-      final mid = ((low + high + 1) / 2).floor();
-      final height = _measureTextHeight(text.substring(0, mid), style, width);
-      if (height <= maxHeight) {
-        low = mid;
-      } else {
-        high = mid - 1;
-      }
-    }
-    return low;
-  }
-
-  int _readableSplitIndex(String text, int fit) {
-    final safeFit = fit.clamp(1, text.length).toInt();
-    if (safeFit >= text.length) return text.length;
-    final windowStart = math.max(0, safeFit - 40);
-    final head = text.substring(windowStart, safeFit);
-    final punct = RegExp(r'[。！？；;.!?，,、]\s*$').firstMatch(head);
-    if (punct != null) {
-      return windowStart + punct.end;
-    }
-    return safeFit;
-  }
-
-  _ReaderColors _readerColors(String theme) {
+  static _ReaderColors _readerColors(String theme) {
     return switch (theme) {
       'paper' => const _ReaderColors(
         background: Color(0xFFF2E8D7),
@@ -428,4 +380,38 @@ class _ReaderPane extends ConsumerWidget {
       ),
     };
   }
+}
+
+/// Restrict this gesture to direct touch. Desktop drag selection, the
+/// playback slider and long-press text selection keep their own gestures.
+class _PageSwipe extends StatefulWidget {
+  const _PageSwipe({required this.child, this.onPrevious, this.onNext});
+  final Widget child;
+  final VoidCallback? onPrevious;
+  final VoidCallback? onNext;
+
+  @override
+  State<_PageSwipe> createState() => _PageSwipeState();
+}
+
+class _PageSwipeState extends State<_PageSwipe> {
+  double _start = 0;
+  @override
+  Widget build(BuildContext context) => GestureDetector(
+    supportedDevices: const {PointerDeviceKind.touch},
+    behavior: HitTestBehavior.translucent,
+    excludeFromSemantics: true,
+    dragStartBehavior: DragStartBehavior.down,
+    onHorizontalDragStart: (d) => _start = d.globalPosition.dx,
+    onHorizontalDragEnd: (d) {
+      final delta = d.globalPosition.dx - _start;
+      if (delta.abs() < 48) return;
+      if (delta < 0) {
+        widget.onNext?.call();
+      } else {
+        widget.onPrevious?.call();
+      }
+    },
+    child: widget.child,
+  );
 }

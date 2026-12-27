@@ -7,17 +7,26 @@ class AppLocaleSettings {
 
   const AppLocaleSettings._();
 
-  static Locale parse(String? value) {
-    final code = value?.trim().toLowerCase();
-    return switch (code) {
-      'zh' || 'zh_cn' || 'zh-cn' || 'chinese' => const Locale('zh'),
-      'en' || 'en_us' || 'en-us' || 'english' => const Locale('en'),
-      _ => defaultLocale,
+  /// A null preference follows the device. Keep accepting old settings and
+  /// distinguish an explicit English selection from the English fallback.
+  static Locale? parse(String? value) {
+    final language = value?.trim().toLowerCase().split(RegExp('[-_]')).first;
+    return switch (language) {
+      'zh' || 'chinese' => const Locale('zh'),
+      'en' || 'english' => const Locale('en'),
+      _ => null,
     };
   }
 
-  static String storageValue(Locale locale) {
-    if (locale.languageCode.toLowerCase().startsWith('zh')) return 'zh';
-    return 'en';
+  static String storageValue(Locale? preference) =>
+      preference?.languageCode ?? 'system';
+
+  static Locale resolve(Iterable<Locale> preferred) {
+    for (final locale in preferred) {
+      for (final supported in supportedLocales) {
+        if (supported.languageCode == locale.languageCode) return supported;
+      }
+    }
+    return defaultLocale;
   }
 }

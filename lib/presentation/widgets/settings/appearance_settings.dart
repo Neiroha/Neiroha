@@ -17,45 +17,72 @@ class ThemeSettingsCard extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final l10n = AppLocalizations.of(context);
     final mode = ref.watch(appThemeModeProvider);
+    final labels = {
+      ThemeMode.system: l10n.themeModeSystem,
+      ThemeMode.light: l10n.themeModeLight,
+      ThemeMode.dark: l10n.themeModeDark,
+    };
+
+    Future<void> select(ThemeMode? next) async {
+      if (next == null || next == mode) return;
+      final notifier = ref.read(appThemeModeProvider.notifier);
+      try {
+        await ref
+            .read(databaseProvider)
+            .setSetting(
+              AppThemeSettings.themeModeKey,
+              AppThemeSettings.storageValue(next),
+            );
+        if (notifier.mounted) notifier.state = next;
+      } catch (error) {
+        if (context.mounted) {
+          ScaffoldMessenger.of(
+            context,
+          ).showSnackBar(SnackBar(content: Text(l10n.uiFailedToSave(error))));
+        }
+      }
+    }
+
     return Card(
       child: Padding(
         padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 8),
-        child: SettingsRow(
-          icon: Icons.palette_rounded,
-          title: l10n.themeSettingsTitle,
-          subtitle: l10n.themeSettingsSubtitle,
-          trailing: SegmentedButton<ThemeMode>(
-            showSelectedIcon: false,
-            style: const ButtonStyle(visualDensity: VisualDensity.compact),
-            segments: [
-              ButtonSegment(
-                value: ThemeMode.system,
-                icon: const Icon(Icons.brightness_auto_rounded, size: 18),
-                label: Text(l10n.themeModeSystem),
-              ),
-              ButtonSegment(
-                value: ThemeMode.light,
-                icon: const Icon(Icons.light_mode_rounded, size: 18),
-                label: Text(l10n.themeModeLight),
-              ),
-              ButtonSegment(
-                value: ThemeMode.dark,
-                icon: const Icon(Icons.dark_mode_rounded, size: 18),
-                label: Text(l10n.themeModeDark),
-              ),
-            ],
-            selected: {mode},
-            onSelectionChanged: (picked) async {
-              final next = picked.single;
-              ref.read(appThemeModeProvider.notifier).state = next;
-              await ref
-                  .read(databaseProvider)
-                  .setSetting(
-                    AppThemeSettings.themeModeKey,
-                    AppThemeSettings.storageValue(next),
-                  );
-            },
-          ),
+        child: LayoutBuilder(
+          builder: (context, box) {
+            final compact =
+                box.maxWidth <
+                170 + MediaQuery.textScalerOf(context).scale(194);
+            return SettingsRow(
+              icon: Icons.palette_rounded,
+              title: l10n.themeSettingsTitle,
+              subtitle: l10n.themeSettingsSubtitle,
+              trailing: compact
+                  ? SettingsDropdown<ThemeMode>(
+                      value: mode,
+                      choices: labels,
+                      onChanged: select,
+                    )
+                  : SegmentedButton<ThemeMode>(
+                      showSelectedIcon: false,
+                      style: const ButtonStyle(
+                        visualDensity: VisualDensity.compact,
+                      ),
+                      segments: [
+                        for (final option in labels.entries)
+                          ButtonSegment(
+                            value: option.key,
+                            icon: Icon(switch (option.key) {
+                              ThemeMode.system => Icons.brightness_auto_rounded,
+                              ThemeMode.light => Icons.light_mode_rounded,
+                              ThemeMode.dark => Icons.dark_mode_rounded,
+                            }, size: 18),
+                            label: Text(option.value),
+                          ),
+                      ],
+                      selected: {mode},
+                      onSelectionChanged: (picked) => select(picked.single),
+                    ),
+            );
+          },
         ),
       ),
     );

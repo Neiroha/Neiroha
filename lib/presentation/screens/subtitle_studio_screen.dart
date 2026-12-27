@@ -1,30 +1,51 @@
 import 'dart:async';
-import 'dart:io';
+import 'dart:convert';
+import 'dart:math' as math;
 
-import 'package:file_picker/file_picker.dart' show FileType;
+import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
-import 'package:neiroha/presentation/widgets/layout/page_header.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:neiroha/data/ai/registry/capability_router.dart';
 import 'package:neiroha/data/database/app_database.dart' hide SubtitleCue;
 import 'package:neiroha/data/services/subtitles/subtitle_cue.dart';
+import 'package:neiroha/data/services/subtitles/subtitle_document.dart';
 import 'package:neiroha/data/services/subtitles/subtitle_pipeline.dart';
+import 'package:neiroha/data/services/subtitles/subtitle_recovery.dart';
+import 'package:neiroha/data/services/subtitles/subtitle_translator.dart';
 import 'package:neiroha/data/services/subtitles/subtitle_writer.dart';
+import 'package:neiroha/data/services/subtitles/video_cue_editor.dart';
 import 'package:neiroha/data/services/transcription/media_pcm_decoder.dart';
+import 'package:neiroha/data/storage/browser_fs/browser_file_system.dart';
+import 'package:neiroha/data/storage/path_service.dart';
+import 'package:neiroha/data/storage/subtitle_parser.dart';
 import 'package:neiroha/domain/ai/ai.dart';
 import 'package:neiroha/domain/synthesis/tts_cancellation.dart';
+import 'package:neiroha/domain/text/subtitle_time.dart';
 import 'package:neiroha/l10n/generated/app_localizations.dart';
 import 'package:neiroha/presentation/actions/file_dialogs.dart';
+import 'package:neiroha/presentation/theme/app_theme.dart';
 import 'package:neiroha/presentation/widgets/ai/capability_model_picker.dart';
+import 'package:neiroha/presentation/widgets/highlighted_text.dart';
+import 'package:neiroha/presentation/widgets/layout/page_header.dart';
 import 'package:neiroha/presentation/widgets/resizable_split_pane.dart';
 import 'package:neiroha/presentation/widgets/settings/ai_capability_settings.dart';
-import 'package:neiroha/presentation/widgets/subtitles/subtitle_cue_list.dart';
 import 'package:neiroha/providers/ai_capability_providers.dart';
 import 'package:neiroha/providers/app_providers.dart';
-import 'package:neiroha/presentation/theme/app_colors.dart';
 import 'package:path/path.dart' as p;
 
-/// Target languages offered in the picker; any other name can be typed.
+part '../widgets/subtitles/subtitle_cue_list.dart';
+part '../widgets/subtitles/studio_controls.dart';
+part '../widgets/subtitles/studio_actions.dart';
+part '../widgets/subtitles/studio_files.dart';
+part '../widgets/subtitles/text_source_dialog.dart';
+part '../widgets/subtitles/cue_dialogs.dart';
+part '../widgets/subtitles/batch_dialogs.dart';
+part '../widgets/subtitles/trim_dialog.dart';
+part '../widgets/subtitles/recovery_dialog.dart';
+part '../widgets/subtitles/structure_dialog.dart';
+part '../widgets/subtitles/send_to_dub.dart';
+
 const _targets = [
   ('Chinese (Simplified)', 'zh'),
   ('English', 'en'),
@@ -36,8 +57,8 @@ const _targets = [
   ('Russian', 'ru'),
 ];
 
-/// Transcribe & translate: media → VAD → STT → LLM translation → SRT /
-/// VTT / LRC, using whichever enabled providers offer each capability.
+/// Local editing never depends on a model or a media path. Only explicit
+/// transcription and translation actions pass inputs to providers.
 class SubtitleStudioScreen extends ConsumerStatefulWidget {
   const SubtitleStudioScreen({super.key});
 
@@ -47,326 +68,224 @@ class SubtitleStudioScreen extends ConsumerStatefulWidget {
 }
 
 class _SubtitleStudioScreenState extends ConsumerState<SubtitleStudioScreen> {
+  final _pane = GlobalKey<ResizableSplitPaneState>();
   final _sourceLang = TextEditingController();
   final _context = TextEditingController();
+  final _search = TextEditingController();
+  final _searchFocus = FocusNode();
+  final _history = SubtitleHistory();
+  SubtitleAutosave? _autosave;
+  SubtitleDocument get _sheet => _history.current;
   String? _mediaPath;
+  String? _sourceName;
   (String, String)? _target = _targets.first;
   SubtitleFormat _format = SubtitleFormat.srt;
-  SubtitleTextMode _textMode = SubtitleTextMode.translation;
-  List<SubtitleCue> _cues = const [];
-
-  /// The target language [_cues] were made with: export names and writes
-  /// what was generated, even if the picker changed since.
-  (String, String)? _cuesTarget;
+  SubtitleTextMode _textMode = SubtitleTextMode.bilingual;
   SubtitleProgress? _progress;
   TtsCancelToken? _cancel;
   String? _error;
-
-  bool get _running => _cancel != null;
+  bool _picking = false;
+  bool _overlapsOnly = false;
+  bool _missingOnly = false;
+  final _timeline = ScrollController(keepScrollOffset: false);
+  final _anchor = GlobalKey();
+  SubtitleCue? _recent;
+  bool _transcribe = false;
+  bool get _busy => _cancel != null || _picking;
 
   @override
   void dispose() {
     _cancel?.cancel();
+    _timeline.dispose();
     _sourceLang.dispose();
     _context.dispose();
+    _search.dispose();
+    _searchFocus.dispose();
     super.dispose();
   }
 
-  Future<void> _pick() async {
-    final picked = await pickFiles(
-      type: FileType.custom,
-      allowedExtensions: const [
-        'mp4', 'mkv', 'mov', 'webm', 'avi', 'mp3', 'wav', 'm4a', 'flac', //
-        'ogg', 'aac', 'opus',
-      ],
-    );
-    final path = picked?.files.single.path;
-    if (path != null) {
-      setState(() {
-        _mediaPath = path;
-        _cues = const [];
-        _error = null;
+  void _update(VoidCallback update) {
+    if (mounted) setState(update);
+  }
+
+  void _snack(String text) {
+    if (!mounted) return;
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(SnackBar(content: Text(text)));
+  }
+
+  void _showEditor({bool search = false}) {
+    _pane.currentState?.showRightPane(onlyWhenCompact: true);
+    if (search) {
+      WidgetsBinding.instance.addPostFrameCallback((_) {
+        if (!mounted || _sheet.cues.isEmpty) return;
+        _searchFocus.requestFocus();
+        _search.selection = TextSelection(
+          baseOffset: 0,
+          extentOffset: _search.text.length,
+        );
       });
     }
   }
 
-  Future<void> _run(CapabilityRouter router) async {
-    final path = _mediaPath;
-    if (path == null) return;
-    final cancel = TtsCancelToken();
-    final target = _target;
-    setState(() {
-      _cancel = cancel;
-      _error = null;
-      _cues = const [];
-    });
-    try {
-      final pipeline = SubtitlePipeline.fromRouter(
-        router,
-        MediaPcmDecoder(ref.read(ffmpegServiceProvider)),
-        translate: target != null,
-        purpose: subtitlePurpose,
-      );
-      final source = _sourceLang.text.trim();
-      final cues = await pipeline.run(
-        SubtitleJob(
-          path,
-          sourceLanguages: source.isEmpty ? const [] : [source],
-          targetLanguage: target?.$1,
-          context: _context.text.trim(),
-        ),
-        cancellation: cancel,
-        onProgress: (progress) {
-          if (mounted) setState(() => _progress = progress);
-        },
-      );
-      if (mounted) {
-        setState(() {
-          _cues = cues;
-          _cuesTarget = target;
-        });
+  void _change(VoidCallback action) {
+    if (_busy) return;
+    _update(() {
+      final previous = _sheet;
+      action();
+      if (!identical(previous, _sheet)) _autosave?.enqueue(_sheet);
+      if (_sheet.overlaps.isEmpty) _overlapsOnly = false;
+      if (_sheet.translated == 0 || _sheet.translated == _sheet.cues.length) {
+        _missingOnly = false;
       }
-    } on TtsCancelledException {
-      // Cancelled by the user.
-    } catch (error) {
-      if (mounted) setState(() => _error = '$error');
-    } finally {
-      if (mounted) setState(() => _cancel = null);
-    }
+      if (_sheet.cues.isEmpty) _search.clear();
+    });
   }
 
-  Future<void> _export() async {
-    final l = AppLocalizations.of(context);
-    final media = _mediaPath;
-    if (media == null || _cues.isEmpty) return;
-    final generated = _cuesTarget;
-    final mode = generated == null ? SubtitleTextMode.original : _textMode;
-    final suffix = mode == SubtitleTextMode.original ? '' : '.${generated!.$2}';
-    final target = await pickSavePath(
-      fileName:
-          '${p.basenameWithoutExtension(media)}$suffix'
-          '${_format.extension}',
-      dialogTitle: l.subtitleExport,
-    );
-    if (target == null) return;
-    await File(
-      target,
-    ).writeAsString(writeSubtitles(_cues, _format, mode: mode));
-    // Browsers write to a staging folder; this downloads the file.
-    await deliverExport(target);
-    if (mounted) {
-      ScaffoldMessenger.of(
-        context,
-      ).showSnackBar(SnackBar(content: Text(l.subtitleSaved(target))));
+  Future<void> _load(
+    SubtitleDocument next,
+    String name, {
+    SubtitleAutosave? resume,
+    SubtitleFormat? importedFormat,
+  }) async {
+    final session = _autosave;
+    if (session != null && session.writing) {
+      await session.idle;
+      if (!mounted || session.error != null) return;
     }
-  }
-
-  String _stage(AppLocalizations l, SubtitleProgress progress) {
-    final count = progress.total > 0
-        ? ' ${progress.done}/${progress.total}'
-        : '';
-    return switch (progress.stage) {
-          SubtitleStage.decoding => l.subtitleStageDecoding,
-          SubtitleStage.detecting => l.subtitleStageDetecting,
-          SubtitleStage.transcribing => l.subtitleStageTranscribing,
-          SubtitleStage.translating => l.subtitleStageTranslating,
-          SubtitleStage.done => l.subtitleStageDone,
-        } +
-        count;
+    _update(() {
+      _autosave = resume;
+      if (importedFormat != null) {
+        _mediaPath = null;
+        _format = importedFormat;
+        _target =
+            _targets.where((t) => t.$2 == next.language).firstOrNull ??
+            _target ??
+            _targets.first;
+      }
+      _history.load(next);
+      _sourceName = name;
+      _overlapsOnly = false;
+      _missingOnly = false;
+      _recent = null;
+      _search.clear();
+      _transcribe = false;
+      _error = null;
+    });
+    _showEditor();
   }
 
   @override
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
-    final router = ref.watch(aiCapabilityRouterProvider).value;
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        PageHeader(icon: Icons.subtitles_rounded, title: l.navSubtitles),
-        const Divider(height: 1),
-        Expanded(
-          child: ResizableSplitPane(
-            initialLeftFraction: 0.34,
-            compactRightIcon: Icons.subtitles_rounded,
-            compactRightLabel: l.subtitlePreview,
-            left: _controls(l, router),
-            rightBuilder: (_) => Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                if (_running && _progress != null)
-                  LinearProgressIndicator(
-                    value: _progress!.total == 0
-                        ? null
-                        : _progress!.done / _progress!.total,
-                  ),
-                Expanded(
-                  child: SubtitleCueList(cues: _cues, empty: l.subtitleEmpty),
-                ),
-              ],
+    final router = ref.watch(aiCapabilityRouterProvider);
+    final loaded = _sheet.cues.isNotEmpty;
+    return CallbackShortcuts(
+      bindings: {
+        if (loaded)
+          for (final key in const [
+            SingleActivator(LogicalKeyboardKey.keyF, control: true),
+            SingleActivator(LogicalKeyboardKey.keyF, meta: true),
+          ])
+            key: () => _showEditor(search: true),
+        if (loaded && !_busy)
+          for (final key in const [
+            SingleActivator(LogicalKeyboardKey.keyS, control: true),
+            SingleActivator(LogicalKeyboardKey.keyS, meta: true),
+          ])
+            key: () => _save(draft: true),
+      },
+      child: Focus(
+        autofocus: true,
+        onKeyEvent: _onKey,
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.stretch,
+          children: [
+            LayoutBuilder(
+              builder: (context, constraints) {
+                final small = constraints.maxWidth < 510;
+                return PageHeader(
+                  icon: small ? null : Icons.subtitles_rounded,
+                  title: small && loaded ? l.uiSubtitles : l.navSubtitles,
+                  actions: [
+                    if (loaded || _history.canUndo || _history.canRedo) ...[
+                      IconButton(
+                        tooltip: l.phaseUndo,
+                        icon: const Icon(Icons.undo_rounded),
+                        onPressed: !_busy && _history.canUndo
+                            ? () => _change(_history.undo)
+                            : null,
+                      ),
+                      IconButton(
+                        tooltip: l.subtitleRedo,
+                        icon: const Icon(Icons.redo_rounded),
+                        onPressed: !_busy && _history.canRedo
+                            ? () => _change(_history.redo)
+                            : null,
+                      ),
+                    ],
+                    if (loaded) ...[
+                      IconButton(
+                        tooltip: l.subtitleDraft,
+                        icon: const Icon(Icons.save_outlined),
+                        onPressed: _busy ? null : () => _save(draft: true),
+                      ),
+                      if (small)
+                        IconButton.filled(
+                          tooltip: l.subtitleExport,
+                          icon: const Icon(Icons.file_download_outlined),
+                          onPressed: _busy ? null : _export,
+                        )
+                      else
+                        FilledButton.icon(
+                          icon: const Icon(
+                            Icons.file_download_outlined,
+                            size: 18,
+                          ),
+                          onPressed: _busy ? null : _export,
+                          label: Text(l.subtitleExport),
+                        ),
+                    ],
+                  ],
+                );
+              },
             ),
-          ),
+            const Divider(height: 1),
+            if (_cancel != null) _runningBar(l),
+            Expanded(
+              child: ResizableSplitPane(
+                key: _pane,
+                initialLeftFraction: .33,
+                compactLeftLabel: l.subtitleInputs,
+                compactLeftIcon: Icons.folder_outlined,
+                compactRightIcon: Icons.subtitles_rounded,
+                compactRightLabel: l.subtitleEditTimeline,
+                left: _controls(l, router.value, router.hasError),
+                rightBuilder: (_) => _editor(l),
+              ),
+            ),
+          ],
         ),
-      ],
+      ),
     );
   }
 
-  Widget _controls(AppLocalizations l, CapabilityRouter? router) {
-    /// What runs for [cap]: this page's choice, else the default; [own]
-    /// false skips this page's choice (the default it would fall back to).
-    RoutedModel<CapabilityModel>? routed(AiCapability cap, {bool own = true}) {
-      final purpose = own ? subtitlePurpose : null;
-      return switch (cap) {
-        AiCapability.stt => router?.resolve<Transcriber>(cap, purpose: purpose),
-        AiCapability.llm => router?.resolve<LanguageModel>(
-          cap,
-          purpose: purpose,
-        ),
-        _ => router?.resolve<VoiceActivityDetector>(cap, purpose: purpose),
-      };
+  // Leave native text-field undo and browser-level shortcuts alone.
+  KeyEventResult _onKey(FocusNode _, KeyEvent event) {
+    if (_busy ||
+        event is! KeyDownEvent ||
+        event.logicalKey != LogicalKeyboardKey.keyZ ||
+        FocusManager.instance.primaryFocus?.context
+                ?.findAncestorWidgetOfExactType<EditableText>() !=
+            null) {
+      return KeyEventResult.ignored;
     }
-
-    final ready =
-        router != null &&
-        _mediaPath != null &&
-        routed(AiCapability.vad) != null &&
-        routed(AiCapability.stt) != null &&
-        (_target == null || routed(AiCapability.llm) != null);
-    Widget picker(AiCapability cap, String label) {
-      final fallback = routed(cap, own: false);
-      return Padding(
-        padding: const EdgeInsets.only(bottom: 12),
-        child: CapabilityModelPicker(
-          cap: cap,
-          router: router!,
-          value: router.purposeDefaults['${cap.name}/$subtitlePurpose'],
-          label: label,
-          automaticLabel: fallback == null
-              ? l.capFollowDefaultNone
-              : l.capFollowDefault(routedLabel(fallback)),
-          errorText: routed(cap) == null ? l.subtitleMissingCapability : null,
-          enabled: !_running,
-          onChanged: (v) => ref
-              .read(databaseProvider)
-              .setCapabilityDefault(cap.name, v, purpose: subtitlePurpose),
-        ),
-      );
+    final keyboard = HardwareKeyboard.instance;
+    if (!keyboard.isControlPressed && !keyboard.isMetaPressed) {
+      return KeyEventResult.ignored;
     }
-
-    return ListView(
-      padding: const EdgeInsets.all(16),
-      children: [
-        OutlinedButton.icon(
-          onPressed: _running ? null : _pick,
-          icon: const Icon(Icons.video_file_rounded),
-          label: Text(
-            _mediaPath == null ? l.subtitlePickMedia : p.basename(_mediaPath!),
-            overflow: TextOverflow.ellipsis,
-          ),
-        ),
-        const SizedBox(height: 16),
-        TextField(
-          controller: _sourceLang,
-          decoration: InputDecoration(
-            labelText: l.subtitleSourceLanguage,
-            hintText: l.subtitleSourceLanguageHint,
-          ),
-        ),
-        const SizedBox(height: 12),
-        DropdownButtonFormField<(String, String)?>(
-          initialValue: _target,
-          decoration: InputDecoration(labelText: l.subtitleTargetLanguage),
-          items: [
-            DropdownMenuItem(value: null, child: Text(l.subtitleNoTranslation)),
-            for (final t in _targets)
-              DropdownMenuItem(value: t, child: Text(t.$1)),
-          ],
-          onChanged: _running ? null : (v) => setState(() => _target = v),
-        ),
-        if (_target != null) ...[
-          const SizedBox(height: 12),
-          TextField(
-            controller: _context,
-            maxLines: 2,
-            decoration: InputDecoration(
-              labelText: l.subtitleContext,
-              hintText: l.subtitleContextHint,
-            ),
-          ),
-        ],
-        const SizedBox(height: 16),
-        Text(l.subtitleFormat, style: Theme.of(context).textTheme.labelLarge),
-        const SizedBox(height: 6),
-        SegmentedButton<SubtitleFormat>(
-          showSelectedIcon: false,
-          segments: [
-            for (final f in SubtitleFormat.values)
-              ButtonSegment(value: f, label: Text(f.name.toUpperCase())),
-          ],
-          selected: {_format},
-          onSelectionChanged: (s) => setState(() => _format = s.first),
-        ),
-        // Export modes follow the cues on screen when there are some, not
-        // the language picked for the next run.
-        if (_cues.isNotEmpty ? _cuesTarget != null : _target != null) ...[
-          const SizedBox(height: 12),
-          SegmentedButton<SubtitleTextMode>(
-            showSelectedIcon: false,
-            segments: [
-              ButtonSegment(
-                value: SubtitleTextMode.original,
-                label: Text(l.subtitleModeOriginal),
-              ),
-              ButtonSegment(
-                value: SubtitleTextMode.translation,
-                label: Text(l.subtitleModeTranslation),
-              ),
-              ButtonSegment(
-                value: SubtitleTextMode.bilingual,
-                label: Text(l.subtitleModeBilingual),
-              ),
-            ],
-            selected: {_textMode},
-            onSelectionChanged: (s) => setState(() => _textMode = s.first),
-          ),
-        ],
-        const SizedBox(height: 20),
-        Text(l.subtitleModels, style: Theme.of(context).textTheme.labelLarge),
-        const SizedBox(height: 10),
-        if (router == null)
-          const LinearProgressIndicator()
-        else ...[
-          picker(AiCapability.stt, capabilityLabel(l, AiCapability.stt)),
-          if (_target != null)
-            picker(AiCapability.llm, l.subtitleTranslateModel),
-          picker(AiCapability.vad, capabilityLabel(l, AiCapability.vad)),
-        ],
-        const SizedBox(height: 4),
-        if (_running)
-          OutlinedButton.icon(
-            onPressed: () => _cancel?.cancel(),
-            icon: const Icon(Icons.stop_rounded),
-            label: Text(_progress == null ? l.uiCancel : _stage(l, _progress!)),
-          )
-        else
-          FilledButton.icon(
-            onPressed: ready ? () => unawaited(_run(router)) : null,
-            icon: const Icon(Icons.play_arrow_rounded),
-            label: Text(l.subtitleRun),
-          ),
-        const SizedBox(height: 8),
-        OutlinedButton.icon(
-          onPressed: _cues.isEmpty || _running ? null : _export,
-          icon: const Icon(Icons.save_alt_rounded),
-          label: Text(l.subtitleExport),
-        ),
-        if (_error != null) ...[
-          const SizedBox(height: 12),
-          SelectableText(
-            _error!,
-            style: TextStyle(color: context.colors.danger, fontSize: 12),
-          ),
-        ],
-      ],
-    );
+    _change(keyboard.isShiftPressed ? _history.redo : _history.undo);
+    return KeyEventResult.handled;
   }
 }

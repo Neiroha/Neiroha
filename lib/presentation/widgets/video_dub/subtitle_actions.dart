@@ -5,116 +5,65 @@ extension _VideoDubEditorSubtitleActions on _VideoDubEditorState {
     db.VideoDubProject project,
     List<db.SubtitleCue> existing,
   ) async {
-    final picked = await pickFiles(
-      type: FileType.custom,
-      allowedExtensions: const ['srt', 'lrc', 'vtt', 'txt'],
-      allowMultiple: false,
-    );
-    final path = picked?.files.single.path;
-    if (path == null) return;
-    final file = File(path);
-    if (!await file.exists()) return;
-
-    List<ParsedCue> parsed;
-    try {
-      parsed = await SubtitleParser.parseFile(file);
-    } catch (e) {
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(AppLocalizations.of(context).uiParseFailed(e)),
-          ),
-        );
-      }
-      return;
-    }
-    if (parsed.isEmpty) {
-      if (mounted) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(
-            content: Text(AppLocalizations.of(context).uiNoCuesFoundInFile),
-          ),
-        );
-      }
-      return;
-    }
-
-    // Resolve the bank voices straight from the DB so the picker is
-    // populated even before the bank stream provider has warmed up.
-    final bankAssets = await _resolveBankAssets(project.bankId);
-    if (!mounted) return;
-    final choice = await showImportSubtitlesDialog(
-      context: context,
-      cueCount: parsed.length,
-      existingCount: existing.length,
-      initialAutoTts: _autoTtsAfterImport,
-      initialAutoSync: _autoSyncAfterImport,
-      voiceAssets: bankAssets,
-      initialVoiceId: _lastImportVoiceId ?? bankAssets.firstOrNull?.id,
-    );
-    if (choice == null) return;
-
-    // Persist switch state + voice pick across imports in this session.
-    _autoTtsAfterImport = choice.autoTts;
-    _autoSyncAfterImport = choice.autoSync;
-    _lastImportVoiceId = choice.voiceAssetId;
-    final importVoiceId = choice.voiceAssetId;
-
+    final l = AppLocalizations.of(context);
     final database = ref.read(databaseProvider);
-    _markDirty();
-    int nextOrder = 0;
-    if (choice.replace) {
-      await database.clearSubtitleCues(project.id);
-    } else {
-      nextOrder = existing.isEmpty
-          ? 0
-          : (existing.map((c) => c.orderIndex).reduce((a, b) => a > b ? a : b) +
-                1);
-    }
-    for (var i = 0; i < parsed.length; i++) {
-      final c = parsed[i];
-      await database.insertSubtitleCue(
-        db.SubtitleCuesCompanion(
-          id: Value(const Uuid().v4()),
-          projectId: Value(project.id),
-          orderIndex: Value(nextOrder + i),
-          startMs: Value(c.startMs),
-          endMs: Value(c.endMs),
-          cueText: Value(c.text),
-          voiceAssetId: Value(importVoiceId),
-        ),
+    try {
+      final file = await FilePicker.pickFile(
+        type: FileType.custom,
+        allowedExtensions: const ['srt', 'lrc', 'vtt', 'txt'],
       );
-    }
-    await database.updateVideoDubProject(
-      project.copyWith(updatedAt: DateTime.now()),
-    );
-    if (mounted) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(
-          content: Text(
-            AppLocalizations.of(context).uiImportedCues(parsed.length),
-          ),
-        ),
+      if (!mounted || file == null) return;
+      final parsed = SubtitleParser.parseBytes(
+        await file.readAsBytes(),
+        file.name,
       );
-    }
-
-    // Auto-flow: re-read cues from the database (the freshly-inserted
-    // rows aren't in `existing`), then optionally generate then sync.
-    if (!choice.autoTts && !choice.autoSync) return;
-    final fresh = await database.getSubtitleCues(project.id);
-    if (choice.autoTts) {
-      if (bankAssets.isEmpty) {
-        if (mounted) {
-          _snack(AppLocalizations.of(context).uiAutoTtsSkippedNoVoices);
-        }
-      } else {
-        await _runGenerateAll(project, fresh, bankAssets, forceRegen: false);
+      if (!mounted) return;
+      if (parsed.cues.isEmpty) {
+        _snack(l.uiNoCuesFoundInFile);
+        return;
       }
-    }
-    if (choice.autoSync) {
-      // Re-read again post-generation so audioDuration is populated.
-      final afterGen = await database.getSubtitleCues(project.id);
-      await _syncCueLengthsToAudio(afterGen);
+      final bankAssets = await _resolveBankAssets(project.bankId);
+      if (!mounted) return;
+      final choice = await showImportSubtitlesDialog(
+        context: context,
+        cueCount: parsed.cues.length,
+        skipped: parsed.skipped,
+        existingCount: existing.length,
+        initialAutoTts: _autoTtsAfterImport,
+        initialAutoSync: _autoSyncAfterImport,
+        voiceAssets: bankAssets,
+        initialVoiceId: _lastImportVoiceId ?? bankAssets.firstOrNull?.id,
+      );
+      if (!mounted || choice == null) return;
+      final added = await VideoCueEditor(database).importCues(
+        project,
+        parsed.cues,
+        replace: choice.replace,
+        voiceId: choice.voiceAssetId,
+        expected: existing,
+      );
+      if (!mounted) return;
+      if (added == null) {
+        _snack(l.subtitleVideoChanged);
+        return;
+      }
+      _autoTtsAfterImport = choice.autoTts;
+      _autoSyncAfterImport = choice.autoSync;
+      _lastImportVoiceId = choice.voiceAssetId;
+      _markDirty();
+      _snack(l.uiImportedCues(added.length));
+      if (!choice.autoTts || choice.voiceAssetId == null) return;
+      await _runGenerateAll(
+        project,
+        added,
+        bankAssets,
+        forceRegen: false,
+        syncLength: choice.autoSync,
+      );
+    } on FormatException {
+      if (mounted) _snack(l.subtitleEncoding);
+    } catch (e) {
+      if (mounted) _snack(l.uiError2(e));
     }
   }
 
@@ -132,10 +81,7 @@ extension _VideoDubEditorSubtitleActions on _VideoDubEditorState {
         .toList();
   }
 
-  Future<void> _addCueDialog(
-    db.VideoDubProject project,
-    List<db.SubtitleCue> existing,
-  ) async {
+  Future<void> _addCueDialog(db.VideoDubProject project) async {
     // Resolve the bank's voices straight from the DB — works even on
     // first build before the stream provider has had a chance to warm.
     final bankAssets = await _resolveBankAssets(project.bankId);
@@ -156,67 +102,40 @@ extension _VideoDubEditorSubtitleActions on _VideoDubEditorState {
       voiceAssets: bankAssets,
       initialVoiceId: initialVoiceId,
     );
-    if (result == null) return;
-
-    // Persist the user's choice for next time.
+    if (!mounted || result == null) return;
     _autoTtsAfterImport = result.autoTts;
     _autoSyncAfterImport = result.autoSync;
-
-    final nextOrder = existing.isEmpty
-        ? 0
-        : (existing.map((c) => c.orderIndex).reduce((a, b) => a > b ? a : b) +
-              1);
-    // Prefer the dropdown choice; fall back to the first bank voice if
-    // somehow nothing came back.
-    final voiceForCue = result.voiceAssetId ?? initialVoiceId;
-    final cueId = const Uuid().v4();
-    final database = ref.read(databaseProvider);
-    await database.insertSubtitleCue(
-      db.SubtitleCuesCompanion(
-        id: Value(cueId),
-        projectId: Value(project.id),
-        orderIndex: Value(nextOrder),
-        startMs: Value(result.startMs),
-        endMs: Value(result.endMs),
-        cueText: Value(result.text),
-        voiceAssetId: Value(voiceForCue),
-      ),
-    );
-    _markDirty();
-
-    if (!result.autoTts && !result.autoSync) return;
-
-    // Re-read the row from the DB so we have a real `SubtitleCue` (not
-    // a companion) to feed `_generateOne`. Same pattern the bulk-import
-    // auto-flow uses.
-    final allCues = await database.getSubtitleCues(project.id);
-    final fresh = allCues.where((c) => c.id == cueId).firstOrNull;
-    if (fresh == null) return;
-
-    if (result.autoTts) {
-      if (fresh.voiceAssetId == null || bankAssets.isEmpty) {
-        if (mounted) {
-          _snack(AppLocalizations.of(context).uiAutoTtsSkippedNoVoices);
-        }
-      } else {
-        // Reuse the bank list we resolved before opening the dialog —
-        // no second round-trip to the DB.
-        await _generateOne(project, fresh, bankAssets);
+    final editor = VideoCueEditor(ref.read(databaseProvider));
+    final l = AppLocalizations.of(context);
+    try {
+      final added = await editor.importCues(
+        project,
+        [
+          ParsedCue(
+            startMs: result.startMs,
+            endMs: result.endMs,
+            text: result.text,
+          ),
+        ],
+        replace: false,
+        voiceId: result.voiceAssetId ?? initialVoiceId,
+      );
+      if (!mounted) return;
+      if (added == null) {
+        _snack(l.subtitleVideoChanged);
+        return;
       }
-    }
-
-    if (result.autoSync) {
-      // _generateOne writes audioDuration on success — re-read so we
-      // pick that up before snapping endMs.
-      final afterGen = await database.getSubtitleCues(project.id);
-      final updated = afterGen.where((c) => c.id == cueId).firstOrNull;
-      if (updated != null && updated.audioDuration != null) {
-        final newEnd =
-            updated.startMs + (updated.audioDuration! * 1000).round();
-        if (newEnd != updated.endMs) {
-          await database.updateSubtitleCue(updated.copyWith(endMs: newEnd));
-        }
+      _markDirty();
+      if (result.autoTts && added.single.voiceAssetId != null) {
+        await _generateOne(
+          project,
+          added.single,
+          bankAssets,
+          syncLength: result.autoSync,
+        );
       }
+    } catch (e) {
+      if (mounted) _snack(l.uiFailedToSave(e));
     }
   }
 
@@ -228,48 +147,176 @@ extension _VideoDubEditorSubtitleActions on _VideoDubEditorState {
       initialText: cue.cueText,
       title: AppLocalizations.of(context).uiEditCue,
     );
-    if (result == null) return;
-    _markDirty();
-    await ref
-        .read(databaseProvider)
-        .updateSubtitleCue(
-          cue.copyWith(
-            startMs: result.startMs,
-            endMs: result.endMs,
-            cueText: result.text,
-            // Edits invalidate the old audio.
-            audioPath: const Value(null),
-            audioDuration: const Value(null),
-            error: const Value(null),
+    if (!mounted || result == null) return;
+    await _changeCue(
+      cue,
+      text: result.text,
+      startMs: result.startMs,
+      endMs: result.endMs,
+    );
+  }
+
+  Future<void> _changeCue(
+    db.SubtitleCue cue, {
+    String? text,
+    int? startMs,
+    int? endMs,
+    Value<String?> voice = const Value.absent(),
+  }) async {
+    final l = AppLocalizations.of(context);
+    try {
+      final ok = await VideoCueEditor(
+        ref.read(databaseProvider),
+      ).edit(cue, text: text, voice: voice, startMs: startMs, endMs: endMs);
+      if (!mounted) return;
+      if (!ok) {
+        _snack(l.videoCueChanged);
+        return;
+      }
+      _markDirty();
+    } catch (e) {
+      if (mounted) _snack(l.uiFailedToSave(e));
+    }
+  }
+
+  Future<void> _confirmClearCues(
+    db.VideoDubProject project,
+    List<db.SubtitleCue> cues,
+  ) async {
+    final confirmed = await showClearCuesConfirmDialog(context, cues.length);
+    if (confirmed && mounted) await _removeCues(project, cues, all: true);
+  }
+
+  Future<void> _removeCues(
+    db.VideoDubProject project,
+    List<db.SubtitleCue> cues, {
+    required bool all,
+  }) async {
+    final l = AppLocalizations.of(context);
+    final editor = VideoCueEditor(ref.read(databaseProvider));
+    final messenger = ScaffoldMessenger.of(context);
+    try {
+      final removed = await editor.remove(project, cues, all: all);
+      if (!mounted) return;
+      if (removed == null) {
+        _snack(l.videoCueChanged);
+        return;
+      }
+      final ids = removed.cues.map((c) => c.id).toSet();
+      if (ids.contains(_previewCueId)) unawaited(_previewPlayer.stop());
+      if (ids.contains(_activeCue?.id)) unawaited(_stopSyncedCue());
+      _updateState(() {
+        if (ids.contains(_selectedCueId)) _selectedCueId = null;
+        if (ids.contains(_previewCueId)) _previewCueId = null;
+      });
+      final count = removed.cues.length;
+      Future<void> undo() async {
+        String message;
+        try {
+          final restored = await editor.restore(removed);
+          message = restored ? l.videoRestored(count) : l.videoUndoBlocked;
+        } catch (e) {
+          message = l.uiFailedToSave(e);
+        }
+        if (messenger.mounted) {
+          messenger.showSnackBar(SnackBar(content: Text(message)));
+        }
+      }
+
+      messenger
+        ..hideCurrentSnackBar()
+        ..showSnackBar(
+          SnackBar(
+            duration: const Duration(seconds: 8),
+            content: Text(l.videoRemoved(count)),
+            action: SnackBarAction(label: l.phaseUndo, onPressed: undo),
           ),
         );
-  }
-
-  Future<void> _confirmClearCues(db.VideoDubProject project) async {
-    final confirmed = await showClearCuesConfirmDialog(context);
-    if (confirmed) {
-      await ref.read(databaseProvider).clearSubtitleCues(project.id);
-      _markDirty();
+    } catch (e) {
+      if (mounted) _snack(l.uiFailedToSave(e));
     }
-  }
-
-  Future<void> _deleteCue(db.SubtitleCue cue) async {
-    if (_selectedCueId == cue.id) {
-      _updateState(() => _selectedCueId = null);
-    }
-    await ref.read(databaseProvider).deleteSubtitleCue(cue.id);
-    _markDirty();
   }
 
   void _updateCueVoice(db.SubtitleCue cue, String? voiceId) {
-    ref
-        .read(databaseProvider)
-        .updateSubtitleCue(cue.copyWith(voiceAssetId: Value(voiceId)));
-    _markDirty();
+    if (voiceId != cue.voiceAssetId) {
+      unawaited(_changeCue(cue, voice: Value(voiceId)));
+    }
+  }
+
+  Future<void> _assignVoice(
+    db.VideoDubProject project,
+    List<db.SubtitleCue> selection,
+    List<db.VoiceAsset> voices,
+  ) async {
+    if (voices.isEmpty || selection.isEmpty) return;
+    final l = AppLocalizations.of(context);
+    String? voice;
+    final choice = await showDialog<String>(
+      context: context,
+      builder: (ctx) => StatefulBuilder(
+        builder: (ctx, refresh) => AlertDialog(
+          scrollable: true,
+          title: Text(l.videoAssignVisible),
+          content: SizedBox(
+            width: 380,
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              spacing: 14,
+              children: [
+                Text(l.videoVoiceHint(selection.length)),
+                DropdownButtonFormField<String>(
+                  isExpanded: true,
+                  initialValue: voice,
+                  decoration: InputDecoration(labelText: l.uiVoice),
+                  items: [
+                    for (final asset in voices)
+                      DropdownMenuItem(
+                        value: asset.id,
+                        child: Text(
+                          asset.name,
+                          overflow: TextOverflow.ellipsis,
+                        ),
+                      ),
+                  ],
+                  onChanged: (v) => refresh(() => voice = v),
+                ),
+              ],
+            ),
+          ),
+          actions: [
+            TextButton(
+              onPressed: () => Navigator.pop(ctx),
+              child: Text(l.uiCancel),
+            ),
+            FilledButton(
+              onPressed: voice == null ? null : () => Navigator.pop(ctx, voice),
+              child: Text(l.uiApply),
+            ),
+          ],
+        ),
+      ),
+    );
+    if (choice == null || !mounted) return;
+    try {
+      final count = await VideoCueEditor(
+        ref.read(databaseProvider),
+      ).assignVoice(project, selection, choice);
+      if (!mounted) return;
+      if (count != null && count > 0) _markDirty();
+      _snack(
+        count == null
+            ? l.subtitleVideoChanged
+            : count == 0
+            ? l.videoNoChange
+            : l.videoVoiceAssigned(count),
+      );
+    } catch (e) {
+      if (mounted) _snack(l.uiFailedToSave(e));
+    }
   }
 
   Future<void> _previewCue(db.SubtitleCue cue) async {
-    if (cue.audioPath == null) return;
+    if (cue.audioPath == null || cue.missing) return;
     if (_previewCueId == cue.id) {
       await _previewPlayer.stop();
       _updateState(() => _previewCueId = null);

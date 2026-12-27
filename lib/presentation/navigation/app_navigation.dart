@@ -105,6 +105,33 @@ class AppBackIntent {
   }
 }
 
+/// Offstage workspaces stay mounted on the same route. Only the visible
+/// workspace may handle Back or keep that route from popping.
+class WorkspaceBackScope extends StatelessWidget {
+  const WorkspaceBackScope({
+    super.key,
+    required this.onBack,
+    required this.child,
+  });
+
+  final VoidCallback onBack;
+  final Widget child;
+
+  @override
+  Widget build(BuildContext context) {
+    final active = TickerMode.valuesOf(context).enabled;
+    return PopScope(
+      canPop: !active,
+      onPopInvokedWithResult: (didPop, _) {
+        if (didPop || !active) return;
+        AppBackIntent.markChildHandled();
+        onBack();
+      },
+      child: child,
+    );
+  }
+}
+
 final selectedTabProvider = StateProvider<NavTab>((ref) => NavTab.voiceBank);
 
 final settingsSectionProvider = StateProvider<SettingsSection>(

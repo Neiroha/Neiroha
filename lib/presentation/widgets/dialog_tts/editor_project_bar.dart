@@ -1,56 +1,48 @@
 import 'package:flutter/material.dart';
-import 'package:neiroha/presentation/widgets/layout/window_drag_area.dart';
 import 'package:neiroha/data/database/app_database.dart' as db;
-import 'package:neiroha/presentation/theme/app_theme.dart';
 import 'package:neiroha/l10n/generated/app_localizations.dart';
+import 'package:neiroha/presentation/widgets/layout/window_drag_area.dart';
 
-/// Header bar above the Dialog TTS editor: back button, project icon and
-/// name, and a small badge showing how many voices the bank contains. The
-/// icon and badge drop out on narrow widths so the name keeps its room.
 class EditorProjectBar extends StatelessWidget {
-  final db.DialogTtsProject project;
-  final int voiceCount;
-  final VoidCallback onClose;
-
   const EditorProjectBar({
     super.key,
     required this.project,
     required this.voiceCount,
     required this.onClose,
+    required this.onImport,
+    required this.onExport,
+    this.onSettings,
   });
 
-  static const _compactWidth = 480.0;
+  final db.DialogTtsProject project;
+  final int voiceCount;
+  final VoidCallback onClose;
+  final VoidCallback? onImport;
+  final VoidCallback? onExport;
+  final VoidCallback? onSettings;
 
   @override
   Widget build(BuildContext context) {
+    final l = AppLocalizations.of(context);
     return WindowDragArea(
       child: LayoutBuilder(
         builder: (context, constraints) {
-          final compact = constraints.maxWidth < _compactWidth;
-          return Container(
-            constraints: const BoxConstraints(minHeight: 52),
-            padding: compact
-                ? const EdgeInsets.fromLTRB(4, 6, 12, 6)
-                : const EdgeInsets.fromLTRB(6, 6, 16, 6),
+          final scale = MediaQuery.textScalerOf(context).scale(14) / 14;
+          final compact = constraints.maxWidth < 780 * scale;
+          return Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 6),
             child: Row(
               children: [
                 IconButton(
-                  tooltip: AppLocalizations.of(context).uiBackToProjects,
+                  tooltip: l.uiBackToProjects,
                   onPressed: onClose,
                   icon: const Icon(Icons.arrow_back_rounded, size: 20),
                 ),
-                if (!compact) ...[
-                  SizedBox(width: 4),
-                  Icon(
-                    Icons.forum_rounded,
-                    color: AppTheme.accentColor,
-                    size: 18,
-                  ),
-                  SizedBox(width: 10),
-                ],
+                const SizedBox(width: 4),
                 Expanded(
                   child: Text(
                     project.name,
+                    maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: const TextStyle(
                       fontSize: 15,
@@ -58,26 +50,44 @@ class EditorProjectBar extends StatelessWidget {
                     ),
                   ),
                 ),
-                if (!compact) ...[
-                  SizedBox(width: 12),
-                  Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 8,
-                      vertical: 3,
-                    ),
-                    decoration: BoxDecoration(
-                      color: context.colors.panel,
-                      borderRadius: BorderRadius.circular(6),
-                    ),
-                    child: Text(
-                      AppLocalizations.of(context).uiVoiceCount(voiceCount),
-                      style: TextStyle(
-                        fontSize: 11,
-                        color: context.fg.withValues(alpha: 0.5),
-                      ),
-                    ),
+                if (constraints.maxWidth >= 960 * scale) ...[
+                  Text(
+                    l.uiVoiceCount(voiceCount),
+                    style: Theme.of(context).textTheme.bodySmall,
                   ),
+                  const SizedBox(width: 16),
                 ],
+                if (compact) ...[
+                  IconButton(
+                    tooltip: l.dialogImportScript,
+                    onPressed: onImport,
+                    icon: const Icon(Icons.post_add_rounded, size: 20),
+                  ),
+                  IconButton(
+                    tooltip: l.uiExportMergedAudio,
+                    onPressed: onExport,
+                    icon: const Icon(Icons.file_download_outlined, size: 20),
+                  ),
+                ] else ...[
+                  TextButton.icon(
+                    onPressed: onImport,
+                    icon: const Icon(Icons.post_add_rounded, size: 18),
+                    label: Text(l.dialogImportScript),
+                  ),
+                  const SizedBox(width: 6),
+                  FilledButton.tonalIcon(
+                    onPressed: onExport,
+                    icon: const Icon(Icons.file_download_outlined, size: 18),
+                    label: Text(l.uiExportMergedAudio),
+                  ),
+                  const SizedBox(width: 8),
+                ],
+                if (onSettings != null)
+                  IconButton(
+                    tooltip: l.navSettings,
+                    onPressed: onSettings,
+                    icon: const Icon(Icons.tune_rounded, size: 20),
+                  ),
               ],
             ),
           );

@@ -2,6 +2,7 @@ import 'dart:math' as math;
 import 'dart:typed_data';
 
 import 'package:neiroha/data/ai/protocols/audio/wav_utils.dart';
+import 'package:neiroha/data/services/audio_merge_timings.dart';
 
 import 'decoded_audio.dart';
 
@@ -38,6 +39,7 @@ class WavMerger {
     int fadeOutMs = 0,
     void Function(double progress)? onProgress,
     bool Function()? isCancelled,
+    AudioMergeTimings? timings,
   }) async {
     if (count == 0) throw ArgumentError.value(count, 'count', 'No clips.');
     // A WAV-only batch keeps its highest rate; compressed clips decode at
@@ -45,12 +47,15 @@ class WavMerger {
     var rate = 0;
     var anyCompressed = false;
     for (var i = 0; i < count; i++) {
+      if (isCancelled?.call() ?? false) throw const WavMergeCancelled();
       final bytes = await read(i);
-      final wav = _tryWav(bytes);
-      if (wav == null) {
-        anyCompressed = true;
-      } else {
+      // This pass only needs the rate. Avoid expanding every sample into
+      // floating-point channels twice when merging long WAV scripts.
+      try {
+        final wav = pcmWavLayout(bytes, fileLength: bytes.length);
         rate = math.max(rate, wav.sampleRate);
+      } on FormatException {
+        anyCompressed = true;
       }
     }
     if (anyCompressed || rate == 0) rate = math.max(rate, compressedRate);
@@ -67,6 +72,12 @@ class WavMerger {
       );
       _fade(audio, fadeInMs: fadeInMs, fadeOutMs: fadeOutMs);
       final gap = i == count - 1 ? 0 : (gapSeconds * rate).round();
+      timings?.record(
+        i,
+        sampleRate: rate,
+        frames: audio.frames,
+        gapFrames: gap,
+      );
       clips.add(_interleave(audio, padFrames: gap));
       clipChannels.add(audio.channels.length);
       channels = math.max(channels, math.min(audio.channels.length, 2));

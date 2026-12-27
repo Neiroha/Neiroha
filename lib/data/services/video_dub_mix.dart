@@ -1,140 +1,240 @@
+import 'dart:io';
+import 'dart:math' as math;
+
 import 'package:neiroha/data/database/app_database.dart' as db;
+import 'package:neiroha/data/services/subtitles/subtitle_cue.dart';
+import 'package:neiroha/data/services/subtitles/subtitle_writer.dart';
+import 'package:neiroha/domain/text/subtitle_time.dart';
 
-/// Pure (UI-free) helpers that turn a video-dub project into ffmpeg argv and
-/// SRT text. Shared by the desktop exporter and the MCP server.
-
-/// One audio source going into the muxed export, delayed to its cue /
-/// clip start.
+/// One audio source delayed to its start on the video timeline.
 class DubAudioOverlay {
   final String path;
   final int startMs;
   const DubAudioOverlay({required this.path, required this.startMs});
 }
 
-/// SRT text for [cues] using the canonical `HH:MM:SS,mmm` timestamp
-/// format. Cues are emitted in their list order — the caller is
-/// responsible for sorting if needed (the stream provider already
-/// orders by `orderIndex`).
-String cuesToSrt(List<db.SubtitleCue> cues) {
-  final buf = StringBuffer();
-  for (var i = 0; i < cues.length; i++) {
-    final c = cues[i];
-    buf.writeln('${i + 1}');
-    buf.writeln('${msToSrtStamp(c.startMs)} --> ${msToSrtStamp(c.endMs)}');
-    buf.writeln(c.cueText);
-    buf.writeln();
+/// A path marked missing can still exist after a voice library change.
+Future<bool> dubAudioAvailable(String? path, {bool missing = false}) async {
+  if (missing || path == null || path.isEmpty) return false;
+  try {
+    final stat = await File(path).stat();
+    return stat.type == FileSystemEntityType.file && stat.size > 0;
+  } on FileSystemException {
+    return false;
   }
-  return buf.toString();
 }
 
-String msToSrtStamp(int ms) {
-  final d = Duration(milliseconds: ms);
-  final h = d.inHours;
-  final m = d.inMinutes.remainder(60);
-  final s = d.inSeconds.remainder(60);
-  final msR = d.inMilliseconds.remainder(1000);
-  String two(int n) => n.toString().padLeft(2, '0');
-  return '${two(h)}:${two(m)}:${two(s)},${msR.toString().padLeft(3, '0')}';
+/// A2 synthesized lines plus the caller's A3 audio clips. The UI shows
+/// counts for the exact inputs given to the encoder.
+class DubAudioPlan {
+  const DubAudioPlan._(
+    this.overlays,
+    this.voiced,
+    this.skippedClips,
+    this.endMs,
+  );
+
+  final List<DubAudioOverlay> overlays;
+  final int voiced;
+  final int skippedClips;
+  final int endMs;
+  int get imported => overlays.length - voiced;
+
+  static Future<DubAudioPlan> collect(
+    List<db.SubtitleCue> cues,
+    Iterable<db.TimelineClip> imported,
+  ) async {
+    final overlays = <DubAudioOverlay>[];
+    var end = 0;
+    var skipped = 0;
+    void add(String path, int start, double? duration, int fallback) {
+      final ms = duration != null && duration.isFinite && duration > 0
+          ? (duration * 1000).round()
+          : fallback;
+      final at = math.max(0, start);
+      overlays.add(DubAudioOverlay(path: path, startMs: at));
+      end = math.max(end, at + ms);
+    }
+
+    for (final c in cues) {
+      if (await dubAudioAvailable(c.audioPath, missing: c.missing)) {
+        add(c.audioPath!, c.startMs, c.audioDuration, c.endMs - c.startMs);
+      }
+    }
+    final voiced = overlays.length;
+    for (final c in imported) {
+      if (await dubAudioAvailable(c.audioPath, missing: c.missing)) {
+        add(c.audioPath, c.startTimeMs, c.durationSec, 0);
+      } else {
+        skipped++;
+      }
+    }
+    return DubAudioPlan._(List.unmodifiable(overlays), voiced, skipped, end);
+  }
 }
 
-/// Build the ffmpeg argv for the muxed export.
-///
-/// Truncation history: an earlier draft used `duration=first` +
-/// `-shortest`, which truncated the output to the first overlay (a
-/// 2-second TTS cue could shrink a 10-minute video to 2 seconds).
-/// Both knobs are now reversed: `duration=longest` so amix doesn't
-/// stop early, and no `-shortest` so the video copy drives length.
+/// Preserve project numbering and use the same escaping as the editor.
+List<SubtitleCue> dubSubtitles(List<db.SubtitleCue> cues) => [
+  for (final row in cues)
+    SubtitleCue(
+      Duration(milliseconds: row.startMs),
+      Duration(milliseconds: row.endMs),
+      row.cueText,
+    ),
+];
+
+String cuesToSrt(List<db.SubtitleCue> cues) =>
+    writeSubtitles(dubSubtitles(cues), SubtitleFormat.srt);
+
+String msToSrtStamp(int ms) =>
+    subtitleClock(Duration(milliseconds: ms), separator: ',');
+
+/// Inspect the selected FFmpeg build before starting a progress dialog or
+/// writing any output. Backports don't always match a version number.
+class DubMixFilters {
+  const DubMixFilters({
+    this.normalize = true,
+    this.latency = true,
+    this.level = true,
+    this.allChannels = true,
+  });
+
+  final bool normalize;
+  final bool latency;
+  final bool level;
+  final bool allChannels;
+
+  static Future<DubMixFilters> probe(String ffmpegPath) async {
+    Future<Set<String>> options(String filter) async {
+      final result = await Process.run(ffmpegPath, [
+        '-hide_banner',
+        '-h',
+        'filter=$filter',
+      ]);
+      final help = '${result.stdout}\n${result.stderr}';
+      return RegExp(
+        r'^\s*(\w+)\s+<',
+        multiLine: true,
+      ).allMatches(help).map((match) => match[1]!).toSet();
+    }
+
+    final help = await Future.wait([
+      options('amix'),
+      options('alimiter'),
+      options('adelay'),
+    ]);
+    return DubMixFilters(
+      normalize: help[0].contains('normalize'),
+      latency: help[1].contains('latency'),
+      level: help[1].contains('level'),
+      allChannels: help[2].contains('all'),
+    );
+  }
+
+  String delay(int ms) => allChannels
+      ? 'adelay=$ms:all=1'
+      : 'adelay=${List.filled(8, ms).join('|')}';
+
+  String mix(int count) {
+    // Older amix always divides by the number of active inputs. Freeze its
+    // gain across dropouts (a transition longer than any project) and undo
+    // the initial division while the samples are still floating point.
+    final gain = normalize
+        ? 'normalize=0'
+        : 'dropout_transition=1000000000,volume=$count';
+    final mixer = 'amix=inputs=$count:duration=longest:$gain';
+    final limiter = 'alimiter=limit=0.97${level ? ':level=false' : ''}';
+    if (latency) return '$mixer,$limiter:latency=true';
+
+    // Old limiters delay the output by attack_samples - 1 and don't flush
+    // the tail. For 5 ms at 48 kHz, pad the end and trim 239 leading samples.
+    return '$mixer,aresample=48000,apad=pad_len=239,$limiter:attack=5,'
+        'atrim=start_sample=239,asetpts=N/SR/TB';
+  }
+}
+
+/// Delayed clips include silence before their start. FFmpeg's default
+/// normalization divides the first word by *every later clip* in the
+/// project. Sum at unity gain, then limit overlaps without a timing shift.
+String _mixFilter(
+  List<DubAudioOverlay> overlays, {
+  required bool video,
+  required bool original,
+  required DubMixFilters profile,
+}) {
+  final inputs = <String>[if (original) '[0:a:0]'];
+  final filters = <String>[];
+  final offset = video || original ? 1 : 0;
+  for (final (i, clip) in overlays.indexed) {
+    final tag = '[d$i]';
+    filters.add('[${i + offset}:a:0]${profile.delay(clip.startMs)}$tag');
+    inputs.add(tag);
+  }
+  if (inputs.isEmpty) throw ArgumentError('No audio inputs');
+  filters.add('${inputs.join('')}${profile.mix(inputs.length)}[aout]');
+  return filters.join(';');
+}
+
+/// Keep the full video even when every overlay ends early. A video with no
+/// source audio and no generated clips is also a valid silent export.
 List<String> buildDubVideoExportArgs({
   required String videoPath,
   required bool includeOriginalAudio,
   required List<DubAudioOverlay> overlays,
   required String outPath,
+  DubMixFilters profile = const DubMixFilters(),
   String videoCodec = 'copy',
   String audioCodec = 'aac',
 }) {
-  final args = <String>['-y', '-i', videoPath];
-  for (final o in overlays) {
-    args.addAll(['-i', o.path]);
-  }
-  final mixInputs = <String>[];
-  final filterParts = <String>[];
-  if (includeOriginalAudio) mixInputs.add('[0:a]');
-  for (var i = 0; i < overlays.length; i++) {
-    final inputIdx = i + 1; // 0 is the video
-    final delay = overlays[i].startMs;
-    final tag = 'd$i';
-    // adelay applied per-channel; |-separated for stereo. The third
-    // value covers the rare 3-channel case ffmpeg can produce.
-    filterParts.add('[$inputIdx:a]adelay=$delay|$delay|$delay[$tag]');
-    mixInputs.add('[$tag]');
-  }
-  if (mixInputs.isEmpty) {
-    // Nothing to mix — encode video per the user's choice, drop audio.
-    args.addAll(['-map', '0:v', '-c:v', videoCodec, '-an', outPath]);
-    return args;
-  }
-  filterParts.add(
-    '${mixInputs.join('')}amix=inputs=${mixInputs.length}:duration=longest:dropout_transition=0[aout]',
-  );
-  args.addAll([
-    '-filter_complex',
-    filterParts.join(';'),
+  final silent = !includeOriginalAudio && overlays.isEmpty;
+  return [
+    '-y',
+    '-i',
+    videoPath,
+    for (final clip in overlays) ...['-i', clip.path],
+    if (!silent) ...[
+      '-filter_complex',
+      _mixFilter(
+        overlays,
+        video: true,
+        original: includeOriginalAudio,
+        profile: profile,
+      ),
+    ],
     '-map',
-    '0:v',
-    '-map',
-    '[aout]',
+    '0:v:0',
+    if (!silent) ...['-map', '[aout]'],
     '-c:v',
     videoCodec,
-    '-c:a',
-    audioCodec,
-    '-b:a',
-    '192k',
+    if (silent) '-an' else ...['-c:a', audioCodec, '-b:a', '192k'],
     outPath,
-  ]);
-  return args;
+  ];
 }
 
-/// Build the ffmpeg argv for an audio-only export. Mirrors
-/// [buildDubVideoExportArgs] but never touches a video stream. The output
-/// codec is chosen by the caller (driven by `ExportPrefs`); the file
-/// extension on [outPath] should match.
+/// The caller supplies the file extension matching [audioCodec].
 List<String> buildDubAudioExportArgs({
   required String? sourceVideoPath,
   required List<DubAudioOverlay> overlays,
   required String outPath,
+  DubMixFilters profile = const DubMixFilters(),
   String audioCodec = 'pcm_s16le',
-}) {
-  final args = <String>['-y'];
-  final mixInputs = <String>[];
-  final filterParts = <String>[];
-  var inputIdx = 0;
-  if (sourceVideoPath != null) {
-    args.addAll(['-i', sourceVideoPath]);
-    mixInputs.add('[$inputIdx:a]');
-    inputIdx++;
-  }
-  for (var i = 0; i < overlays.length; i++) {
-    args.addAll(['-i', overlays[i].path]);
-    final delay = overlays[i].startMs;
-    final tag = 'd$i';
-    filterParts.add('[$inputIdx:a]adelay=$delay|$delay|$delay[$tag]');
-    mixInputs.add('[$tag]');
-    inputIdx++;
-  }
-  filterParts.add(
-    '${mixInputs.join('')}amix=inputs=${mixInputs.length}:duration=longest:dropout_transition=0[aout]',
-  );
-  args.addAll([
-    '-filter_complex',
-    filterParts.join(';'),
-    '-map',
-    '[aout]',
-    '-c:a',
-    audioCodec,
-    outPath,
-  ]);
-  return args;
-}
+}) => [
+  '-y',
+  if (sourceVideoPath != null) ...['-i', sourceVideoPath],
+  for (final clip in overlays) ...['-i', clip.path],
+  '-filter_complex',
+  _mixFilter(
+    overlays,
+    video: false,
+    original: sourceVideoPath != null,
+    profile: profile,
+  ),
+  '-map',
+  '[aout]',
+  '-c:a',
+  audioCodec,
+  outPath,
+];
 
 String safeFileStem(String s) {
   final cleaned = s

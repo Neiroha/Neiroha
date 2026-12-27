@@ -12,17 +12,31 @@ class ProjectListHeader extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    return PageHeader(
-      icon: Icons.forum_rounded,
-      title: l10n.navDialogTts,
-      subtitle: l10n.uiMultiCharacterConversations,
-      actions: [
-        FilledButton.icon(
-          onPressed: onCreate,
-          icon: const Icon(Icons.add_rounded, size: 18),
-          label: Text(l10n.uiNewProject),
-        ),
-      ],
+    return LayoutBuilder(
+      builder: (context, constraints) {
+        final compact =
+            constraints.maxWidth <
+            540 * MediaQuery.textScalerOf(context).scale(14) / 14;
+        return PageHeader(
+          icon: Icons.forum_rounded,
+          title: l10n.navDialogTts,
+          subtitle: compact ? null : l10n.uiMultiCharacterConversations,
+          actions: [
+            if (compact)
+              IconButton.filled(
+                tooltip: l10n.uiNewProject,
+                onPressed: onCreate,
+                icon: const Icon(Icons.add_rounded, size: 20),
+              )
+            else
+              FilledButton.icon(
+                onPressed: onCreate,
+                icon: const Icon(Icons.add_rounded, size: 18),
+                label: Text(l10n.uiNewProject),
+              ),
+          ],
+        );
+      },
     );
   }
 }

@@ -6,6 +6,65 @@ import 'package:neiroha/presentation/theme/app_theme.dart';
 import 'package:neiroha/l10n/generated/app_localizations.dart';
 import 'package:neiroha/data/storage/media_sources.dart';
 
+/// Stable across sorting, casting previews and project reloads. Keep the
+/// character's name or avatar as an independent cue when colours repeat.
+Color dialogVoiceColor(BuildContext context, String id) {
+  const palette = [
+    Colors.indigo,
+    Colors.pink,
+    Colors.cyan,
+    Colors.deepPurple,
+    Colors.brown,
+    Colors.blue,
+    Colors.teal,
+    Colors.deepOrange,
+  ];
+  var index = 0;
+  for (final code in id.codeUnits) {
+    index = (31 * index + code) % palette.length;
+  }
+  final swatch = palette[index];
+  return Theme.of(context).brightness == Brightness.dark
+      ? swatch.shade200
+      : swatch.shade900;
+}
+
+class DialogVoiceAvatar extends StatelessWidget {
+  const DialogVoiceAvatar({super.key, required this.asset, this.radius = 17});
+
+  final db.VoiceAsset? asset;
+  final double radius;
+
+  @override
+  Widget build(BuildContext context) {
+    final voice = asset;
+    final path = voice?.avatarPath;
+    final hasAvatar = path != null && File(path).existsSync();
+    final color = voice == null
+        ? context.colors.warning
+        : dialogVoiceColor(context, voice.id);
+    return CircleAvatar(
+      radius: radius,
+      backgroundColor: color.withValues(alpha: .13),
+      foregroundColor: color,
+      foregroundImage: hasAvatar ? storedImage(path) : null,
+      onForegroundImageError: hasAvatar ? (_, _) {} : null,
+      child: voice == null
+          ? Icon(Icons.person_add_alt_rounded, size: radius)
+          : Text(
+              voice.name.isEmpty
+                  ? '?'
+                  : voice.name.characters.first.toUpperCase(),
+              textScaler: TextScaler.noScaling,
+              style: TextStyle(
+                fontSize: radius * .85,
+                fontWeight: FontWeight.w600,
+              ),
+            ),
+    );
+  }
+}
+
 /// Searchable, scrollable list of voices in a project's bank.
 ///
 /// Tapping a voice fires [onPickVoice] with its id (typically used to set
@@ -48,123 +107,73 @@ class _VoicePickerState extends State<VoicePicker> {
               .where((a) => a.name.toLowerCase().contains(q))
               .toList(growable: false);
 
-    return Column(
-      crossAxisAlignment: CrossAxisAlignment.stretch,
-      children: [
-        Padding(
-          padding: const EdgeInsets.fromLTRB(16, 0, 16, 6),
-          child: Row(
-            children: [
-              Text(
-                AppLocalizations.of(context).uiVOICESINBANK,
-                style: TextStyle(
-                  fontSize: 11,
-                  fontWeight: FontWeight.w600,
-                  letterSpacing: 1.2,
-                  color: context.fg.withValues(alpha: 0.4),
+    final counts = <String, int>{};
+    for (final line in widget.lines) {
+      final id = line.voiceAssetId;
+      if (id != null) counts.update(id, (n) => n + 1, ifAbsent: () => 1);
+    }
+    final l = AppLocalizations.of(context);
+    return SliverMainAxisGroup(
+      slivers: [
+        SliverToBoxAdapter(
+          child: Padding(
+            padding: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+            child: Column(
+              crossAxisAlignment: CrossAxisAlignment.stretch,
+              children: [
+                Text(
+                  '${l.uiVOICESINBANK}  ${widget.assets.length}',
+                  style: Theme.of(context).textTheme.labelMedium,
                 ),
-              ),
-              SizedBox(width: 6),
-              Text(
-                '${widget.assets.length}',
-                style: TextStyle(
-                  fontSize: 11,
-                  color: context.fg.withValues(alpha: 0.3),
-                ),
-              ),
-            ],
-          ),
-        ),
-        if (widget.assets.isNotEmpty)
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16, 0, 16, 6),
-            child: SizedBox(
-              height: 32,
-              child: TextField(
-                controller: _searchController,
-                onChanged: (v) => setState(() => _query = v),
-                style: const TextStyle(fontSize: 12),
-                decoration: InputDecoration(
-                  hintText: AppLocalizations.of(context).uiSearchVoices,
-                  hintStyle: TextStyle(
-                    color: context.fg.withValues(alpha: 0.3),
-                    fontSize: 12,
+                const SizedBox(height: 8),
+                if (widget.assets.isNotEmpty)
+                  TextField(
+                    controller: _searchController,
+                    onChanged: (v) => setState(() => _query = v),
+                    style: const TextStyle(fontSize: 13),
+                    decoration: InputDecoration(
+                      hintText: l.uiSearchVoices,
+                      prefixIcon: const Icon(Icons.search_rounded, size: 18),
+                      suffixIcon: _query.isEmpty
+                          ? null
+                          : IconButton(
+                              tooltip: l.uiClear,
+                              icon: const Icon(Icons.close_rounded, size: 16),
+                              onPressed: () {
+                                _searchController.clear();
+                                setState(() => _query = '');
+                              },
+                            ),
+                      isDense: true,
+                    ),
                   ),
-                  prefixIcon: Icon(
-                    Icons.search_rounded,
-                    size: 14,
-                    color: context.fg.withValues(alpha: 0.4),
+                if (filtered.isEmpty)
+                  Padding(
+                    padding: const EdgeInsets.symmetric(vertical: 12),
+                    child: Text(
+                      widget.assets.isEmpty
+                          ? l.uiNoVoicesInThisBankAddVoicesInVoiceBank
+                          : l.uiNoMatches,
+                    ),
                   ),
-                  prefixIconConstraints: const BoxConstraints(
-                    minWidth: 28,
-                    minHeight: 28,
-                  ),
-                  suffixIcon: _query.isEmpty
-                      ? null
-                      : IconButton(
-                          icon: const Icon(Icons.close_rounded, size: 14),
-                          padding: EdgeInsets.zero,
-                          constraints: const BoxConstraints(
-                            minWidth: 28,
-                            minHeight: 28,
-                          ),
-                          onPressed: () {
-                            _searchController.clear();
-                            setState(() => _query = '');
-                          },
-                        ),
-                  isDense: true,
-                  contentPadding: const EdgeInsets.symmetric(
-                    horizontal: 4,
-                    vertical: 6,
-                  ),
-                ),
-              ),
+              ],
             ),
           ),
-        Expanded(
-          child: widget.assets.isEmpty
-              ? Padding(
-                  padding: const EdgeInsets.symmetric(
-                    horizontal: 16,
-                    vertical: 8,
-                  ),
-                  child: Text(
-                    AppLocalizations.of(
-                      context,
-                    ).uiNoVoicesInThisBankAddVoicesInVoiceBank,
-                    style: TextStyle(
-                      color: context.fg.withValues(alpha: 0.4),
-                      fontSize: 12,
-                    ),
-                  ),
-                )
-              : filtered.isEmpty
-              ? Padding(
-                  padding: const EdgeInsets.all(16),
-                  child: Text(
-                    AppLocalizations.of(context).uiNoMatches,
-                    style: TextStyle(
-                      color: context.fg.withValues(alpha: 0.3),
-                      fontSize: 12,
-                    ),
-                  ),
-                )
-              : ListView.builder(
-                  padding: const EdgeInsets.fromLTRB(12, 0, 12, 16),
-                  itemCount: filtered.length,
-                  itemBuilder: (ctx, i) {
-                    final a = filtered[i];
-                    return _VoiceTile(
-                      asset: a,
-                      selected: a.id == widget.activeVoiceId,
-                      lineCount: widget.lines
-                          .where((l) => l.voiceAssetId == a.id)
-                          .length,
-                      onTap: () => widget.onPickVoice(a.id),
-                    );
-                  },
-                ),
+        ),
+        SliverPadding(
+          padding: const EdgeInsets.fromLTRB(12, 0, 12, 16),
+          sliver: SliverList.builder(
+            itemCount: filtered.length,
+            itemBuilder: (ctx, i) {
+              final a = filtered[i];
+              return _VoiceTile(
+                asset: a,
+                selected: a.id == widget.activeVoiceId,
+                lineCount: counts[a.id] ?? 0,
+                onTap: () => widget.onPickVoice(a.id),
+              );
+            },
+          ),
         ),
       ],
     );
@@ -186,14 +195,11 @@ class _VoiceTile extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final hasAvatar =
-        asset.avatarPath != null && File(asset.avatarPath!).existsSync();
+    final color = dialogVoiceColor(context, asset.id);
     return Padding(
       padding: const EdgeInsets.only(bottom: 4),
       child: Material(
-        color: selected
-            ? AppTheme.accentColor.withValues(alpha: 0.14)
-            : Colors.transparent,
+        color: selected ? color.withValues(alpha: 0.11) : Colors.transparent,
         borderRadius: BorderRadius.circular(8),
         child: InkWell(
           borderRadius: BorderRadius.circular(8),
@@ -202,24 +208,7 @@ class _VoiceTile extends StatelessWidget {
             padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 8),
             child: Row(
               children: [
-                CircleAvatar(
-                  radius: 14,
-                  backgroundColor: AppTheme.accentColor.withValues(alpha: 0.2),
-                  backgroundImage: hasAvatar
-                      ? storedImage(asset.avatarPath!)
-                      : null,
-                  child: hasAvatar
-                      ? null
-                      : Text(
-                          asset.name.isNotEmpty
-                              ? asset.name[0].toUpperCase()
-                              : '?',
-                          style: const TextStyle(
-                            fontSize: 11,
-                            color: AppTheme.accentColor,
-                          ),
-                        ),
-                ),
+                DialogVoiceAvatar(asset: asset, radius: 14),
                 SizedBox(width: 10),
                 Expanded(
                   child: Text(
@@ -229,11 +218,16 @@ class _VoiceTile extends StatelessWidget {
                       fontSize: 13,
                       fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
                       color: selected
-                          ? AppTheme.accentColor
+                          ? color
                           : context.fg.withValues(alpha: 0.85),
                     ),
                   ),
                 ),
+                if (selected)
+                  Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 6),
+                    child: Icon(Icons.check_rounded, size: 16, color: color),
+                  ),
                 if (lineCount > 0)
                   Container(
                     padding: const EdgeInsets.symmetric(

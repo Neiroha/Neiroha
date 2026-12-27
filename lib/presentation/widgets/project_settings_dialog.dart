@@ -24,7 +24,7 @@ Future<ProjectSettingsResult?> showProjectSettingsDialog({
   required List<db.VoiceBank> banks,
   required bool autoNormalizeLoudness,
 }) {
-  final nameCtrl = TextEditingController(text: projectName);
+  var editedName = projectName;
   final bankIds = banks.map((bank) => bank.id).toSet();
   String? selectedBankId = bankIds.contains(bankId)
       ? bankId
@@ -36,7 +36,7 @@ Future<ProjectSettingsResult?> showProjectSettingsDialog({
     context: context,
     builder: (ctx) => StatefulBuilder(
       builder: (ctx, setDialogState) {
-        final l10n = AppLocalizations.of(context);
+        final l10n = AppLocalizations.of(ctx);
         final bank = banks.where((b) => b.id == selectedBankId).firstOrNull;
         return AlertDialog(
           title: Text(l10n.uiProjectSettings),
@@ -46,8 +46,9 @@ Future<ProjectSettingsResult?> showProjectSettingsDialog({
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  TextField(
-                    controller: nameCtrl,
+                  TextFormField(
+                    initialValue: projectName,
+                    onChanged: (value) => editedName = value,
                     autofocus: true,
                     decoration: InputDecoration(
                       labelText: l10n.uiProjectName,
@@ -118,7 +119,7 @@ Future<ProjectSettingsResult?> showProjectSettingsDialog({
             ),
             FilledButton(
               onPressed: () {
-                final name = nameCtrl.text.trim();
+                final name = editedName.trim();
                 if (name.isEmpty) {
                   setDialogState(() => error = l10n.uiNameIsRequired);
                   return;
@@ -138,5 +139,5 @@ Future<ProjectSettingsResult?> showProjectSettingsDialog({
         );
       },
     ),
-  ).whenComplete(nameCtrl.dispose);
+  );
 }

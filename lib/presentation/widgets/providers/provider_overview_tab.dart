@@ -17,6 +17,7 @@ import 'package:neiroha/providers/ai_capability_providers.dart';
 import 'package:neiroha/providers/app_providers.dart';
 
 import 'provider_draft.dart';
+import 'provider_retirement_notice.dart';
 
 /// Account fields of one connection, what it can do and whether each
 /// capability answers.
@@ -237,6 +238,7 @@ class _ProviderOverviewTabState extends ConsumerState<ProviderOverviewTab> {
                       _Banner(l.provConnectionOff, context.colors.warning),
                       const SizedBox(height: 14),
                     ],
+                    ProviderRetirementNotice(provider: widget.provider),
                     if (wide)
                       Row(
                         crossAxisAlignment: CrossAxisAlignment.start,

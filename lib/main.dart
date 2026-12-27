@@ -22,6 +22,7 @@ import 'l10n/generated/app_localizations.dart';
 import 'presentation/screens/app_shell.dart';
 import 'presentation/theme/app_font.dart';
 import 'presentation/theme/app_theme.dart';
+import 'presentation/theme/web_cjk_font.dart';
 import 'data/services/transcription/media_pcm_decoder.dart';
 import 'providers/ai_capability_providers.dart';
 import 'providers/app_providers.dart';
@@ -32,6 +33,7 @@ void main() async {
   WidgetsFlutterBinding.ensureInitialized();
 
   if (kIsWeb) {
+    unawaited(loadWebCjkFont());
     // Load the browser's stored files before anything reads a path.
     await installBrowserFileSystem();
     await PathService.instance.init();
@@ -206,13 +208,19 @@ class _NeirohaAppState extends ConsumerState<NeirohaApp> {
 
   Future<void> _loadAppSettings() async {
     final db = ref.read(databaseProvider);
-    final storedLocale = await db.getSetting(AppLocaleSettings.localeKey);
+    await ref.read(appLocaleProvider.notifier).load();
+    if (!mounted) return;
+    if (kIsWeb && ref.read(appLocaleProvider).locale.languageCode == 'zh') {
+      // The browser has already started loading the local font. Avoid a
+      // first frame of empty glyphs without blocking slow or older hosts.
+      await loadWebCjkFont().timeout(
+        const Duration(seconds: 2),
+        onTimeout: () {},
+      );
+    }
     final storedFont = await db.getSetting(AppFontSettings.fontModeKey);
     final storedTheme = await db.getSetting(AppThemeSettings.themeModeKey);
-    final locale = AppLocaleSettings.parse(storedLocale);
-    await db.localizeStarterContent(AppLocaleSettings.storageValue(locale));
     if (!mounted) return;
-    ref.read(appLocaleProvider.notifier).state = locale;
     ref.read(appFontModeProvider.notifier).state = AppFontMode.parse(
       storedFont,
     );
@@ -223,7 +231,7 @@ class _NeirohaAppState extends ConsumerState<NeirohaApp> {
 
   @override
   Widget build(BuildContext context) {
-    final locale = ref.watch(appLocaleProvider);
+    final locale = ref.watch(appLocaleProvider).locale;
     final fontMode = ref.watch(appFontModeProvider);
     final themeMode = ref.watch(appThemeModeProvider);
     return MaterialApp(

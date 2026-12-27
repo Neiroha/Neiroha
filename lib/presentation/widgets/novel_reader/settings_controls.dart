@@ -277,35 +277,43 @@ class _SliderSetting extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final caption = Text(
+      label,
+      style: TextStyle(fontSize: 12, color: context.fg.withValues(alpha: .65)),
+    );
+    final display = valueLabel ?? value.toStringAsFixed(1);
+    final readout = Text(
+      display,
+      textAlign: TextAlign.right,
+      style: const TextStyle(fontSize: 12),
+    );
+    final track = Slider(
+      value: value.clamp(min, max),
+      min: min,
+      max: max,
+      divisions: divisions,
+      label: display,
+      onChanged: onChanged,
+    );
+    final scale = MediaQuery.textScalerOf(context).scale(12) / 12;
+    if (scale > 1.25) {
+      return Column(
+        children: [
+          Row(
+            children: [
+              Expanded(child: caption),
+              readout,
+            ],
+          ),
+          track,
+        ],
+      );
+    }
     return Row(
       children: [
-        SizedBox(
-          width: 40,
-          child: Text(
-            label,
-            style: TextStyle(
-              fontSize: 12,
-              color: context.fg.withValues(alpha: 0.55),
-            ),
-          ),
-        ),
-        Expanded(
-          child: Slider(
-            value: value.clamp(min, max),
-            min: min,
-            max: max,
-            divisions: divisions,
-            onChanged: onChanged,
-          ),
-        ),
-        SizedBox(
-          width: 36,
-          child: Text(
-            valueLabel ?? value.toStringAsFixed(label == 'Font' ? 0 : 1),
-            textAlign: TextAlign.right,
-            style: const TextStyle(fontSize: 11),
-          ),
-        ),
+        SizedBox(width: 64 * scale, child: caption),
+        Expanded(child: track),
+        SizedBox(width: 40 * scale, child: readout),
       ],
     );
   }

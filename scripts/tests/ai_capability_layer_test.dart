@@ -129,7 +129,12 @@ void main() {
       final translate = openAiCatalog.firstWhere(
         (m) => m.capability == AiCapability.translate,
       );
-      expect(translate.platforms, isNot(contains(AiPlatform.web)));
+      // Browsers reach Realtime over a WebSocket since v0.6.2.
+      expect(translate.platforms, contains(AiPlatform.web));
+      final realtime2 = openAiCatalog.firstWhere(
+        (m) => m.id == 'gpt-realtime-2',
+      );
+      expect(realtime2.shutdownAt, '2027-06-01');
     });
 
     test('manual model ids get a user-sourced descriptor', () {

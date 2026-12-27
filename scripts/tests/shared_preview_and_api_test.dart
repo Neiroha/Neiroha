@@ -41,6 +41,7 @@ void main() {
     provider = provider.copyWith(
       baseUrl: 'http://127.0.0.1:${server.port}/v1',
       defaultModelName: 'gateway-speech',
+      enabled: true,
     );
     await database.updateProvider(provider);
     storage = StorageService(database);
@@ -127,6 +128,29 @@ void main() {
     await directory.delete(recursive: true);
   });
 
+  test('disabled providers receive no live preview requests', () async {
+    await database.updateProvider(provider.copyWith(enabled: false));
+    var requests = 0;
+    server.listen((request) async {
+      requests++;
+      request.response.statusCode = 403;
+      await request.response.close();
+    });
+    for (final kind in SentenceProjectKind.values) {
+      await expectLater(
+        preview.generate(
+          kind: kind,
+          projectId: kind.name,
+          id: '${kind.name}-line',
+          cancellation: TtsCancelToken(),
+          sink: MemoryAudioSink(),
+        ),
+        throwsA(isA<PreviewProviderDisabled>()),
+      );
+    }
+    expect(requests, 0);
+  });
+
   for (final kind in SentenceProjectKind.values) {
     test(
       '${kind.name} preview streams and publishes one complete exportable clip',
@@ -195,35 +219,58 @@ void main() {
     );
   }
 
-  test('late preview does not restore edited project text', () async {
-    final release = Completer<void>();
-    server.listen((request) async {
-      await request.drain<void>();
-      request.response.bufferOutput = false;
-      request.response.add([1, 0]);
-      await request.response.flush();
-      await release.future;
-      request.response.add([2, 0]);
-      await request.response.close();
-    });
-    final sink = MemoryAudioSink();
-    final result = preview.generate(
-      kind: SentenceProjectKind.dialog,
-      projectId: 'dialog',
-      id: 'dialog-line',
-      cancellation: TtsCancelToken(),
-      sink: sink,
+  for (final edited in [true, false]) {
+    test(
+      edited
+          ? 'late preview does not restore edited project text'
+          : 'late preview cannot overwrite a new take for the same text',
+      () async {
+        final release = Completer<void>();
+        server.listen((request) async {
+          await request.drain<void>();
+          request.response.bufferOutput = false;
+          request.response.add([1, 0]);
+          await request.response.flush();
+          await release.future;
+          request.response.add([2, 0]);
+          await request.response.close();
+        });
+        final sink = MemoryAudioSink();
+        final result = preview.generate(
+          kind: SentenceProjectKind.dialog,
+          projectId: 'dialog',
+          id: 'dialog-line',
+          cancellation: TtsCancelToken(),
+          sink: sink,
+        );
+        await sink.firstChunk.future.timeout(const Duration(seconds: 3));
+        final source = (await database.getDialogTtsLines('dialog')).single;
+        if (edited) {
+          await database.updateDialogTtsLine(
+            source.copyWith(lineText: '后来编辑的正文'),
+          );
+        } else {
+          await database.publishDialogAudio(source, 'newer.wav', 1.2);
+        }
+        final rejected = expectLater(
+          result,
+          throwsA(isA<TtsCancelledException>()),
+        );
+        release.complete();
+        await rejected;
+        final row = (await database.getDialogTtsLines('dialog')).single;
+        expect(row.lineText, edited ? '后来编辑的正文' : source.lineText);
+        expect(row.audioPath, edited ? null : 'newer.wav');
+        expect(
+          await directory
+              .list(recursive: true)
+              .where((f) => f is File)
+              .toList(),
+          isEmpty,
+        );
+      },
     );
-    await sink.firstChunk.future.timeout(const Duration(seconds: 3));
-    final source = (await database.getDialogTtsLines('dialog')).single;
-    await database.updateDialogTtsLine(source.copyWith(lineText: '后来编辑的正文'));
-    final rejected = expectLater(result, throwsA(isA<TtsCancelledException>()));
-    release.complete();
-    await rejected;
-    final row = (await database.getDialogTtsLines('dialog')).single;
-    expect(row.lineText, '后来编辑的正文');
-    expect(row.audioPath, isNull);
-  });
+  }
 
   test(
     'API PCM headers use declared rate and disconnect cancels the upstream',

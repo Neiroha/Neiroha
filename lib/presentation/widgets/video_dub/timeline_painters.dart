@@ -25,68 +25,67 @@ class _RulerPainter extends CustomPainter {
       ..strokeWidth = 1;
     final textStyle = TextStyle(color: fg.withValues(alpha: 0.38), fontSize: 9);
 
-    // Choose a tick interval in seconds that gives ~50..120 px spacing.
-    final secondsVisible = viewSpanMs / 1000;
-    final targetTicks = (size.width / 80).clamp(4, 24);
-    final rawInterval = secondsVisible / targetTicks;
-    final interval = _niceInterval(rawInterval.toDouble());
-
-    final startSec = (viewLeftMs / 1000.0).ceilToDouble() - 1;
-    for (
-      var sec = startSec;
-      sec < startSec + secondsVisible + interval;
-      sec += interval
-    ) {
-      final ms = (sec * 1000).round();
-      final x = (ms - viewLeftMs) * pxPerMs;
-      if (x < -40 || x > size.width + 40) continue;
-      final isMajor = (sec % (interval * 5)) == 0;
-      canvas.drawLine(
-        Offset(x, isMajor ? 4 : 10),
-        Offset(x, size.height),
-        isMajor ? majorPaint : tickPaint,
-      );
-      if (isMajor) {
-        final tp = TextPainter(
-          text: TextSpan(text: _fmtSec(sec), style: textStyle),
-          textDirection: TextDirection.ltr,
-        )..layout();
-        tp.paint(canvas, Offset(x + 3, 2));
-      }
-    }
-  }
-
-  static double _niceInterval(double secs) {
-    // Pick from 0.1, 0.25, 0.5, 1, 2, 5, 10, 15, 30, 60...
-    const steps = <double>[
-      0.1,
-      0.25,
-      0.5,
-      1,
-      2,
-      5,
-      10,
-      15,
-      30,
-      60,
-      120,
-      300,
-      600,
+    // Anchor ticks to time zero, even if the viewport starts between
+    // labels. Using integer milliseconds avoids floating point drift.
+    final target = viewSpanMs / (size.width / 80).clamp(1, 32);
+    const intervals = [
+      50,
+      100,
+      200,
+      250,
+      500,
+      1000,
+      2000,
+      5000,
+      10000,
+      15000,
+      30000,
+      60000,
+      120000,
+      300000,
+      600000,
+      900000,
+      1800000,
+      3600000,
     ];
-    for (final s in steps) {
-      if (s >= secs) return s;
+    final step = intervals.firstWhere(
+      (ms) => ms >= target,
+      orElse: () => (target / 3600000).ceil() * 3600000,
+    );
+    final minor = step ~/ 5;
+    final endMs = viewLeftMs + viewSpanMs;
+    canvas.save();
+    canvas.clipRect(Offset.zero & size);
+    for (var ms = (viewLeftMs ~/ minor) * minor; ms <= endMs; ms += minor) {
+      final x = (ms - viewLeftMs) * pxPerMs;
+      if (x < 0) continue;
+      final major = ms % step == 0;
+      canvas.drawLine(
+        Offset(x, major ? 4 : 10),
+        Offset(x, size.height),
+        major ? majorPaint : tickPaint,
+      );
+      if (!major) continue;
+      final label = TextPainter(
+        text: TextSpan(text: _time(ms), style: textStyle),
+        textDirection: TextDirection.ltr,
+      )..layout();
+      if (x + 3 + label.width <= size.width) {
+        label.paint(canvas, Offset(x + 3, 2));
+      }
+      label.dispose();
     }
-    return 600;
+    canvas.restore();
   }
 
-  static String _fmtSec(double sec) {
-    if (sec >= 60) {
-      final m = (sec ~/ 60);
-      final s = (sec % 60).round();
-      return '${m}m${s.toString().padLeft(2, '0')}';
-    }
-    if (sec == sec.roundToDouble()) return '${sec.toInt()}s';
-    return '${sec.toStringAsFixed(1)}s';
+  static String _time(int ms) {
+    final t = Duration(milliseconds: ms);
+    String two(int n) => n.toString().padLeft(2, '0');
+    final minutes = t.inHours > 0
+        ? '${t.inHours}:${two(t.inMinutes % 60)}'
+        : two(t.inMinutes);
+    final fraction = ms % 1000 == 0 ? '' : '.${two((ms % 1000) ~/ 10)}';
+    return '$minutes:${two(t.inSeconds % 60)}$fraction';
   }
 
   @override

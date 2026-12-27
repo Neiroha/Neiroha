@@ -1,4 +1,6 @@
 import 'package:neiroha/presentation/actions/novel_sentence_playback.dart';
+import 'package:neiroha/data/services/novel/novel_search.dart';
+import 'package:neiroha/presentation/widgets/highlighted_text.dart';
 import 'package:neiroha/data/services/novel/novel_cache_file_writer.dart';
 import 'package:neiroha/data/services/novel/novel_audio_tools.dart';
 import 'package:neiroha/presentation/widgets/novel_roles/review_reader.dart';
@@ -9,6 +11,10 @@ import 'package:neiroha/providers/novel_role_providers.dart';
 import 'package:neiroha/data/services/novel/novel_voice_resolution.dart';
 import 'package:neiroha/data/services/novel/novel_audio_fingerprint.dart';
 import 'dart:async';
+import 'dart:convert';
+import 'package:neiroha/data/services/novel/novel_notes.dart';
+import 'package:neiroha/data/storage/browser_fs/browser_file_system.dart'
+    show downloadBrowserBytes;
 import 'package:neiroha/domain/capabilities/task_profile.dart';
 import 'package:neiroha/data/services/novel/novel_synthesis_binding.dart';
 import 'package:neiroha/domain/synthesis/tts_cancellation.dart';
@@ -19,6 +25,8 @@ import 'package:drift/drift.dart' show Value;
 import 'package:file_picker/file_picker.dart';
 import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
+import 'package:flutter/gestures.dart'
+    show PointerDeviceKind, DragStartBehavior;
 import 'package:neiroha/presentation/actions/file_dialogs.dart';
 import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
@@ -49,6 +57,11 @@ import 'package:neiroha/data/services/browser_audio/browser_audio_decoder.dart';
 import 'package:neiroha/data/services/browser_audio/wav_merger.dart';
 
 part '../widgets/novel_reader/editor.dart';
+part '../widgets/novel_reader/navigation.dart';
+part '../widgets/novel_reader/find_dialog.dart';
+part '../widgets/novel_reader/bookmark_dialog.dart';
+part '../widgets/novel_reader/notes_files.dart';
+part '../widgets/novel_reader/pagination.dart';
 part '../widgets/novel_reader/playback.dart';
 part '../widgets/novel_reader/generation.dart';
 part '../widgets/novel_reader/book_export.dart';
@@ -81,14 +94,8 @@ class _NovelReaderScreenState extends ConsumerState<NovelReaderScreen> {
   @override
   Widget build(BuildContext context) {
     if (_selectedProjectId == null) return _buildProjectListScreen();
-    return PopScope(
-      canPop: false,
-      onPopInvokedWithResult: (didPop, _) {
-        if (!didPop) {
-          AppBackIntent.markChildHandled();
-          setState(() => _selectedProjectId = null);
-        }
-      },
+    return WorkspaceBackScope(
+      onBack: () => setState(() => _selectedProjectId = null),
       child: _NovelReaderEditor(
         key: ValueKey(_selectedProjectId),
         projectId: _selectedProjectId!,
@@ -111,6 +118,7 @@ class _NovelReaderScreenState extends ConsumerState<NovelReaderScreen> {
             error: (e, _) =>
                 Center(child: Text(AppLocalizations.of(context).uiError2(e))),
             data: (projects) => ProjectCardGrid(
+              key: const PageStorageKey<String>('novel_reader.projects'),
               emptyLabel: AppLocalizations.of(context).uiNoNovelProjectsYet,
               projects: [
                 for (final p in projects)
@@ -137,9 +145,10 @@ class _NovelReaderScreenState extends ConsumerState<NovelReaderScreen> {
   }
 
   String? _readerPreview(db.NovelProject project) {
-    final voice = project.narratorVoiceAssetId == null ? 'No narrator' : null;
-    if (voice != null) return voice;
-    return 'Reading position ${project.currentGlobalIndex + 1}';
+    final l = AppLocalizations.of(context);
+    return project.narratorVoiceAssetId == null
+        ? l.novelNoNarrator
+        : l.novelPosition(project.currentGlobalIndex + 1);
   }
 
   Future<void> _showProjectSettings(

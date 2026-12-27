@@ -1,3 +1,8 @@
+import 'dart:convert';
+
+import 'package:neiroha/domain/text/subtitle_markup.dart';
+import 'package:neiroha/domain/text/subtitle_time.dart';
+
 import 'subtitle_cue.dart';
 
 /// Serialises cues as SRT, WebVTT or LRC (lyrics; start times only).
@@ -9,7 +14,7 @@ String writeSubtitles(
   String text(SubtitleCue c) {
     final translated = c.translation?.trim();
     final original = c.text.trim();
-    return switch (mode) {
+    final value = switch (mode) {
       SubtitleTextMode.original => original,
       SubtitleTextMode.translation =>
         translated?.isNotEmpty == true ? translated! : original,
@@ -20,6 +25,18 @@ String writeSubtitles(
                   : '$original\n$translated'
             : original,
     };
+    // Empty lines end SRT/VTT blocks. LRC has exactly one line per stamp.
+    final lines = const LineSplitter()
+        .convert(value)
+        .map((s) => s.trim())
+        .where((s) => s.isNotEmpty);
+    if (format == SubtitleFormat.lrc) return lines.join(' ');
+    final text = lines.join('\n');
+    if (format == SubtitleFormat.srt) return SubtitleMarkup.srt(text);
+    return text
+        .replaceAll('&', '&amp;')
+        .replaceAll('<', '&lt;')
+        .replaceAll('>', '&gt;');
   }
 
   final out = StringBuffer();
@@ -29,8 +46,8 @@ String writeSubtitles(
         out
           ..writeln(i + 1)
           ..writeln(
-            '${_clock(cues[i].start, ',')} --> '
-            '${_clock(cues[i].end, ',')}',
+            '${subtitleClock(cues[i].start, separator: ',')} --> '
+            '${subtitleClock(cues[i].end, separator: ',')}',
           )
           ..writeln(text(cues[i]))
           ..writeln();
@@ -41,7 +58,7 @@ String writeSubtitles(
         ..writeln();
       for (final c in cues) {
         out
-          ..writeln('${_clock(c.start, '.')} --> ${_clock(c.end, '.')}')
+          ..writeln('${subtitleClock(c.start)} --> ${subtitleClock(c.end)}')
           ..writeln(text(c))
           ..writeln();
       }
@@ -55,11 +72,4 @@ String writeSubtitles(
       }
   }
   return out.toString();
-}
-
-String _clock(Duration d, String msSeparator) {
-  String two(int v) => v.toString().padLeft(2, '0');
-  final ms = d.inMilliseconds;
-  return '${two(ms ~/ 3600000)}:${two(ms ~/ 60000 % 60)}:'
-      '${two(ms ~/ 1000 % 60)}$msSeparator${(ms % 1000).toString().padLeft(3, '0')}';
 }

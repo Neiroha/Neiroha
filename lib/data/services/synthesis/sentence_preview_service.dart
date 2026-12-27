@@ -4,6 +4,7 @@ import 'package:drift/drift.dart';
 import 'package:neiroha/data/ai/core/tts_adapter.dart';
 import 'package:neiroha/data/database/app_database.dart' as db;
 import 'package:neiroha/data/services/auto_loudness_service.dart';
+import 'package:neiroha/data/services/loudness_normalizer.dart';
 import 'package:neiroha/data/services/phase_segment_settings_file.dart';
 import 'package:neiroha/data/storage/path_service.dart';
 import 'package:neiroha/data/storage/storage_service.dart';
@@ -16,10 +17,18 @@ import 'synthesis_service.dart';
 
 enum SentenceProjectKind { dialog, phase, video }
 
+class PreviewProviderDisabled implements Exception {
+  const PreviewProviderDisabled();
+
+  @override
+  String toString() => 'The voice provider is disabled.';
+}
+
 class _Sentence {
   const _Sentence(
     this.text,
     this.voiceId,
+    this.audioPath,
     this.bankId,
     this.normalize,
     this.directory,
@@ -29,6 +38,7 @@ class _Sentence {
   );
   final String text;
   final String? voiceId;
+  final String? audioPath;
   final String bankId;
   final bool normalize;
   final Directory directory;
@@ -66,10 +76,11 @@ class SentencePreviewService {
         )).any((m) => m.voiceAssetId == asset.id)) {
       throw StateError('Select a voice from this project’s bank.');
     }
-    final provider = (await database.getAllProviders())
-        .where((p) => p.id == asset.providerId)
-        .firstOrNull;
+    final provider = await (database.select(
+      database.ttsProviders,
+    )..where((p) => p.id.equals(asset.providerId))).getSingleOrNull();
     if (provider == null) throw StateError('Voice provider was deleted.');
+    if (!provider.enabled) throw const PreviewProviderDisabled();
     final settings = kind == SentenceProjectKind.phase
         ? (await PhaseSegmentSettingsFileService().load(
             source.slug,
@@ -112,14 +123,33 @@ class SentencePreviewService {
         promptLang: asset.promptLang,
       ),
     );
-    cancellation.throwIfCancelled();
-    final duration = result.format.encoding == AudioEncoding.pcmS16le
-        ? ((await File(result.audioPath).length()) - 44) /
-              (result.format.sampleRate! * result.format.channels! * 2)
-        : null;
-    if (await _publish(source, projectId, id, result.audioPath, duration) ==
-        0) {
-      throw const TtsCancelledException();
+    double? duration;
+    try {
+      cancellation.throwIfCancelled();
+      duration = result.format.encoding == AudioEncoding.pcmS16le
+          ? ((await File(result.audioPath).length()) - 44) /
+                (result.format.sampleRate! * result.format.channels! * 2)
+          : null;
+      cancellation.throwIfCancelled();
+      if (await _publish(
+            source,
+            projectId,
+            id,
+            result.audioPath,
+            duration,
+            expectedPath: source.audioPath,
+          ) ==
+          0) {
+        throw const TtsCancelledException();
+      }
+    } on TtsCancelledException {
+      // A newer take or edit won. No project points at this preview UUID.
+      try {
+        await File(result.audioPath).delete();
+      } on FileSystemException {
+        // The preview may have been removed concurrently.
+      }
+      rethrow;
     }
     unawaited(
       _normalize(
@@ -141,11 +171,11 @@ class SentencePreviewService {
     String id,
     String path,
     double? duration, {
-    String? expectedPath,
+    required String? expectedPath,
   }) => database.customUpdate(
     'UPDATE ${source.table.actualTableName} SET audio_path = ?, audio_duration = ?, error = NULL, missing = 0 '
     'WHERE id = ? AND project_id = ? AND ${source.textColumn} = ? AND voice_asset_id = ?'
-    '${expectedPath == null ? '' : ' AND audio_path = ?'}',
+    '${expectedPath == null ? ' AND audio_path IS NULL' : ' AND audio_path = ?'}',
     variables: [
       Variable(path),
       Variable(duration),
@@ -186,15 +216,21 @@ class SentencePreviewService {
         bankId: source.bankId,
         voiceAssetId: source.voiceId,
       );
-      if (outcome != null) {
-        await _publish(
-          source,
-          projectId,
-          id,
-          copy,
-          duration,
-          expectedPath: raw,
-        );
+      if (outcome?.kind != LoudnessOutcomeKind.adjusted ||
+          cancellation.isCancelled ||
+          await _publish(
+                source,
+                projectId,
+                id,
+                copy,
+                duration,
+                expectedPath: raw,
+              ) ==
+              0) {
+        // A failed normalization or a later edit leaves this private copy
+        // unreferenced. Keep the raw take available to the player.
+        await LoudnessNormalizer.restoreFile(copy);
+        await File(copy).delete();
       }
     } catch (_) {
       /* The complete raw take remains usable. */
@@ -209,9 +245,11 @@ class SentencePreviewService {
     switch (kind) {
       case SentenceProjectKind.dialog:
         final project = await database.getDialogTtsProjectById(projectId);
-        final row = (await database.getDialogTtsLines(
-          projectId,
-        )).where((s) => s.id == id).firstOrNull;
+        final row =
+            await (database.select(database.dialogTtsLines)..where(
+                  (s) => s.id.equals(id) & s.projectId.equals(projectId),
+                ))
+                .getSingleOrNull();
         if (project == null || row == null) {
           throw StateError('Dialog line was deleted.');
         }
@@ -219,6 +257,7 @@ class SentencePreviewService {
         return _Sentence(
           row.lineText,
           row.voiceAssetId,
+          row.audioPath,
           project.bankId,
           project.autoNormalizeLoudness,
           await PathService.instance.dialogTtsDir(slug),
@@ -238,6 +277,7 @@ class SentencePreviewService {
         return _Sentence(
           row.segmentText,
           row.voiceAssetId,
+          row.audioPath,
           project.bankId,
           project.autoNormalizeLoudness,
           await PathService.instance.phaseTtsDir(slug),
@@ -257,6 +297,7 @@ class SentencePreviewService {
         return _Sentence(
           row.cueText,
           row.voiceAssetId,
+          row.audioPath,
           project.bankId,
           project.autoNormalizeLoudness,
           await PathService.instance.videoDubDir(slug),

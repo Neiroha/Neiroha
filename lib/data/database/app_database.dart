@@ -1,6 +1,10 @@
 import 'dart:convert';
 
 import 'package:drift/drift.dart';
+import 'package:neiroha/domain/synthesis/audio_merge_options.dart';
+import 'package:neiroha/domain/text/dialog_script.dart' show DialogDraft;
+import 'package:neiroha/domain/text/novel_semantic_segmenter.dart'
+    show NovelTextSegment;
 import 'package:uuid/uuid.dart';
 
 import 'tables.dart';
@@ -17,7 +21,10 @@ part 'queries/providers.dart';
 part 'queries/voice.dart';
 part 'queries/tts.dart';
 part 'queries/projects.dart';
+part 'queries/dialog_lines.dart';
 part 'queries/novel.dart';
+part 'queries/novel_reading.dart';
+part 'queries/novel_revision.dart';
 part 'queries/storage.dart';
 part 'queries/ai.dart';
 part 'queries/chat.dart';

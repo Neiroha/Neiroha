@@ -1,14 +1,24 @@
 import 'dart:async';
+import 'dart:convert';
 import 'dart:io';
 
 import 'package:drift/drift.dart' show Value;
+import 'package:file_picker/file_picker.dart';
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
-import 'package:neiroha/data/storage/path_service.dart';
 import 'package:uuid/uuid.dart';
 
-import 'package:neiroha/data/services/synthesis/quick_tts_service.dart';
 import 'package:neiroha/data/database/app_database.dart' as db;
+import 'package:neiroha/data/services/audio_merge_service.dart';
+import 'package:neiroha/data/services/subtitles/merged_transcript.dart';
+import 'package:neiroha/data/services/synthesis/dialog_generation.dart';
+import 'package:neiroha/data/storage/browser_fs/browser_file_system.dart'
+    show downloadBrowserBytes;
+import 'package:neiroha/data/storage/path_service.dart';
+import 'package:neiroha/domain/synthesis/tts_cancellation.dart';
+import 'package:neiroha/domain/text/dialog_script.dart';
+import 'package:neiroha/presentation/actions/phase_tts/exporter.dart';
 import 'package:neiroha/presentation/navigation/app_navigation.dart';
 import 'package:neiroha/presentation/actions/voice_health_warning.dart';
 import 'package:neiroha/presentation/widgets/dialog_tts/chat_list_view.dart';
@@ -17,6 +27,10 @@ import 'package:neiroha/presentation/widgets/dialog_tts/editor_project_bar.dart'
 import 'package:neiroha/presentation/widgets/dialog_tts/input_bar.dart';
 import 'package:neiroha/presentation/widgets/dialog_tts/project_list_header.dart';
 import 'package:neiroha/presentation/widgets/dialog_tts/settings_panel.dart';
+import 'package:neiroha/presentation/widgets/dialog_tts/voice_picker.dart'
+    show dialogVoiceColor;
+import 'package:neiroha/presentation/widgets/live_sentence_preview_button.dart';
+import 'package:neiroha/presentation/widgets/phase_tts/merge_settings_dialog.dart';
 import 'package:neiroha/presentation/widgets/loudness_normalize_dialog.dart';
 import 'package:neiroha/presentation/widgets/persistent_audio_bar.dart';
 import 'package:neiroha/presentation/widgets/project_card_grid.dart';
@@ -27,6 +41,8 @@ import 'package:neiroha/providers/playback_provider.dart';
 import 'package:neiroha/l10n/generated/app_localizations.dart';
 
 part '../widgets/dialog_tts/dialog_editor.dart';
+part '../widgets/dialog_tts/script_dialogs.dart';
+part '../widgets/dialog_tts/dialog_editor_actions.dart';
 
 /// Dialog TTS — multi-character conversation with project management.
 ///
@@ -47,19 +63,10 @@ class _DialogTtsScreenState extends ConsumerState<DialogTtsScreen> {
     if (_selectedProjectId == null) {
       return _buildProjectListScreen();
     }
-    return PopScope(
-      canPop: false,
-      onPopInvokedWithResult: (didPop, _) {
-        if (!didPop) {
-          AppBackIntent.markChildHandled();
-          setState(() => _selectedProjectId = null);
-        }
-      },
-      child: _DialogTtsEditor(
-        key: ValueKey(_selectedProjectId),
-        projectId: _selectedProjectId!,
-        onClose: () => setState(() => _selectedProjectId = null),
-      ),
+    return _DialogTtsEditor(
+      key: ValueKey(_selectedProjectId),
+      projectId: _selectedProjectId!,
+      onClose: () => setState(() => _selectedProjectId = null),
     );
   }
 
@@ -79,6 +86,7 @@ class _DialogTtsScreenState extends ConsumerState<DialogTtsScreen> {
             error: (e, _) =>
                 Center(child: Text(AppLocalizations.of(context).uiError2(e))),
             data: (projects) => ProjectCardGrid(
+              key: const PageStorageKey<String>('dialog_tts.projects'),
               emptyLabel: AppLocalizations.of(context).uiNoDialogProjectsYet,
               projects: [
                 for (final p in projects)
@@ -99,6 +107,7 @@ class _DialogTtsScreenState extends ConsumerState<DialogTtsScreen> {
             ),
           ),
         ),
+        const PersistentAudioBar(),
       ],
     );
   }
@@ -115,43 +124,46 @@ class _DialogTtsScreenState extends ConsumerState<DialogTtsScreen> {
       banks: banks,
       autoNormalizeLoudness: project.autoNormalizeLoudness,
     );
-    if (result == null) return;
+    if (result == null || !mounted) return;
     final database = ref.read(databaseProvider);
-    if (result.deleteRequested) {
-      await database.deleteDialogTtsProject(project.id);
+    final l = AppLocalizations.of(context);
+    final deleting = result.deleteRequested;
+    final bankChanged = result.bankId != project.bankId;
+    if (deleting || bankChanged) {
+      final confirmed = await _confirmDialogAction(
+        context,
+        title: deleting ? l.dialogDeleteProject : l.bankSwitch,
+        message: deleting
+            ? l.dialogDeleteWarning(project.name)
+            : l.dialogBankWarning(project.name),
+        action: deleting ? l.uiDelete : l.bankSwitch,
+      );
+      if (!confirmed || !mounted) return;
+    } else if (result.name == project.name &&
+        result.autoNormalizeLoudness == project.autoNormalizeLoudness) {
       return;
     }
-    final bankChanged = result.bankId != project.bankId;
-    if (result.name != project.name ||
-        bankChanged ||
-        result.autoNormalizeLoudness != project.autoNormalizeLoudness) {
-      await database.updateDialogTtsProject(
-        project.copyWith(
-          name: result.name,
-          bankId: result.bankId,
-          autoNormalizeLoudness: result.autoNormalizeLoudness,
-          updatedAt: DateTime.now(),
-        ),
-      );
-      if (bankChanged) {
-        await _clearDialogProjectVoiceAssignments(project.id);
+    try {
+      if (deleting) {
+        await database.deleteDialogTtsProject(project.id);
+        return;
       }
-    }
-  }
-
-  Future<void> _clearDialogProjectVoiceAssignments(String projectId) async {
-    final database = ref.read(databaseProvider);
-    final lines = await database.getDialogTtsLines(projectId);
-    for (final line in lines) {
-      await database.updateDialogTtsLine(
-        line.copyWith(
-          voiceAssetId: const Value(null),
-          audioPath: const Value(null),
-          audioDuration: const Value(null),
-          error: const Value(null),
-          missing: false,
-        ),
+      final saved = await database.saveDialogSettings(
+        project,
+        name: result.name,
+        bankId: result.bankId,
+        autoNormalizeLoudness: result.autoNormalizeLoudness,
       );
+      if (!saved && mounted) {
+        ScaffoldMessenger.of(
+          context,
+        ).showSnackBar(SnackBar(content: Text(l.dialogDataChanged)));
+      }
+    } catch (error) {
+      if (!mounted) return;
+      ScaffoldMessenger.of(
+        context,
+      ).showSnackBar(SnackBar(content: Text(l.uiFailedToSave(error))));
     }
   }
 
@@ -172,7 +184,7 @@ class _DialogTtsScreenState extends ConsumerState<DialogTtsScreen> {
       context: context,
       banks: banks,
     );
-    if (result == null) return;
+    if (result == null || !mounted) return;
 
     final id = const Uuid().v4();
     final now = DateTime.now();
@@ -189,4 +201,35 @@ class _DialogTtsScreenState extends ConsumerState<DialogTtsScreen> {
         );
     if (mounted) setState(() => _selectedProjectId = id);
   }
+}
+
+Future<bool> _confirmDialogAction(
+  BuildContext context, {
+  required String title,
+  required String message,
+  required String action,
+}) async {
+  return await showDialog<bool>(
+        context: context,
+        builder: (context) => AlertDialog(
+          scrollable: true,
+          title: Text(title),
+          content: Text(message),
+          actions: [
+            TextButton(
+              autofocus: true,
+              onPressed: () => Navigator.pop(context, false),
+              child: Text(AppLocalizations.of(context).uiCancel),
+            ),
+            FilledButton(
+              style: FilledButton.styleFrom(
+                backgroundColor: Theme.of(context).colorScheme.error,
+              ),
+              onPressed: () => Navigator.pop(context, true),
+              child: Text(action),
+            ),
+          ],
+        ),
+      ) ??
+      false;
 }

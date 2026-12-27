@@ -8,9 +8,12 @@ import 'package:neiroha/presentation/actions/file_dialogs.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:media_kit/media_kit.dart';
 import 'package:media_kit_video/media_kit_video.dart';
-import 'package:neiroha/data/ai/core/tts_adapter.dart';
+import 'package:neiroha/data/services/subtitles/video_cue_editor.dart';
+import 'package:neiroha/data/services/video_dub_captions.dart';
+import 'package:neiroha/data/services/synthesis/video_generation.dart';
+import 'package:neiroha/domain/synthesis/tts_cancellation.dart';
 import 'package:neiroha/data/database/app_database.dart' as db;
-import 'package:neiroha/data/storage/path_service.dart';
+import 'package:neiroha/presentation/widgets/video_dub/subtitle_panel.dart';
 import 'package:neiroha/data/storage/subtitle_parser.dart';
 import 'package:neiroha/l10n/generated/app_localizations.dart';
 import 'package:neiroha/presentation/actions/video_dub/exporter.dart';
@@ -26,13 +29,13 @@ import 'package:neiroha/presentation/widgets/video_dub/timeline.dart';
 import 'package:neiroha/presentation/widgets/video_dub/tracks.dart';
 import 'package:neiroha/providers/app_providers.dart';
 import 'package:path/path.dart' as p;
-import 'package:uuid/uuid.dart';
 import 'package:neiroha/data/storage/media_sources.dart';
 
 part 'generation_actions.dart';
 part 'media_actions.dart';
 part 'subtitle_actions.dart';
 part 'layout.dart';
+part 'preview.dart';
 
 class VideoDubEditor extends ConsumerStatefulWidget {
   final String projectId;
@@ -75,10 +78,30 @@ class _VideoDubEditorState extends ConsumerState<VideoDubEditor> {
   // Dub sync state
   bool _muteVideoAudio = true;
   bool _syncDub = true;
-  String? _activeCueId;
+  bool _captionOverlay = false;
+  bool _shortTracks = false;
+  bool _importingMedia = false;
+  db.SubtitleCue? _activeCue;
+  List<db.SubtitleCue>? _indexedCues;
+  late DubCaptions _captions;
+  int _sourceGeneration = 0;
+  int _cueGeneration = 0;
+  int _seekGeneration = 0;
+  bool _seeking = false;
   String? _selectedCueId;
-  final Set<String> _generatingCueIds = <String>{};
-  bool _generatingAll = false;
+  final _cueRenders = <String, TtsCancelToken>{};
+  TtsCancelToken? _batchToken;
+  int _batchTotal = 0;
+  int _batchDone = 0;
+  int _batchFailed = 0;
+  bool get _generatingAll => _batchToken != null;
+  bool get _mediaBusy =>
+      _importingMedia ||
+      _exporting ||
+      _exportingSubtitles ||
+      _generatingAll ||
+      _cueRenders.isNotEmpty ||
+      _syncingCueLengths;
 
   // Cue preview (manual click on a cue card). Independent from dub sync.
   String? _previewCueId;
@@ -98,15 +121,10 @@ class _VideoDubEditorState extends ConsumerState<VideoDubEditor> {
   // Voice picked in the last subtitle import dialog (null = unassigned).
   String? _lastImportVoiceId;
 
-  // True after the user makes any change that hasn't been confirmed via
-  // the Save button. All edits also persist to the database immediately,
-  // but Save is what bumps `updatedAt` (project list ordering) and what
-  // the user expects to do before walking away.
+  // Changes are stored immediately. Flush the list timestamp on Save or exit.
   bool _dirty = false;
+  bool _closing = false;
 
-  /// Mark the editor as having unsaved work. Cheap to call repeatedly
-  /// — only triggers a rebuild on the false → true transition (so the
-  /// title bar's dirty dot appears).
   void _markDirty() {
     if (_dirty || !mounted) return;
     setState(() => _dirty = true);
@@ -122,11 +140,7 @@ class _VideoDubEditorState extends ConsumerState<VideoDubEditor> {
   // tick N+1 to land on tick N's old play call, replaying cues from zero.
   bool _ticking = false;
 
-  // Waveform cache — keyed by the video path we extracted it from, so
-  // changing videos invalidates the old peaks.
-  String? _waveformPath;
   List<double>? _waveformPeaks;
-  bool _extractingWaveform = false;
 
   late final Listenable _playbackTimelineListenable = Listenable.merge([
     _positionNotifier,
@@ -142,27 +156,23 @@ class _VideoDubEditorState extends ConsumerState<VideoDubEditor> {
     _previewPlayer = Player();
 
     _positionSub = _player.stream.position.listen((p) {
-      if (!mounted) return;
-      _position = p;
-      _positionNotifier.value = p;
-      if (_syncDub) _onVideoTick(p);
+      if (!mounted || _currentVideoPath == null || _seeking) return;
+      _positionNotifier.value = _position = p;
+      _applyA1Gating(p.inMilliseconds);
+      if (_playing && _syncDub) unawaited(_onVideoTick(p));
     });
-    _playingSub = _player.stream.playing.listen((p) async {
-      if (!mounted) return;
+    _playingSub = _player.stream.playing.listen((p) {
+      if (!mounted || _currentVideoPath == null || _playing == p) return;
       setState(() => _playing = p);
-      if (_syncDub) {
-        if (p) {
-          // Video resumed — resume whatever cue is currently active.
-          await _cuePlayer.play();
-        } else {
-          await _cuePlayer.pause();
-        }
+      if (!p) {
+        unawaited(_stopSyncedCue());
+      } else if (_syncDub && !_seeking) {
+        unawaited(_onVideoTick(_position));
       }
     });
     _durationSub = _player.stream.duration.listen((d) {
-      if (!mounted) return;
-      _duration = d;
-      _durationNotifier.value = d;
+      if (!mounted || _currentVideoPath == null) return;
+      _durationNotifier.value = _duration = d;
     });
     _previewCompletedSub = _previewPlayer.stream.completed.listen((done) {
       if (!mounted || !done) return;
@@ -172,6 +182,9 @@ class _VideoDubEditorState extends ConsumerState<VideoDubEditor> {
 
   @override
   void dispose() {
+    for (final token in _cueRenders.values.toSet()) {
+      token.cancel();
+    }
     _positionSub?.cancel();
     _playingSub?.cancel();
     _durationSub?.cancel();
@@ -193,53 +206,62 @@ class _VideoDubEditorState extends ConsumerState<VideoDubEditor> {
   }
 
   Future<void> _pauseForBackground() async {
-    await _player.pause();
-    await _cuePlayer.pause();
-    await _previewPlayer.pause();
+    await Future.wait([
+      _player.pause(),
+      _stopSyncedCue(),
+      _previewPlayer.pause(),
+    ]);
+    _updateState(() => _previewCueId = null);
   }
 
   Future<void> _syncVideo(db.VideoDubProject project) async {
     final path = project.videoPath;
-    if (path == _currentVideoPath) return;
+    if (!mounted || path == _currentVideoPath) return;
+    final generation = ++_sourceGeneration;
+    _seekGeneration++;
+    _seeking = false;
     _currentVideoPath = path;
-    if (path == null) {
-      await _player.stop();
-      return;
+    _a1Covers = null;
+    setState(() {
+      _playing = false;
+      _waveformPeaks = null;
+      _shortTracks = false;
+      _positionNotifier.value = _position = Duration.zero;
+      _durationNotifier.value = _duration = Duration.zero;
+    });
+    try {
+      await Future.wait([_stopSyncedCue(), _player.stop()]);
+      if (!mounted || generation != _sourceGeneration || path == null) return;
+      await _player.open(Media(mediaLocation(path)), play: false);
+      if (!mounted || generation != _sourceGeneration) return;
+      _applyA1Gating(0);
+      if (ref.read(platformCapabilitiesProvider).supportsFfmpegCli) {
+        unawaited(_refreshWaveform(path, generation));
+      }
+    } catch (_) {
+      if (mounted && generation == _sourceGeneration) {
+        _snack(AppLocalizations.of(context).videoImportFailed);
+      }
     }
-    await _player.open(Media(mediaLocation(path)), play: false);
-    await _player.setVolume(_muteVideoAudio ? 0 : 100);
-    unawaited(_refreshWaveform(path));
   }
 
-  /// Extract waveform peaks via the FFmpeg service. Cached per video path
-  /// so switching back and forth doesn't reprobe. Silent on failure — the
-  /// UI renders the banner when ffmpeg is unavailable, and a missing peak
-  /// list just falls back to the unadorned track.
-  Future<void> _refreshWaveform(String videoPath) async {
-    if (_waveformPath == videoPath && _waveformPeaks != null) return;
-    if (_extractingWaveform) return;
-    _extractingWaveform = true;
-    final svc = ref.read(ffmpegServiceProvider);
-    if (!await svc.isAvailable()) {
-      _extractingWaveform = false;
-      if (mounted) {
-        setState(() {
-          _waveformPath = videoPath;
-          _waveformPeaks = null;
-        });
+  // A slow probe can finish after removal or even after re-importing a
+  // different file under the same name. Only its original load may use it.
+  Future<void> _refreshWaveform(String path, int generation) async {
+    try {
+      final svc = ref.read(ffmpegServiceProvider);
+      if (!await svc.isAvailable() ||
+          !mounted ||
+          generation != _sourceGeneration) {
+        return;
       }
-      return;
+      final peaks = await svc.extractWaveformPeaks(path, bucketCount: 800);
+      if (mounted && generation == _sourceGeneration) {
+        setState(() => _waveformPeaks = peaks);
+      }
+    } catch (_) {
+      // Missing peaks do not prevent playback of the source.
     }
-    final peaks = await svc.extractWaveformPeaks(videoPath, bucketCount: 800);
-    if (!mounted) {
-      _extractingWaveform = false;
-      return;
-    }
-    setState(() {
-      _waveformPath = videoPath;
-      _waveformPeaks = peaks;
-      _extractingWaveform = false;
-    });
   }
 
   // Last A1-coverage state, so we only push a setVolume when it flips.
@@ -269,63 +291,51 @@ class _VideoDubEditorState extends ConsumerState<VideoDubEditor> {
     _player.setVolume(target);
   }
 
-  /// Called every video position tick. Two concerns:
-  ///   1. Cue-synced dub audio (A2): if the active TTS cue changed, stop
-  ///      the current dub audio and start the new cue at the right offset.
-  ///   2. A1-gated video audio: V1's own audio only plays when an A1
-  ///      clip covers the current ms. Deleting an A1 clip silences V1's
-  ///      audio in that window; splitting an A1 clip later will create
-  ///      gaps naturally.
+  Future<void> _stopSyncedCue() {
+    _cueGeneration++;
+    _activeCue = null;
+    return _cuePlayer.stop();
+  }
+
+  /// Pause, scrubbing and source changes invalidate pending loads. A seek
+  /// while paused updates the preview without starting a dubbing take.
   Future<void> _onVideoTick(Duration pos) async {
-    if (_ticking) return;
+    if (_ticking || !widget.active || _seeking || !_playing || !_syncDub) {
+      return;
+    }
+    final active = _captions.audioAt(pos.inMilliseconds);
+    if (active == _activeCue) return;
     _ticking = true;
+    final generation = ++_cueGeneration;
+    bool current() =>
+        mounted &&
+        widget.active &&
+        generation == _cueGeneration &&
+        _playing &&
+        _syncDub &&
+        !_seeking &&
+        _captions.audioAt(_position.inMilliseconds) == active;
     try {
-      final ms = pos.inMilliseconds;
-      _applyA1Gating(ms);
-
-      final cues = ref.read(subtitleCuesStreamProvider(widget.projectId)).value;
-      if (cues == null || cues.isEmpty) return;
-
-      // Find cue whose window contains current ms.
-      db.SubtitleCue? active;
-      for (final c in cues) {
-        if (ms >= c.startMs && ms < c.endMs) {
-          active = c;
-          break;
-        }
-      }
-
-      if (active?.id == _activeCueId) return;
-
-      // Cue boundary crossed — stop whatever was playing.
       await _cuePlayer.stop();
-      _activeCueId = active?.id;
-      if (active == null) {
-        if (mounted) setState(() {});
+      if (!current()) return;
+      _activeCue = active;
+      if (active == null ||
+          !await File(active.audioPath!).exists() ||
+          !current()) {
         return;
       }
-      if (active.audioPath == null) {
-        if (mounted) setState(() {});
-        return;
+      await _cuePlayer.open(
+        Media(mediaLocation(active.audioPath!)),
+        play: false,
+      );
+      if (!current()) return;
+      final offset = _position.inMilliseconds - active.startMs;
+      if (offset > 50) {
+        await _cuePlayer.seek(Duration(milliseconds: offset));
       }
-      final file = File(active.audioPath!);
-      if (!file.existsSync()) {
-        if (mounted) setState(() {});
-        return;
-      }
-      // Offset into the cue audio = how far past cue.startMs the video is.
-      final offsetMs = ms - active.startMs;
-      try {
-        await _cuePlayer.open(
-          Media(mediaLocation(active.audioPath!)),
-          play: false,
-        );
-        if (offsetMs > 50) {
-          await _cuePlayer.seek(Duration(milliseconds: offsetMs));
-        }
-        await _cuePlayer.play();
-      } catch (_) {}
-      if (mounted) setState(() {});
+      if (current()) await _cuePlayer.play();
+    } catch (_) {
+      // A missing or unreadable take should never stop the video.
     } finally {
       _ticking = false;
     }
@@ -359,6 +369,10 @@ class _VideoDubEditorState extends ConsumerState<VideoDubEditor> {
         .toList();
 
     final cues = cuesAsync.value ?? const <db.SubtitleCue>[];
+    if (_indexedCues != cues) {
+      _indexedCues = cues;
+      _captions = DubCaptions(cues);
+    }
     final clipsAsync = ref.watch(
       timelineClipsStreamProvider('videodub:${widget.projectId}'),
     );
@@ -369,14 +383,8 @@ class _VideoDubEditorState extends ConsumerState<VideoDubEditor> {
         .watch(ffmpegAvailabilityProvider)
         .maybeWhen(data: (v) => ffmpegSupported && v, orElse: () => false);
 
-    return PopScope(
-      canPop: false,
-      onPopInvokedWithResult: (didPop, _) {
-        if (!didPop) {
-          AppBackIntent.markChildHandled();
-          unawaited(_back(project));
-        }
-      },
+    return WorkspaceBackScope(
+      onBack: () => _back(project),
       child: Column(
         children: [
           _buildBar(project, bankAssets.length),
@@ -384,32 +392,22 @@ class _VideoDubEditorState extends ConsumerState<VideoDubEditor> {
           Expanded(
             child: ResizableSplitPane(
               initialLeftFraction: 0.74,
-              minPaneWidth: 280,
+              minPaneWidth: 316,
+              compactLeftLabel: AppLocalizations.of(context).uiTimeline,
+              compactLeftIcon: Icons.movie_filter_outlined,
               compactRightIcon: Icons.subtitles_rounded,
               compactRightLabel: AppLocalizations.of(context).uiSubtitles,
-              left: VerticalResizableSplitPane(
-                initialTopFraction: 0.7,
-                minPaneHeight: 160,
-                top: Column(
-                  children: [
-                    Expanded(child: _buildVideoSurface(project)),
-                    const Divider(height: 1),
-                    SizedBox(
-                      height: 64,
-                      child: AnimatedBuilder(
-                        animation: _playbackTimelineListenable,
-                        builder: (context, _) => _buildTransport(project),
-                      ),
-                    ),
-                  ],
-                ),
-                bottom: AnimatedBuilder(
-                  animation: _playbackTimelineListenable,
+              left: _mediaPanel(
+                project,
+                cues,
+                AnimatedBuilder(
+                  animation: _durationNotifier,
                   builder: (context, _) => VideoDubTimeline(
                     cues: cues,
                     clips: clips,
                     assetMap: assetMap,
                     position: _position,
+                    playhead: _positionNotifier,
                     duration: _duration,
                     selectedCueId: _selectedCueId,
                     selectedClipId: _selectedClipId,
@@ -422,56 +420,30 @@ class _VideoDubEditorState extends ConsumerState<VideoDubEditor> {
                       ref.read(selectedTabProvider.notifier).state =
                           NavTab.settings;
                     },
-                    onSeek: (d) async {
-                      await _cuePlayer.stop();
-                      _activeCueId = null;
-                      await _player.seek(d);
-                    },
-                    onTapCue: (cue) async {
-                      setState(() {
-                        _selectedCueId = cue.id;
-                        _selectedClipId = null;
-                      });
-                      await _cuePlayer.stop();
-                      _activeCueId = null;
-                      await _player.seek(Duration(milliseconds: cue.startMs));
-                    },
-                    onTapClip: (clip) async {
-                      setState(() {
+                    onSeek: _seekEditor,
+                    onTapCue: _selectCue,
+                    onTapClip: (clip) {
+                      _updateState(() {
                         _selectedClipId = clip.id;
                         _selectedCueId = null;
                       });
-                      await _player.seek(
-                        Duration(milliseconds: clip.startTimeMs),
-                      );
+                      _seekEditor(Duration(milliseconds: clip.startTimeMs));
                     },
-                    onDeleteClip: (clip) async {
-                      if (_selectedClipId == clip.id) {
-                        setState(() => _selectedClipId = null);
-                      }
-                      // NOTE: intentionally does NOT delete the file on
-                      // disk. The startup storage scan flags orphans;
-                      // the same media may be referenced by other rows
-                      // (re-imported or cue-generated).
-                      await ref
-                          .read(databaseProvider)
-                          .deleteTimelineClip(clip.id);
-                      _markDirty();
-                    },
+                    onDeleteClip: (clip) => _removeClip(project, clip),
+                    importing: _importingMedia,
+                    busy: _mediaBusy,
                     onImport: (kind) => _importMedia(project, kind, clips),
-                    onMoveCue: (cue, newStartMs) => _moveCueTo(cue, newStartMs),
+                    onMoveCue: _mediaBusy ? null : _moveCueTo,
                     v1Occupied: clips.any((c) => c.laneIndex == DubLanes.v1),
                     a1Muted: _muteVideoAudio,
-                    onToggleA1Mute: () async {
-                      setState(() => _muteVideoAudio = !_muteVideoAudio);
-                      _a1Covers = null;
-                      _applyA1Gating(_position.inMilliseconds);
-                    },
+                    onToggleA1Mute: project.videoPath == null
+                        ? null
+                        : _toggleOriginal,
                   ),
                 ),
               ),
               rightBuilder: (_) =>
-                  _buildSubtitlePanel(project, cues, bankAssets, assetMap),
+                  _buildSubtitlePanel(project, cues, bankAssets),
             ),
           ),
         ],

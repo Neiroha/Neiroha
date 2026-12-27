@@ -34,7 +34,7 @@ class SettingsSectionRail extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    return Container(
+    return Material(
       color: context.colors.sidebar,
       child: Column(
         children: [
@@ -165,37 +165,70 @@ class SettingsCompactPicker extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final l10n = AppLocalizations.of(context);
-    return Container(
+    return Material(
       color: context.colors.panel,
-      padding: const EdgeInsets.fromLTRB(16, 16, 16, 12),
-      child: Column(
-        crossAxisAlignment: CrossAxisAlignment.start,
-        children: [
-          Text(
-            l10n.settingsTitle,
-            style: Theme.of(
-              context,
-            ).textTheme.titleLarge?.copyWith(fontWeight: FontWeight.bold),
-          ),
-          const SizedBox(height: 12),
-          SingleChildScrollView(
-            scrollDirection: Axis.horizontal,
-            child: Row(
-              children: [
-                for (final section in SettingsSection.values) ...[
-                  ChoiceChip(
-                    selected: selected == section,
-                    avatar: Icon(section.icon, size: 16),
-                    label: Text(section.localizedLabel(l10n)),
-                    onSelected: (_) => onSelected(section),
+      child: Padding(
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
+        child: LayoutBuilder(
+          builder: (context, box) {
+            if (box.maxWidth < MediaQuery.textScalerOf(context).scale(520)) {
+              return Row(
+                children: [
+                  Expanded(
+                    child: DropdownButton<SettingsSection>(
+                      underline: const SizedBox.shrink(),
+                      isExpanded: true,
+                      itemHeight: null,
+                      value: selected,
+                      items: [
+                        for (final section in SettingsSection.values)
+                          DropdownMenuItem(
+                            value: section,
+                            child: Row(
+                              children: [
+                                Icon(section.icon, size: 18),
+                                const SizedBox(width: 10),
+                                Expanded(
+                                  child: Text(
+                                    section.localizedLabel(l10n),
+                                    overflow: TextOverflow.ellipsis,
+                                    maxLines: 1,
+                                  ),
+                                ),
+                              ],
+                            ),
+                          ),
+                      ],
+                      onChanged: (next) {
+                        if (next != null) onSelected(next);
+                      },
+                    ),
                   ),
                   const SizedBox(width: 8),
+                  const _AiServicesLink(compact: true),
                 ],
-                const _AiServicesLink(compact: true),
-              ],
-            ),
-          ),
-        ],
+              );
+            }
+            return SingleChildScrollView(
+              scrollDirection: Axis.horizontal,
+              child: Row(
+                children: [
+                  for (final section in SettingsSection.values) ...[
+                    ChoiceChip(
+                      selected: selected == section,
+                      showCheckmark: false,
+                      avatar: Icon(section.icon, size: 16),
+                      label: Text(section.localizedLabel(l10n)),
+                      onSelected: (_) => onSelected(section),
+                    ),
+                    const SizedBox(width: 8),
+                  ],
+                  const _AiServicesLink(compact: true),
+                ],
+              ),
+            );
+          },
+        ),
       ),
     );
   }
@@ -250,7 +283,10 @@ class SettingsSectionContent extends ConsumerWidget {
       child: ConstrainedBox(
         constraints: const BoxConstraints(maxWidth: _settingsContentMaxWidth),
         child: ListView(
-          padding: const EdgeInsets.fromLTRB(24, 0, 24, 32),
+          key: PageStorageKey(section),
+          padding: MediaQuery.sizeOf(context).width < 480
+              ? const EdgeInsets.fromLTRB(10, 0, 10, 24)
+              : const EdgeInsets.fromLTRB(24, 0, 24, 32),
           children: [
             _SettingsPageHeader(section: section),
             const SizedBox(height: 8),
@@ -309,6 +345,15 @@ class _AiServicesLink extends ConsumerWidget {
     final l10n = AppLocalizations.of(context);
     void open() =>
         ref.read(selectedTabProvider.notifier).state = NavTab.providers;
+    if (compact &&
+        MediaQuery.sizeOf(context).width <
+            MediaQuery.textScalerOf(context).scale(440)) {
+      return IconButton(
+        tooltip: l10n.navProviders,
+        onPressed: open,
+        icon: const Icon(Icons.dns_rounded, size: 20),
+      );
+    }
     if (compact) {
       return ActionChip(
         avatar: const Icon(Icons.dns_rounded, size: 16),

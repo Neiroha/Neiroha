@@ -64,6 +64,31 @@ void main() {
       expect(retiringDescriptor(c, 'gpt-realtime-2.1-mini'), isNull);
     });
 
+    test('dated snapshots retire with their model', () {
+      final c = connectionForProvider(_openai);
+      for (final id in [
+        'gpt-4o-mini-tts-2025-12-15',
+        'gpt-4o-mini-tts-2025-03-20',
+      ]) {
+        expect(retiringDescriptor(c, id)?.shutdownAt, '2027-01-06', reason: id);
+      }
+      expect(retiringDescriptor(c, 'gpt-realtime-2.1-2026-05-01'), isNull);
+    });
+
+    test('the compatible adapter retires only on api.openai.com', () {
+      final official = _openai.copyWith(adapterType: 'openaiCompatible');
+      final gateway = official.copyWith(baseUrl: 'http://127.0.0.1:8000/v1');
+      final uses = findRetiringUses([official], [_asset('a', model: 'tts-1')]);
+      expect(uses, hasLength(1));
+      // It has no Realtime, so there is nothing to move to in place.
+      expect(uses.single.move(AiPlatform.desktop), isNull);
+      expect(
+        findRetiringUses([gateway], [_asset('a', model: 'tts-1')]),
+        isEmpty,
+      );
+      expect(providerRetirement(gateway, const []), isNull);
+    });
+
     test('days left count calendar days', () {
       expect(daysUntil('2027-01-06', DateTime(2026, 11, 24, 23, 59)), 43);
       expect(daysUntil('2027-01-06', DateTime(2027, 1, 7)), -1);
@@ -107,8 +132,11 @@ void main() {
       );
     });
 
-    test('the web has no replacement: Realtime needs a native socket', () {
-      expect(replacementFor(_openai, model, platform: AiPlatform.web), isNull);
+    test('the web moves to Realtime too, over a browser WebSocket', () {
+      expect(
+        replacementFor(_openai, model, platform: AiPlatform.web)!.model,
+        'gpt-realtime-2.1-mini',
+      );
       expect(
         aiPlatformOf(const PlatformCapabilities(NeirohaPlatform.web)),
         AiPlatform.web,
@@ -161,8 +189,30 @@ void main() {
       ),
       isEmpty,
     );
-    // The web leaves everything for a manual change.
-    expect(await migrateRetiring(database, uses, platform: AiPlatform.web), 0);
+  });
+
+  test('a retiring default moves without any character', () async {
+    final database = db.AppDatabase.forTesting(NativeDatabase.memory());
+    addTearDown(database.close);
+    await database.insertProvider(_openai.toCompanion(false));
+    final row = (await database.getAllProviders()).firstWhere(
+      (p) => p.id == 'openai',
+    );
+    expect(providerRetirement(row, const [])!.affected, isTrue);
+    expect(
+      await migrateRetiring(
+        database,
+        const [],
+        platform: AiPlatform.desktop,
+        defaults: [row],
+      ),
+      0,
+    );
+    final moved = (await database.getAllProviders()).firstWhere(
+      (p) => p.id == 'openai',
+    );
+    expect(moved.defaultModelName, 'gpt-realtime-2.1-mini');
+    expect(providerRetirement(moved, const [])!.affected, isFalse);
   });
 
   testWidgets('banner counts affected characters and can be dismissed', (

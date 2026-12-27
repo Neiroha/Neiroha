@@ -1,3 +1,4 @@
+import 'dart:async';
 import 'dart:convert';
 
 import 'package:neiroha/data/services/synthesis/synthesis_service.dart';
@@ -29,17 +30,13 @@ import 'package:neiroha/presentation/theme/app_font.dart';
 import 'package:neiroha/server/api_server.dart';
 import 'package:neiroha/presentation/theme/app_theme_mode.dart';
 
+part 'app_language.dart';
+
 /// Single database instance for the app.
 final databaseProvider = Provider<AppDatabase>((ref) {
   final db = AppDatabase();
   ref.onDispose(() => db.close());
   return db;
-});
-
-/// Current app display locale. Persisted in AppSettings via
-/// [AppLocaleSettings.localeKey] and watched by MaterialApp.
-final appLocaleProvider = StateProvider<Locale>((ref) {
-  return AppLocaleSettings.defaultLocale;
 });
 
 /// Current app font mode. Persisted in AppSettings via
@@ -353,6 +350,11 @@ final novelSegmentsStreamProvider =
       return db.watchNovelSegments(projectId);
     });
 
+final novelReadingProvider = StreamProvider.autoDispose
+    .family<NovelReadingState, String>(
+      (ref, id) => ref.watch(databaseProvider).watchNovelReading(id),
+    );
+
 /// Dialog TTS projects stream.
 final dialogTtsProjectsStreamProvider = StreamProvider((ref) {
   final db = ref.watch(databaseProvider);
@@ -365,6 +367,11 @@ final dialogTtsLinesStreamProvider =
       final db = ref.watch(databaseProvider);
       return db.watchDialogTtsLines(projectId);
     });
+
+final dialogMixStreamProvider = StreamProvider.autoDispose
+    .family<AudioMergeOptions, String>(
+      (ref, projectId) => ref.watch(databaseProvider).watchDialogMix(projectId),
+    );
 
 /// Video Dub projects stream (dubbing workstation projects).
 final videoDubProjectsStreamProvider = StreamProvider((ref) {

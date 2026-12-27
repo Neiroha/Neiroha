@@ -1,396 +1,242 @@
 import 'dart:io';
+import 'dart:math' as math;
 
-import 'package:file_picker/file_picker.dart';
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
-import 'package:neiroha/presentation/actions/file_dialogs.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:neiroha/data/database/app_database.dart' as db;
+import 'package:neiroha/data/services/browser_audio/audio_mixer.dart';
+import 'package:neiroha/data/services/browser_audio/browser_audio_decoder.dart';
+import 'package:neiroha/data/services/browser_audio/browser_audio_edit.dart';
+import 'package:neiroha/data/services/video_dub_export.dart';
 import 'package:neiroha/data/services/video_dub_mix.dart';
+import 'package:neiroha/data/storage/ffmpeg_service.dart';
 import 'package:neiroha/l10n/generated/app_localizations.dart';
+import 'package:neiroha/presentation/actions/file_dialogs.dart';
 import 'package:neiroha/presentation/widgets/export_progress.dart';
+import 'package:neiroha/presentation/widgets/video_dub/export_dialog.dart';
 import 'package:neiroha/presentation/widgets/video_dub/tracks.dart';
 import 'package:neiroha/providers/app_providers.dart';
 import 'package:path/path.dart' as p;
-import 'package:neiroha/data/services/browser_audio/browser_audio_decoder.dart';
-import 'package:neiroha/data/services/browser_audio/browser_audio_edit.dart';
-import 'package:neiroha/data/services/browser_audio/audio_mixer.dart';
-import 'package:neiroha/data/services/browser_audio/decoded_audio.dart';
 
-/// Mux the project into a single MP4: V1 video + (optional) original
-/// audio + every generated TTS cue + every imported A3 audio clip,
-/// each delayed to its start time. Image clips on V2 and A1 gating
-/// are deliberately skipped — see plan.md candidate (7).
-///
-/// The caller owns the "exporting" UI flag — flip it before/after.
-Future<void> exportVideoDubVideo({
+Future<DubSourceTrack> _track(
+  String? source,
+  FFmpegService ffmpeg,
+  bool browser,
+) async {
+  if (source == null) return DubSourceTrack.none;
+  if (!await File(source).exists()) return DubSourceTrack.missing;
+  if (!browser && await ffmpeg.hasAudioStream(source) == false) {
+    return DubSourceTrack.silent;
+  }
+  return DubSourceTrack.available;
+}
+
+/// The preview, audio-only export and video export share one snapshot of
+/// the A2 cues and A3 clips. Keep the original soundtrack optional.
+Future<void> exportVideoDubMedia({
   required BuildContext context,
   required WidgetRef ref,
   required db.VideoDubProject project,
   required List<db.SubtitleCue> cues,
   required List<db.TimelineClip> clips,
+  required bool video,
   required bool muteVideoAudio,
   required Duration playerDuration,
 }) async {
-  final src = project.videoPath;
-  if (src == null) return;
-  if (!File(src).existsSync()) {
-    _snack(context, AppLocalizations.of(context).uiSourceVideoMissingOnDisk);
-    return;
-  }
-  final exportDubbedVideoTitle = AppLocalizations.of(
-    context,
-  ).uiExportDubbedVideo;
-  final chooseExportFolderTitle = AppLocalizations.of(
-    context,
-  ).uiChooseExportFolder;
-  final exportingVideoTaskLabel = AppLocalizations.of(context).uiExportingVideo;
-  final capabilities = ref.read(platformCapabilitiesProvider);
-  if (!capabilities.supportsLocalVideoExport) {
-    _snack(
-      context,
-      AppLocalizations.of(
-        context,
-      ).uiFFmpegUnavailableOnPlatform(capabilities.platformLabel),
-    );
+  final l = AppLocalizations.of(context);
+  final caps = ref.read(platformCapabilitiesProvider);
+  final browser = caps.isWeb && !video && canDecodeAudioInBrowser;
+  if (video
+      ? !caps.supportsLocalVideoExport
+      : !browser && !caps.supportsLocalAudioMuxing) {
+    _snack(context, l.uiFFmpegUnavailableOnPlatform(caps.platformLabel));
     return;
   }
   final ffmpeg = ref.read(ffmpegServiceProvider);
-  if (!await ffmpeg.isAvailable()) {
-    if (!context.mounted) return;
-    _snack(
-      context,
-      AppLocalizations.of(
-        context,
-      ).uiFFmpegIsRequiredForExportConfigureItInSettings2,
-    );
-    return;
-  }
-
-  final overlays = <DubAudioOverlay>[
-    for (final c in cues)
-      if (c.audioPath != null && File(c.audioPath!).existsSync())
-        DubAudioOverlay(path: c.audioPath!, startMs: c.startMs),
-    for (final c in clips)
-      if (c.laneIndex == DubLanes.a3 && File(c.audioPath).existsSync())
-        DubAudioOverlay(path: c.audioPath, startMs: c.startTimeMs),
-  ];
-
-  final defaultName = '${safeFileStem(project.name)}_dubbed.mp4';
-  String? outPath;
+  final settings = ref.read(exportPrefsServiceProvider);
   try {
-    outPath = await pickSavePath(
-      dialogTitle: exportDubbedVideoTitle,
-      fileName: defaultName,
-      type: FileType.video,
-    );
-  } catch (_) {
-    // Some platforms don't implement saveFile — fall back to picking a
-    // directory and synthesising the filename ourselves.
-    final dir = await pickExportDirectory(dialogTitle: chooseExportFolderTitle);
-    if (dir != null && dir.isNotEmpty) {
-      outPath = p.join(dir, defaultName);
-    }
-  }
-  if (outPath == null || outPath.isEmpty) return;
-  if (!outPath.toLowerCase().endsWith('.mp4')) outPath = '$outPath.mp4';
-
-  final ffmpegPath = await ffmpeg.resolvePath();
-  final prefs = await ref.read(exportPrefsServiceProvider).load();
-  final args = buildDubVideoExportArgs(
-    videoPath: src,
-    includeOriginalAudio: !muteVideoAudio,
-    overlays: overlays,
-    outPath: outPath,
-    videoCodec: prefs.videoFfmpegCodec,
-    audioCodec: prefs.videoAudioFfmpegCodec,
-  );
-  try {
-    // Total duration for the progress bar — prefer the live media_kit
-    // duration; fall back to the longest overlay end if the player
-    // hasn't probed yet.
-    var totalMs = playerDuration.inMilliseconds;
-    if (totalMs <= 0) {
-      for (final o in overlays) {
-        if (o.startMs > totalMs) totalMs = o.startMs;
+    if (!browser && !await ffmpeg.isAvailable()) {
+      if (context.mounted) {
+        _snack(context, l.uiFFmpegIsRequiredForExportConfigureItInSettings2);
       }
+      return;
     }
+    final source = project.videoPath;
+    final track = await _track(source, ffmpeg, browser);
     if (!context.mounted) return;
-    final result = await runFfmpegWithProgress(
+    if (video && (source == null || track == DubSourceTrack.missing)) {
+      _snack(context, l.uiSourceVideoMissingOnDisk);
+      return;
+    }
+    final defaults = await settings.load();
+    final audio = await DubAudioPlan.collect(
+      cues,
+      clips.where((c) => c.laneIndex == DubLanes.a3),
+    );
+    if (!context.mounted) return;
+    if (!video && audio.overlays.isEmpty && track != DubSourceTrack.available) {
+      _snack(context, l.uiNothingToExportNoGeneratedTTSA3AudioOrUnmutedV1);
+      return;
+    }
+    final stem = safeFileStem(project.name);
+    final choice = await showDialog<DubExportChoice>(
       context: context,
-      ffmpegPath: ffmpegPath,
-      args: args,
-      totalDurationMs: totalMs,
-      taskLabel: exportingVideoTaskLabel,
+      builder: (_) => DubExportDialog(
+        kind: video ? DubExportKind.video : DubExportKind.audio,
+        name: video ? '${stem}_dubbed' : '${stem}_dub',
+        cueCount: cues.length,
+        plan: audio,
+        browser: browser,
+        muted: muteVideoAudio,
+        track: track,
+        audioFormat: defaults.audioFormat,
+      ),
+    );
+    if (choice == null || !context.mounted) return;
+    final dir = await pickExportDirectory(dialogTitle: l.uiChooseExportFolder);
+    if (dir == null || dir.isEmpty || !context.mounted) return;
+    final prefs = defaults.copyWith(audioFormat: choice.audioFormat);
+    final original = choice.original ? source : null;
+    final totalMs = math.max(
+      audio.endMs,
+      video || choice.original ? playerDuration.inMilliseconds : 0,
+    );
+    final subtitles = choice.subtitles ? cuesToSrt(cues) : null;
+    final output = await renderDubExport(
+      parent: Directory(dir),
+      name: choice.name,
+      extension: video ? '.mp4' : prefs.audioExtension,
+      subtitles: subtitles,
+      render: (path) async {
+        if (!context.mounted) return false;
+        if (browser) {
+          return _renderInBrowser(context, audio.overlays, original, path);
+        }
+        final ffmpegPath = await ffmpeg.resolvePath();
+        final profile = original == null && audio.overlays.isEmpty
+            ? const DubMixFilters()
+            : await DubMixFilters.probe(ffmpegPath);
+        if (!context.mounted) return false;
+        final args = video
+            ? buildDubVideoExportArgs(
+                videoPath: source!,
+                includeOriginalAudio: choice.original,
+                profile: profile,
+                overlays: audio.overlays,
+                outPath: path,
+                videoCodec: prefs.videoFfmpegCodec,
+                audioCodec: prefs.videoAudioFfmpegCodec,
+              )
+            : buildDubAudioExportArgs(
+                sourceVideoPath: original,
+                profile: profile,
+                overlays: audio.overlays,
+                outPath: path,
+                audioCodec: prefs.audioFfmpegCodec,
+              );
+        final result = await runFfmpegWithProgress(
+          context: context,
+          ffmpegPath: ffmpegPath,
+          args: args,
+          totalDurationMs: totalMs,
+          taskLabel: video ? l.uiExportingVideo : l.uiExportingAudio,
+        );
+        if (result.cancelled) return false;
+        if (!result.success) throw Exception(result.stderrTail);
+        return true;
+      },
     );
     if (!context.mounted) return;
-    if (result.success) {
-      // Default behaviour: write a sidecar .srt next to the .mp4 so
-      // downstream players (and Premiere/DaVinci/VLC) pick it up
-      // automatically. Soft-muxing with `-c:s mov_text` would only
-      // benefit MP4-aware players and would force re-encoding any
-      // non-MP4 container the user types into the save dialog.
-      final srtPath = _replaceExtension(outPath, '.srt');
-      String? sidecarErr;
-      try {
-        await File(srtPath).writeAsString(cuesToSrt(cues));
-      } catch (e) {
-        sidecarErr = '$e';
-      }
-      if (!context.mounted) return;
-      await showExportSuccessDialog(
-        context: context,
-        filePath: outPath,
-        extraNote: sidecarErr == null
-            ? AppLocalizations.of(
-                context,
-              ).uiSRTSidecarWrittenTo(p.basename(srtPath))
-            : AppLocalizations.of(context).uiSidecarSRTFailed(sidecarErr),
-      );
-    } else if (result.cancelled) {
-      _snack(context, AppLocalizations.of(context).uiExportCancelled);
-    } else {
-      _snack(
-        context,
-        AppLocalizations.of(context).uiExportFailed(result.stderrTail),
-      );
+    if (output == null) {
+      _snack(context, l.uiExportCancelled);
+      return;
     }
+    await showExportSuccessDialog(
+      context: context,
+      filePath: output,
+      extraNote: subtitles == null
+          ? null
+          : l.uiSRTSidecarWrittenTo(p.basename(p.setExtension(output, '.srt'))),
+    );
   } catch (e) {
-    if (context.mounted) {
-      _snack(context, AppLocalizations.of(context).uiExportFailed(e));
-    }
+    if (context.mounted) _snack(context, l.uiExportFailed(e));
   }
 }
 
-/// Audio-only export: subtitles' generated TTS + A3 imports + (if not
-/// muted) the original video's audio, mixed onto a single WAV. Lets
-/// the user mux the dubbed audio back over the video in another tool
-/// (Premiere, DaVinci, Audacity, …).
-Future<void> exportVideoDubAudio({
-  required BuildContext context,
-  required WidgetRef ref,
-  required db.VideoDubProject project,
-  required List<db.SubtitleCue> cues,
-  required List<db.TimelineClip> clips,
-  required bool muteVideoAudio,
-  required Duration playerDuration,
-}) async {
-  final exportDubbedAudioTitle = AppLocalizations.of(
-    context,
-  ).uiExportDubbedAudio;
-  final chooseExportFolderTitle = AppLocalizations.of(
-    context,
-  ).uiChooseExportFolder;
-  final exportingAudioTaskLabel = AppLocalizations.of(context).uiExportingAudio;
-  final nothingToExportMessage = AppLocalizations.of(
-    context,
-  ).uiNothingToExportNoGeneratedTTSA3AudioOrUnmutedV1;
-  final capabilities = ref.read(platformCapabilitiesProvider);
-  // Browsers mix with Web Audio decoding and write a WAV.
-  final inBrowser = capabilities.isWeb && canDecodeAudioInBrowser;
-  if (!inBrowser && !capabilities.supportsLocalAudioMuxing) {
-    _snack(
-      context,
-      AppLocalizations.of(
-        context,
-      ).uiFFmpegUnavailableOnPlatform(capabilities.platformLabel),
-    );
-    return;
-  }
-  final ffmpeg = ref.read(ffmpegServiceProvider);
-  if (!inBrowser && !await ffmpeg.isAvailable()) {
-    if (!context.mounted) return;
-    _snack(
-      context,
-      AppLocalizations.of(
-        context,
-      ).uiFFmpegIsRequiredForExportConfigureItInSettings2,
-    );
-    return;
-  }
-
-  final overlays = <DubAudioOverlay>[
-    for (final c in cues)
-      if (c.audioPath != null && File(c.audioPath!).existsSync())
-        DubAudioOverlay(path: c.audioPath!, startMs: c.startMs),
-    for (final c in clips)
-      if (c.laneIndex == DubLanes.a3 && File(c.audioPath).existsSync())
-        DubAudioOverlay(path: c.audioPath, startMs: c.startTimeMs),
-  ];
-
-  // Original video audio is opt-in: include it only when the user
-  // hasn't muted it AND we actually have a source video.
-  final src = project.videoPath;
-  final includeOriginal =
-      !muteVideoAudio && src != null && File(src).existsSync();
-
-  if (overlays.isEmpty && !includeOriginal) {
-    if (!context.mounted) return;
-    _snack(context, nothingToExportMessage);
-    return;
-  }
-
-  final prefs = await ref.read(exportPrefsServiceProvider).load();
-  final ext = inBrowser ? '.wav' : prefs.audioExtension;
-  final defaultName = '${safeFileStem(project.name)}_dub$ext';
-  String? outPath;
-  try {
-    outPath = await pickSavePath(
-      dialogTitle: exportDubbedAudioTitle,
-      fileName: defaultName,
-      type: FileType.audio,
-    );
-  } catch (_) {
-    final dir = await pickExportDirectory(dialogTitle: chooseExportFolderTitle);
-    if (dir != null && dir.isNotEmpty) outPath = p.join(dir, defaultName);
-  }
-  if (outPath == null || outPath.isEmpty) return;
-  if (!outPath.toLowerCase().endsWith(ext)) outPath = '$outPath$ext';
-
-  if (inBrowser) {
-    if (!context.mounted) return;
-    await _exportDubAudioInBrowser(
-      context,
-      overlays: overlays,
-      originalPath: includeOriginal ? src : null,
-      outPath: outPath,
-      taskLabel: exportingAudioTaskLabel,
-    );
-    return;
-  }
-
-  final ffmpegPath = await ffmpeg.resolvePath();
-  final args = buildDubAudioExportArgs(
-    sourceVideoPath: includeOriginal ? src : null,
-    overlays: overlays,
-    outPath: outPath,
-    audioCodec: prefs.audioFfmpegCodec,
-  );
-  try {
-    // Approximate total duration for the progress bar — longest
-    // overlay end, plus the source video's length if it's mixed in.
-    var totalMs = 0;
-    for (final o in overlays) {
-      if (o.startMs > totalMs) totalMs = o.startMs;
-    }
-    if (includeOriginal && playerDuration.inMilliseconds > totalMs) {
-      totalMs = playerDuration.inMilliseconds;
-    }
-    if (!context.mounted) return;
-    final result = await runFfmpegWithProgress(
-      context: context,
-      ffmpegPath: ffmpegPath,
-      args: args,
-      totalDurationMs: totalMs,
-      taskLabel: exportingAudioTaskLabel,
-    );
-    if (!context.mounted) return;
-    if (result.success) {
-      await showExportSuccessDialog(context: context, filePath: outPath);
-    } else if (result.cancelled) {
-      _snack(context, AppLocalizations.of(context).uiExportCancelled);
-    } else {
-      _snack(
-        context,
-        AppLocalizations.of(context).uiAudioExportFailed(result.stderrTail),
-      );
-    }
-  } catch (e) {
-    if (context.mounted) {
-      _snack(context, AppLocalizations.of(context).uiAudioExportFailed(e));
-    }
-  }
-}
-
-/// Batch-export the project's cues as an SRT plus a folder of the
-/// generated TTS audio files. Lets the user feed the dubbing material
-/// into another tool (Premiere, DaVinci, Audacity, …) without needing
-/// this app to mux the final cut.
+/// Download a single ZIP on the web, or leave the folder next to the
+/// user's other exports. Report actual copies even if a file disappeared.
 Future<void> exportVideoDubSubtitlesAndTts({
   required BuildContext context,
   required db.VideoDubProject project,
   required List<db.SubtitleCue> cues,
 }) async {
   if (cues.isEmpty) return;
-  final dir = await pickExportDirectory(
-    dialogTitle: AppLocalizations.of(
-      context,
-    ).uiChooseExportFolderForSubtitlesTTSFiles,
-  );
-  if (dir == null || dir.isEmpty) return;
-
-  final stem = safeFileStem(project.name);
-  final outDir = Directory(p.join(dir, '${stem}_export'));
-  final ttsDir = Directory(p.join(outDir.path, 'tts'));
+  final l = AppLocalizations.of(context);
   try {
-    await outDir.create(recursive: true);
-    await ttsDir.create(recursive: true);
-
-    // Write SRT.
-    final srtBuf = StringBuffer();
-    // SRT generation lives in cuesToSrt — same format as the
-    // sidecar produced alongside Export Video.
-    srtBuf.write(cuesToSrt(cues));
-    await File(
-      p.join(outDir.path, '$stem.srt'),
-    ).writeAsString(srtBuf.toString());
-
-    // Copy TTS audio files alongside, named so they sort by cue order.
-    var copied = 0;
-    var missing = 0;
-    for (var i = 0; i < cues.length; i++) {
-      final c = cues[i];
-      if (c.audioPath == null) {
-        missing++;
-        continue;
-      }
-      final src = File(c.audioPath!);
-      if (!src.existsSync()) {
-        missing++;
-        continue;
-      }
-      final ext = p.extension(c.audioPath!);
-      final ord = (i + 1).toString().padLeft(3, '0');
-      final destName = 'cue_${ord}_${_msToFilename(c.startMs)}$ext';
-      await src.copy(p.join(ttsDir.path, destName));
-      copied++;
+    final plan = await DubAudioPlan.collect(cues, const []);
+    if (!context.mounted) return;
+    final choice = await showDialog<DubExportChoice>(
+      context: context,
+      builder: (_) => DubExportDialog(
+        kind: DubExportKind.bundle,
+        name: safeFileStem(project.name),
+        cueCount: cues.length,
+        plan: plan,
+        browser: kIsWeb,
+      ),
+    );
+    if (choice == null || !context.mounted) return;
+    final dir = await pickExportDirectory(
+      dialogTitle: l.uiChooseExportFolderForSubtitlesTTSFiles,
+    );
+    if (dir == null || dir.isEmpty || !context.mounted) return;
+    DubBundle? result;
+    await runTaskWithProgress(
+      context: context,
+      taskLabel: l.videoBundleProgress,
+      task: (report, cancelled) async {
+        result = await writeDubBundle(
+          parent: Directory(dir),
+          name: choice.name,
+          cues: cues,
+          report: report,
+          cancelled: cancelled,
+        );
+      },
+    );
+    final bundle = result;
+    if (bundle == null) {
+      if (context.mounted) _snack(context, l.uiExportCancelled);
+      return;
     }
-
-    // Manifest: cue → file mapping in case the consumer wants to
-    // script timing without re-parsing the SRT.
-    final manifest = StringBuffer()
-      ..writeln('# Cue manifest — start_ms\tend_ms\tfile\ttext');
-    for (var i = 0; i < cues.length; i++) {
-      final c = cues[i];
-      final file = c.audioPath == null
-          ? '-'
-          : 'tts/cue_${(i + 1).toString().padLeft(3, '0')}_${_msToFilename(c.startMs)}${p.extension(c.audioPath!)}';
-      final text = c.cueText.replaceAll('\t', ' ').replaceAll('\n', ' ');
-      manifest.writeln('${c.startMs}\t${c.endMs}\t$file\t$text');
-    }
-    await File(
-      p.join(outDir.path, 'manifest.tsv'),
-    ).writeAsString(manifest.toString());
-    // Browsers zip the folder and download it.
-    await deliverExport(outDir.path, archiveName: '${stem}_export');
-
-    if (context.mounted) {
-      final l10n = AppLocalizations.of(context);
-      _snack(
-        context,
-        missing > 0
-            ? l10n.uiExportedCuesAudioFilesToMissing(
-                cues.length,
-                copied,
-                outDir.path,
-                missing,
-              )
-            : l10n.uiExportedCuesAudioFilesTo(cues.length, copied, outDir.path),
+    final summary = l.videoBundleDone(
+      cues.length,
+      bundle.copied,
+      bundle.missing,
+    );
+    if (kIsWeb) {
+      final delivered = await deliverExport(
+        bundle.folder.path,
+        archiveName: choice.name,
+      );
+      if (context.mounted) {
+        _snack(
+          context,
+          delivered
+              ? '${l.webDownloadStarted('${choice.name}.zip')}\n$summary'
+              : l.webExportMissing,
+        );
+      }
+    } else if (context.mounted) {
+      await showExportSuccessDialog(
+        context: context,
+        filePath: bundle.folder.path,
+        extraNote: summary,
       );
     }
   } catch (e) {
-    if (context.mounted) {
-      _snack(context, AppLocalizations.of(context).uiExportFailed(e));
-    }
+    if (context.mounted) _snack(context, l.uiExportFailed(e));
   }
 }
 
@@ -398,55 +244,34 @@ void _snack(BuildContext context, String msg) {
   ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(msg)));
 }
 
-/// Swap a path's extension. `foo.mp4` → `_replaceExtension(_, '.srt')`
-/// → `foo.srt`. If the path has no extension, appends.
-String _replaceExtension(String path, String newExt) {
-  final dot = path.lastIndexOf('.');
-  final slash = path.lastIndexOf(RegExp(r'[/\\]'));
-  if (dot <= slash) return '$path$newExt';
-  return '${path.substring(0, dot)}$newExt';
-}
-
-String _msToFilename(int ms) {
-  // mm-ss-mmm — sortable, filesystem-safe.
-  final d = Duration(milliseconds: ms);
-  final m = d.inMinutes;
-  final s = d.inSeconds.remainder(60);
-  final msR = d.inMilliseconds.remainder(1000);
-  String two(int n) => n.toString().padLeft(2, '0');
-  return '${two(m)}-${two(s)}-${msR.toString().padLeft(3, '0')}';
-}
-
-/// Mixes the dubbed lines (and the video's own track) in the browser.
-Future<void> _exportDubAudioInBrowser(
-  BuildContext context, {
-  required List<DubAudioOverlay> overlays,
-  required String? originalPath,
-  required String outPath,
-  required String taskLabel,
-}) async {
-  final messenger = ScaffoldMessenger.of(context);
-  final l10n = AppLocalizations.of(context);
-  messenger.showSnackBar(SnackBar(content: Text(taskLabel)));
-  try {
+Future<bool> _renderInBrowser(
+  BuildContext context,
+  List<DubAudioOverlay> overlays,
+  String? original,
+  String path,
+) => runTaskWithProgress(
+  context: context,
+  taskLabel: AppLocalizations.of(context).uiExportingAudio,
+  task: (report, cancelled) async {
     const rate = 48000;
-    Future<DecodedAudio> decode(String path) async =>
-        decodeAudioInBrowser(await File(path).readAsBytes(), sampleRate: rate);
-    final clips = <PlacedAudio>[
-      if (originalPath != null) (audio: await decode(originalPath), startMs: 0),
-      for (final o in overlays)
-        (audio: await decode(o.path), startMs: o.startMs),
+    final inputs = [
+      if (original != null) DubAudioOverlay(path: original, startMs: 0),
+      ...overlays,
     ];
+    final clips = <PlacedAudio>[];
+    for (final input in inputs) {
+      if (cancelled()) return;
+      final audio = await decodeAudioInBrowser(
+        await File(input.path).readAsBytes(),
+        sampleRate: rate,
+      );
+      clips.add((audio: audio, startMs: input.startMs));
+      report(clips.length / (inputs.length + 1));
+    }
+    if (cancelled()) return;
     await File(
-      outPath,
+      path,
     ).writeAsBytes(encodeWav(mixAudio(clips, sampleRate: rate)), flush: true);
-    messenger.hideCurrentSnackBar();
-    if (!context.mounted) return;
-    await showExportSuccessDialog(context: context, filePath: outPath);
-  } catch (e) {
-    messenger.hideCurrentSnackBar();
-    messenger.showSnackBar(
-      SnackBar(content: Text(l10n.uiAudioExportFailed(e))),
-    );
-  }
-}
+    report(1);
+  },
+);

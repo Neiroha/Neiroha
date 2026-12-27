@@ -78,14 +78,8 @@ class _PhaseTtsScreenState extends ConsumerState<PhaseTtsScreen> {
     if (_selectedProjectId == null) {
       return _buildProjectListScreen();
     }
-    return PopScope(
-      canPop: false,
-      onPopInvokedWithResult: (didPop, _) {
-        if (!didPop) {
-          AppBackIntent.markChildHandled();
-          unawaited(_backActiveProject());
-        }
-      },
+    return WorkspaceBackScope(
+      onBack: _backActiveProject,
       child: _buildProjectContent(),
     );
   }

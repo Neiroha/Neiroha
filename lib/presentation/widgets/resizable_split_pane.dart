@@ -286,14 +286,8 @@ class ResizableSplitPaneState extends State<ResizableSplitPane> {
 
   Widget _buildCompact(BoxConstraints constraints) {
     if (_collapsed == true) {
-      return PopScope(
-        canPop: false,
-        onPopInvokedWithResult: (didPop, _) {
-          if (!didPop) {
-            AppBackIntent.markChildHandled();
-            _goBackFromRight();
-          }
-        },
+      return WorkspaceBackScope(
+        onBack: _goBackFromRight,
         child: Stack(
           children: [
             widget.rightBuilder(_goBackFromRight),

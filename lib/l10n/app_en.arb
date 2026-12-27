@@ -1103,6 +1103,126 @@
   },
   "phaseNoAudioToPlay": "No generated audio to play.",
   "dialogLineFallback": "Line",
+  "dialogImportScript": "Import script",
+  "dialogSaveScript": "Save full script",
+  "dialogCopyScript": "Copy full script",
+  "dialogScriptCopied": "Copied all lines, including pending and filtered lines.",
+  "dialogScriptHintFull": "Save all lines as TXT, including pending and filtered lines.",
+  "dialogExportName": "File name",
+  "dialogAudioFolderHint": "Choose a folder next. A number is added if a file with this name already exists.",
+  "dialogScriptHelp": "Paste a script or load a UTF-8 text file. Each nonblank line becomes one line of dialogue.",
+  "dialogScriptHint": "Mia: The train is here!\nAlex: Just in time.\nThe doors open.",
+  "dialogDetectNames": "Recognize speaker labels",
+  "dialogLabelFormats": "Name: text, Name：text or 【Name】text",
+  "dialogPlainLines": "Keep each line intact and use one voice.",
+  "dialogCasting": "Assign voices",
+  "dialogUnlabeled": "Unlabeled lines",
+  "dialogCastHint": "The editor will show the selected voice names in place of the labels. Appending lines does not generate audio.",
+  "dialogUnmatched": "{count, plural, =1{Choose a voice for the remaining group} other{Choose voices for the {count} remaining groups}}",
+  "@dialogUnmatched": {
+    "placeholders": {
+      "count": {"type": "int"}
+    }
+  },
+  "dialogAppend": "{count, plural, =1{Append 1 line} other{Append {count} lines}}",
+  "@dialogAppend": {
+    "placeholders": {
+      "count": {"type": "int"}
+    }
+  },
+  "dialogAppended": "{count, plural, =1{Added 1 line to the end of the script.} other{Added {count} lines to the end of the script.}}",
+  "@dialogAppended": {
+    "placeholders": {
+      "count": {"type": "int"}
+    }
+  },
+  "dialogLineCount": "{count, plural, =1{1 line} other{{count} lines}}",
+  "@dialogLineCount": {
+    "placeholders": {
+      "count": {"type": "int"}
+    }
+  },
+  "dialogEditLine": "Edit line",
+  "dialogRecastOthers": "{count, plural, =1{Also change the other line that uses the original voice} other{Also change the {count} other lines that use the original voice}}",
+  "@dialogRecastOthers": {
+    "placeholders": {
+      "count": {"type": "int"}
+    }
+  },
+  "dialogCastOtherUnassigned": "{count, plural, =1{Also assign this voice to the other unassigned line} other{Also assign this voice to the {count} other unassigned lines}}",
+  "@dialogCastOtherUnassigned": {
+    "placeholders": {
+      "count": {"type": "int"}
+    }
+  },
+  "dialogRecastWarning": "All {count} lines will need new audio, including any hidden by filters. Existing audio files will be kept.",
+  "@dialogRecastWarning": {
+    "placeholders": {
+      "count": {"type": "int"}
+    }
+  },
+  "dialogEditWarning": "Changing the text or voice will clear this take from the line. The audio file will be kept.",
+  "dialogLineDeleted": "Line deleted",
+  "dialogDataChanged": "The line or voice bank changed. Check the current selection and try again.",
+  "dialogDeleteProject": "Delete dialogue project?",
+  "dialogDeleteWarning": "This will permanently delete “{name}” and all its lines and timeline clips.",
+  "@dialogDeleteWarning": {
+    "placeholders": {
+      "name": {"type": "String"}
+    }
+  },
+  "dialogBankWarning": "Switching banks will clear all voice assignments and detach audio from every line in “{name}”. The script and original files will be kept.",
+  "@dialogBankWarning": {
+    "placeholders": {
+      "name": {"type": "String"}
+    }
+  },
+  "dialogLeaveDraft": "Leaving will discard the unsent text in the input box.",
+  "dialogLeaveGeneration": "Leaving will stop generation. Completed audio will be kept.",
+  "dialogSend": "Send line",
+  "dialogSearch": "Search lines or voices",
+  "dialogNoVoice": "Needs a voice",
+  "dialogFilter": "Filter lines",
+  "dialogLineActions": "Line actions",
+  "dialogGeneratePending": "Generate pending ({count})",
+  "@dialogGeneratePending": {
+    "placeholders": {
+      "count": {"type": "int"}
+    }
+  },
+  "dialogExportSummary": "{total, plural, =1{Export 1 line.} other{Export {ready} of {total} lines in script order.}}",
+  "@dialogExportSummary": {
+    "placeholders": {
+      "ready": {"type": "int"},
+      "total": {"type": "int"}
+    }
+  },
+  "dialogExportIncomplete": "{count, plural, =1{One line has no available audio and will be skipped.} other{{count} lines have no available audio and will be skipped.}}",
+  "@dialogExportIncomplete": {
+    "placeholders": {
+      "count": {"type": "int"}
+    }
+  },
+  "dialogExportAvailable": "Export available audio",
+  "dialogGap": "Pause between lines",
+  "dialogMixSettings": "Pauses and fades",
+  "dialogIncludeSubtitles": "Include timed subtitles and script",
+  "dialogFolderHint": "Save the audio, SRT, VTT and a TXT script with voice names in a new folder. Only exported lines are included.",
+  "dialogZipHint": "Download the audio, SRT, VTT and a TXT script with voice names as one ZIP. Only exported lines are included.",
+  "dialogSidecarsSaved": "Saved the merged audio, SRT and VTT subtitles, and a TXT script with voice names.",
+  "dialogNoAudio": "No audio is available. Generate the missing lines first.",
+  "dialogLastTake": "Regeneration failed. The previous take is still available.",
+  "dialogEmpty": "Start with a script or send a line below.",
+  "dialogResetFilters": "Clear filters",
+  "dialogFileError": "Could not read the script. Choose a UTF-8 text file.",
+  "dialogEmptyScript": "Enter at least one line.",
+  "dialogProgress": "{total, plural, =1{Processed {done} of 1 line} other{Processed {done} of {total} lines}}",
+  "@dialogProgress": {
+    "placeholders": {
+      "done": {"type": "int"},
+      "total": {"type": "int"}
+    }
+  },
   "videoDubDeleteV1First": "Delete the V1 clip first; only one source video is allowed.",
   "statusWritingWav": "Recording WAV",
   "novelImported": "Imported {chapters} chapters, {segments} segments.",

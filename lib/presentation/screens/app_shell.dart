@@ -38,6 +38,9 @@ class AppShell extends ConsumerStatefulWidget {
 
 class _AppShellState extends ConsumerState<AppShell> {
   final _scaffoldKey = GlobalKey<ScaffoldState>();
+  // The same workspaces move between the wide row and the narrow shell.
+  // Keep drafts, scroll positions and in-flight work across that move.
+  final _workspaceStackKey = GlobalKey();
   final Set<NavTab> _visitedTabs = {AppNavigationSettings.defaultStartupTab};
   Future<bool> Function()? _phaseTtsExitGuard;
   String? _lastPersistedTabName;
@@ -284,15 +287,17 @@ class _AppShellState extends ConsumerState<AppShell> {
     final tabs = NavTab.values.where(_visitedTabs.contains).toList();
 
     return Stack(
+      key: _workspaceStackKey,
       fit: StackFit.expand,
       children: [
         for (final tab in tabs)
           Offstage(
+            key: ValueKey(tab),
             offstage: selectedTab != tab,
             child: TickerMode(
               enabled: selectedTab == tab,
-              child: KeyedSubtree(
-                key: ValueKey('tab-${tab.name}'),
+              child: ExcludeFocus(
+                excluding: selectedTab != tab,
                 child: _buildPage(tab, active: selectedTab == tab),
               ),
             ),

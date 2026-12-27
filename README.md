@@ -55,7 +55,22 @@ Turn backend settings into named, reusable characters. Each character can carry 
 
 ### Dialog TTS
 
-Write multi-character dialog in a chat-style editor, assign every line to a voice character, generate missing audio in order, and review playback line by line.
+Open a project and choose **Import script** to paste text or load a UTF-8 TXT file. Each nonblank line becomes one line of dialogue. You can mix these formats.
+
+```text
+Mia: Is this where I change for the coast?
+Alex：Platform three.
+【Narrator】A whistle sounded in the distance.
+```
+
+1. **Assign voices** in the preview. Unique names match automatically. Choose a voice for unlabeled lines or turn off speaker recognition to keep each line intact. Appending uses the selected voice names in the editor. It does not start synthesis.
+2. **Edit the script** with `Cmd+F` or `Ctrl+F` to find text or voices. Press `Esc` in the search box to clear filters. Drag an avatar to reorder the full script. Editing text or changing voices requires a new take and keeps the original file. Group voice changes also apply to hidden lines. You can undo a deletion, stop a batch or retry just the failed lines.
+3. **Copy or save the full script** from the Generation panel at any time. Both actions include pending and filtered lines in script order. TXT files use one line per take and include the current voice names for reimport.
+4. **Generate pending lines** and listen to the result. Sequential playback and export use the same pause between lines. Review any skipped lines before exporting.
+
+Desktop exports use FFmpeg. Choose WAV, MP3, M4A or FLAC, enter a name and select a folder. A number is added if the audio file already exists. The browser exports WAV. Select **Include timed subtitles and script** to save SRT, VTT and a TXT script with voice names for just the exported lines. Desktop saves the bundle to a new folder. The browser downloads one ZIP.
+
+For individual lines, press `Enter` to send. Use `Shift+Enter` or `Ctrl+Enter` for a line break. On narrow screens, open settings and voices from the top right.
 
 <div align="center">
   <img src="assets/images/screenshot_dialog_tts.png" alt="Dialog TTS screen" width="900" />

@@ -366,6 +366,11 @@ final dialogTtsLinesStreamProvider =
       return db.watchDialogTtsLines(projectId);
     });
 
+final dialogMixStreamProvider = StreamProvider.autoDispose
+    .family<AudioMergeOptions, String>(
+      (ref, projectId) => ref.watch(databaseProvider).watchDialogMix(projectId),
+    );
+
 /// Video Dub projects stream (dubbing workstation projects).
 final videoDubProjectsStreamProvider = StreamProvider((ref) {
   final db = ref.watch(databaseProvider);

@@ -2450,6 +2450,261 @@ class AppLocalizationsEn extends AppLocalizations {
   String get dialogLineFallback => 'Line';
 
   @override
+  String get dialogImportScript => 'Import script';
+
+  @override
+  String get dialogSaveScript => 'Save full script';
+
+  @override
+  String get dialogCopyScript => 'Copy full script';
+
+  @override
+  String get dialogScriptCopied =>
+      'Copied all lines, including pending and filtered lines.';
+
+  @override
+  String get dialogScriptHintFull =>
+      'Save all lines as TXT, including pending and filtered lines.';
+
+  @override
+  String get dialogExportName => 'File name';
+
+  @override
+  String get dialogAudioFolderHint =>
+      'Choose a folder next. A number is added if a file with this name already exists.';
+
+  @override
+  String get dialogScriptHelp =>
+      'Paste a script or load a UTF-8 text file. Each nonblank line becomes one line of dialogue.';
+
+  @override
+  String get dialogScriptHint =>
+      'Mia: The train is here!\nAlex: Just in time.\nThe doors open.';
+
+  @override
+  String get dialogDetectNames => 'Recognize speaker labels';
+
+  @override
+  String get dialogLabelFormats => 'Name: text, Name：text or 【Name】text';
+
+  @override
+  String get dialogPlainLines => 'Keep each line intact and use one voice.';
+
+  @override
+  String get dialogCasting => 'Assign voices';
+
+  @override
+  String get dialogUnlabeled => 'Unlabeled lines';
+
+  @override
+  String get dialogCastHint =>
+      'The editor will show the selected voice names in place of the labels. Appending lines does not generate audio.';
+
+  @override
+  String dialogUnmatched(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Choose voices for the $count remaining groups',
+      one: 'Choose a voice for the remaining group',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String dialogAppend(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Append $count lines',
+      one: 'Append 1 line',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String dialogAppended(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Added $count lines to the end of the script.',
+      one: 'Added 1 line to the end of the script.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String dialogLineCount(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count lines',
+      one: '1 line',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get dialogEditLine => 'Edit line';
+
+  @override
+  String dialogRecastOthers(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Also change the $count other lines that use the original voice',
+      one: 'Also change the other line that uses the original voice',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String dialogCastOtherUnassigned(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: 'Also assign this voice to the $count other unassigned lines',
+      one: 'Also assign this voice to the other unassigned line',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String dialogRecastWarning(int count) {
+    return 'All $count lines will need new audio, including any hidden by filters. Existing audio files will be kept.';
+  }
+
+  @override
+  String get dialogEditWarning =>
+      'Changing the text or voice will clear this take from the line. The audio file will be kept.';
+
+  @override
+  String get dialogLineDeleted => 'Line deleted';
+
+  @override
+  String get dialogDataChanged =>
+      'The line or voice bank changed. Check the current selection and try again.';
+
+  @override
+  String get dialogDeleteProject => 'Delete dialogue project?';
+
+  @override
+  String dialogDeleteWarning(String name) {
+    return 'This will permanently delete “$name” and all its lines and timeline clips.';
+  }
+
+  @override
+  String dialogBankWarning(String name) {
+    return 'Switching banks will clear all voice assignments and detach audio from every line in “$name”. The script and original files will be kept.';
+  }
+
+  @override
+  String get dialogLeaveDraft =>
+      'Leaving will discard the unsent text in the input box.';
+
+  @override
+  String get dialogLeaveGeneration =>
+      'Leaving will stop generation. Completed audio will be kept.';
+
+  @override
+  String get dialogSend => 'Send line';
+
+  @override
+  String get dialogSearch => 'Search lines or voices';
+
+  @override
+  String get dialogNoVoice => 'Needs a voice';
+
+  @override
+  String get dialogFilter => 'Filter lines';
+
+  @override
+  String get dialogLineActions => 'Line actions';
+
+  @override
+  String dialogGeneratePending(int count) {
+    return 'Generate pending ($count)';
+  }
+
+  @override
+  String dialogExportSummary(int ready, int total) {
+    String _temp0 = intl.Intl.pluralLogic(
+      total,
+      locale: localeName,
+      other: 'Export $ready of $total lines in script order.',
+      one: 'Export 1 line.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String dialogExportIncomplete(int count) {
+    String _temp0 = intl.Intl.pluralLogic(
+      count,
+      locale: localeName,
+      other: '$count lines have no available audio and will be skipped.',
+      one: 'One line has no available audio and will be skipped.',
+    );
+    return '$_temp0';
+  }
+
+  @override
+  String get dialogExportAvailable => 'Export available audio';
+
+  @override
+  String get dialogGap => 'Pause between lines';
+
+  @override
+  String get dialogMixSettings => 'Pauses and fades';
+
+  @override
+  String get dialogIncludeSubtitles => 'Include timed subtitles and script';
+
+  @override
+  String get dialogFolderHint =>
+      'Save the audio, SRT, VTT and a TXT script with voice names in a new folder. Only exported lines are included.';
+
+  @override
+  String get dialogZipHint =>
+      'Download the audio, SRT, VTT and a TXT script with voice names as one ZIP. Only exported lines are included.';
+
+  @override
+  String get dialogSidecarsSaved =>
+      'Saved the merged audio, SRT and VTT subtitles, and a TXT script with voice names.';
+
+  @override
+  String get dialogNoAudio =>
+      'No audio is available. Generate the missing lines first.';
+
+  @override
+  String get dialogLastTake =>
+      'Regeneration failed. The previous take is still available.';
+
+  @override
+  String get dialogEmpty => 'Start with a script or send a line below.';
+
+  @override
+  String get dialogResetFilters => 'Clear filters';
+
+  @override
+  String get dialogFileError =>
+      'Could not read the script. Choose a UTF-8 text file.';
+
+  @override
+  String get dialogEmptyScript => 'Enter at least one line.';
+
+  @override
+  String dialogProgress(int done, int total) {
+    String _temp0 = intl.Intl.pluralLogic(
+      total,
+      locale: localeName,
+      other: 'Processed $done of $total lines',
+      one: 'Processed $done of 1 line',
+    );
+    return '$_temp0';
+  }
+
+  @override
   String get videoDubDeleteV1First =>
       'Delete the V1 clip first; only one source video is allowed.';
 

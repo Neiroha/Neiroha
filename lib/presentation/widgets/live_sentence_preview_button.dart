@@ -21,6 +21,9 @@ final _sentencePreviewServiceProvider = Provider(
 );
 
 class LiveSentencePreviewButton extends ConsumerStatefulWidget {
+  static String sourcePrefix(SentenceProjectKind kind, String projectId) =>
+      'sentence.preview.${kind.name}.$projectId.';
+
   factory LiveSentencePreviewButton.phase(
     db.PhaseTtsSegment segment, {
     bool disabled = false,
@@ -61,7 +64,7 @@ class _LiveSentencePreviewButtonState
     extends ConsumerState<LiveSentencePreviewButton> {
   TtsCancelToken? _cancellation;
   String get _source =>
-      'sentence.preview.${widget.kind.name}.${widget.projectId}.${widget.id}';
+      '${LiveSentencePreviewButton.sourcePrefix(widget.kind, widget.projectId)}${widget.id}';
   @override
   void didUpdateWidget(covariant LiveSentencePreviewButton oldWidget) {
     super.didUpdateWidget(oldWidget);
@@ -81,10 +84,13 @@ class _LiveSentencePreviewButtonState
   @override
   Widget build(BuildContext context) {
     final l = AppLocalizations.of(context);
-    final playback = ref.watch(playbackNotifierProvider);
-    final playing =
-        playback.sourceTag == _source &&
-        (playback.isPlaying || playback.isStreaming);
+    final playing = ref.watch(
+      playbackNotifierProvider.select(
+        (state) =>
+            state.sourceTag == _source &&
+            (state.isPlaying || state.isStreaming),
+      ),
+    );
     return IconButton(
       tooltip: playing ? l.uiStopSynthesis : l.uiLiveSentencePreview,
       padding: EdgeInsets.zero,
@@ -98,8 +104,7 @@ class _LiveSentencePreviewButtonState
           ? null
           : () async {
               final notifier = ref.read(playbackNotifierProvider.notifier);
-              if (playing ||
-                  (_cancellation != null && !playback.generationComplete)) {
+              if (playing || _cancellation != null) {
                 _cancellation?.cancel();
                 await notifier.stopIfSourceTag(_source);
                 return;
@@ -137,14 +142,21 @@ class _LiveSentencePreviewButtonState
                 /* No incomplete project audio is saved. */
               } catch (e) {
                 if (context.mounted) {
-                  ScaffoldMessenger.of(
-                    context,
-                  ).showSnackBar(SnackBar(content: Text('$e')));
+                  ScaffoldMessenger.of(context).showSnackBar(
+                    SnackBar(
+                      content: Text(
+                        e is PreviewProviderDisabled
+                            ? l.webSpeechProviderDisabled
+                            : '$e',
+                      ),
+                    ),
+                  );
                 }
               } finally {
-                if (mounted &&
-                    identical(_cancellation, token) &&
-                    !ref.read(playbackNotifierProvider).isStreaming) {
+                // Once committed, the player owns the remaining buffer.
+                // Publishing the take can immediately remove this button
+                // (e.g. in Dialog TTS or a "pending" filter).
+                if (identical(_cancellation, token)) {
                   _cancellation = null;
                 }
               }

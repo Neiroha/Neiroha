@@ -369,14 +369,8 @@ class _VideoDubEditorState extends ConsumerState<VideoDubEditor> {
         .watch(ffmpegAvailabilityProvider)
         .maybeWhen(data: (v) => ffmpegSupported && v, orElse: () => false);
 
-    return PopScope(
-      canPop: false,
-      onPopInvokedWithResult: (didPop, _) {
-        if (!didPop) {
-          AppBackIntent.markChildHandled();
-          unawaited(_back(project));
-        }
-      },
+    return WorkspaceBackScope(
+      onBack: () => _back(project),
       child: Column(
         children: [
           _buildBar(project, bankAssets.length),

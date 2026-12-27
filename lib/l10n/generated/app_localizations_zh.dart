@@ -2376,6 +2376,191 @@ class AppLocalizationsZh extends AppLocalizations {
   String get dialogLineFallback => '台词';
 
   @override
+  String get dialogImportScript => '导入剧本';
+
+  @override
+  String get dialogSaveScript => '导出完整剧本';
+
+  @override
+  String get dialogCopyScript => '复制完整剧本';
+
+  @override
+  String get dialogScriptCopied => '已复制全部台词，含未生成和筛选隐藏的台词。';
+
+  @override
+  String get dialogScriptHintFull => '保存全部台词为 TXT，包含未生成和筛选隐藏的台词。';
+
+  @override
+  String get dialogExportName => '文件名';
+
+  @override
+  String get dialogAudioFolderHint => '下一步选择保存文件夹。重名时会自动编号，保留已有文件。';
+
+  @override
+  String get dialogScriptHelp => '粘贴剧本或读取 UTF-8 文本文件，每个非空行对应一句台词。';
+
+  @override
+  String get dialogScriptHint => '小夏：列车来了！\n阿晴：正好赶上。\n车门缓缓打开。';
+
+  @override
+  String get dialogDetectNames => '识别说话人';
+
+  @override
+  String get dialogLabelFormats => '支持「名字：台词」「名字: 台词」和「【名字】台词」';
+
+  @override
+  String get dialogPlainLines => '保留每行原文，统一指定一个音色。';
+
+  @override
+  String get dialogCasting => '分配音色';
+
+  @override
+  String get dialogUnlabeled => '无署名台词';
+
+  @override
+  String get dialogCastHint => '导入后以所选音色名显示说话人。台词会追加到末尾，暂不生成音频。';
+
+  @override
+  String dialogUnmatched(int count) {
+    return '还有 $count 组台词待选音色';
+  }
+
+  @override
+  String dialogAppend(int count) {
+    return '追加 $count 句';
+  }
+
+  @override
+  String dialogAppended(int count) {
+    return '已在末尾追加 $count 句台词。';
+  }
+
+  @override
+  String dialogLineCount(int count) {
+    return '$count 句';
+  }
+
+  @override
+  String get dialogEditLine => '编辑台词';
+
+  @override
+  String dialogRecastOthers(int count) {
+    return '同时更换使用原音色的另外 $count 句台词';
+  }
+
+  @override
+  String dialogCastOtherUnassigned(int count) {
+    return '同时为另外 $count 句未分配台词指定此音色';
+  }
+
+  @override
+  String dialogRecastWarning(int count) {
+    return '共 $count 句需要重新生成，包括被筛选隐藏的台词。原音频文件会保留。';
+  }
+
+  @override
+  String get dialogEditWarning => '改词或换音色后，这句需要重新生成。原音频文件会保留。';
+
+  @override
+  String get dialogLineDeleted => '已删除台词';
+
+  @override
+  String get dialogDataChanged => '台词或语音库已变化，请确认当前选择后重试。';
+
+  @override
+  String get dialogDeleteProject => '删除对话配音项目？';
+
+  @override
+  String dialogDeleteWarning(String name) {
+    return '将删除「$name」及其中的台词和时间轴片段。此操作无法撤销。';
+  }
+
+  @override
+  String dialogBankWarning(String name) {
+    return '切换语音库将清除「$name」中所有台词的音色分配和音频关联。台词和原音频文件会保留。';
+  }
+
+  @override
+  String get dialogLeaveDraft => '输入框里还有未发送的台词，离开后将丢弃这些内容。';
+
+  @override
+  String get dialogLeaveGeneration => '离开会停止正在生成的台词，已完成的音频会保留。';
+
+  @override
+  String get dialogSend => '发送台词';
+
+  @override
+  String get dialogSearch => '搜索台词或音色';
+
+  @override
+  String get dialogNoVoice => '待选音色';
+
+  @override
+  String get dialogFilter => '筛选台词';
+
+  @override
+  String get dialogLineActions => '台词操作';
+
+  @override
+  String dialogGeneratePending(int count) {
+    return '生成待配音台词（$count）';
+  }
+
+  @override
+  String dialogExportSummary(int ready, int total) {
+    return '按剧本顺序导出 $ready / $total 句。';
+  }
+
+  @override
+  String dialogExportIncomplete(int count) {
+    return '有 $count 句没有可用音频，继续导出会跳过这些台词。';
+  }
+
+  @override
+  String get dialogExportAvailable => '仅导出可用音频';
+
+  @override
+  String get dialogGap => '句间停顿';
+
+  @override
+  String get dialogMixSettings => '停顿与淡入淡出';
+
+  @override
+  String get dialogIncludeSubtitles => '附带同步字幕和台词';
+
+  @override
+  String get dialogFolderHint => '将音频、SRT、VTT 和标注音色的 TXT 放入新文件夹。仅包含本次导出的台词。';
+
+  @override
+  String get dialogZipHint => '将音频、SRT、VTT 和标注音色的 TXT 打包下载为 ZIP。仅包含本次导出的台词。';
+
+  @override
+  String get dialogSidecarsSaved => '已保存合并音频、SRT 和 VTT 字幕，以及标注音色的 TXT 台词。';
+
+  @override
+  String get dialogNoAudio => '没有可用音频，请先生成缺失的台词。';
+
+  @override
+  String get dialogLastTake => '重新生成失败，仍可播放上一次的音频。';
+
+  @override
+  String get dialogEmpty => '导入整段剧本，或在下方逐句添加台词。';
+
+  @override
+  String get dialogResetFilters => '清除筛选';
+
+  @override
+  String get dialogFileError => '剧本读取失败，请选择 UTF-8 编码的文本文件。';
+
+  @override
+  String get dialogEmptyScript => '请至少输入一句台词。';
+
+  @override
+  String dialogProgress(int done, int total) {
+    return '已处理 $done / $total 句';
+  }
+
+  @override
   String get videoDubDeleteV1First => '请先删除 V1 片段，只允许一个源视频。';
 
   @override

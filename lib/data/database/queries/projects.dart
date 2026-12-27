@@ -218,6 +218,7 @@ extension AppDatabaseProjectQueries on AppDatabase {
       update(dialogTtsProjects).replace(project);
 
   Future<int> deleteDialogTtsProject(String id) => transaction(() async {
+    await deleteSetting(_dialogMixKey(id));
     await _deleteTimelineClipsForProject(id, 'dialog');
     await (delete(dialogTtsLines)..where((t) => t.projectId.equals(id))).go();
     return (delete(dialogTtsProjects)..where((t) => t.id.equals(id))).go();
@@ -274,12 +275,8 @@ extension AppDatabaseProjectQueries on AppDatabase {
       }
       final moved = lines.removeAt(oldIndex);
       lines.insert(newIndex, moved);
-      for (int i = 0; i < lines.length; i++) {
-        if (lines[i].orderIndex != i) {
-          await (update(dialogTtsLines)..where((t) => t.id.equals(lines[i].id)))
-              .write(DialogTtsLinesCompanion(orderIndex: Value(i)));
-        }
-      }
+      await _renumberDialogLines(lines);
+      await _touchDialog(projectId);
     });
   }
 

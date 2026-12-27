@@ -39,57 +39,68 @@ class PersistentAudioBar extends ConsumerWidget {
       padding: const EdgeInsets.symmetric(horizontal: 16),
       child: LayoutBuilder(
         builder: (context, constraints) {
-          // Embedded contexts (SegmentVoicePanel, QuickTtsPanel) are ~370px;
-          // hide the time readout there so the slider keeps room. The bottom-
-          // of-screen player at full width still shows it.
-          final showTime = constraints.maxWidth >= 480;
+          // Leave room for the scrubber and transport buttons when the
+          // player is embedded in an editor or the user scales the text.
+          final width = constraints.maxWidth;
+          final showTime =
+              width >= 550 + MediaQuery.textScalerOf(context).scale(11) * 13;
           final metadataWidth = math.min(
             220.0,
-            math.max(72.0, constraints.maxWidth * (showTime ? 0.34 : 0.26)),
+            math.max(72.0, width * (showTime ? 0.34 : 0.26)),
           );
           return Row(
             children: [
-              CircleAvatar(
-                radius: 16,
-                backgroundColor: AppTheme.accentColor.withValues(alpha: 0.25),
-                child: Text(
-                  _initial(state.subtitle ?? state.title),
-                  style: const TextStyle(
-                    fontSize: 13,
-                    fontWeight: FontWeight.w600,
+              if (width >= 320) ...[
+                CircleAvatar(
+                  radius: 16,
+                  backgroundColor: AppTheme.accentColor.withValues(alpha: 0.25),
+                  child: Text(
+                    _initial(state.subtitle ?? state.title),
+                    style: const TextStyle(
+                      fontSize: 13,
+                      fontWeight: FontWeight.w600,
+                    ),
                   ),
                 ),
-              ),
-              SizedBox(width: 12),
-              SizedBox(
-                width: metadataWidth,
-                child: Column(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(
-                      state.isBuffering
-                          ? AppLocalizations.of(context).uiAudioBuffering
-                          : (state.title ?? ''),
-                      style: const TextStyle(
-                        fontSize: 13,
-                        fontWeight: FontWeight.w500,
-                      ),
-                      overflow: TextOverflow.ellipsis,
-                    ),
-                    if (state.subtitle != null && state.subtitle!.isNotEmpty)
-                      Text(
-                        state.subtitle!,
-                        style: TextStyle(
-                          fontSize: 11,
-                          color: context.fg.withValues(alpha: 0.54),
+                const SizedBox(width: 12),
+              ],
+              if (width >= 248) ...[
+                SizedBox(
+                  width: metadataWidth,
+                  child: Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      Flexible(
+                        child: Text(
+                          state.isBuffering
+                              ? AppLocalizations.of(context).uiAudioBuffering
+                              : (state.title ?? ''),
+                          style: const TextStyle(
+                            fontSize: 13,
+                            fontWeight: FontWeight.w500,
+                          ),
+                          maxLines: 1,
+                          overflow: TextOverflow.ellipsis,
                         ),
-                        overflow: TextOverflow.ellipsis,
                       ),
-                  ],
+                      if (state.subtitle != null && state.subtitle!.isNotEmpty)
+                        Flexible(
+                          child: Text(
+                            state.subtitle!,
+                            style: TextStyle(
+                              fontSize: 11,
+                              color: context.fg.withValues(alpha: 0.54),
+                            ),
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ),
+                    ],
+                  ),
                 ),
-              ),
-              SizedBox(width: 12),
+                const SizedBox(width: 12),
+              ],
               Expanded(
                 child: SliderTheme(
                   data: SliderTheme.of(context).copyWith(

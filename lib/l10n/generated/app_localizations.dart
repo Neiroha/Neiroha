@@ -4388,6 +4388,324 @@ abstract class AppLocalizations {
   /// **'Line'**
   String get dialogLineFallback;
 
+  /// No description provided for @dialogImportScript.
+  ///
+  /// In en, this message translates to:
+  /// **'Import script'**
+  String get dialogImportScript;
+
+  /// No description provided for @dialogSaveScript.
+  ///
+  /// In en, this message translates to:
+  /// **'Save full script'**
+  String get dialogSaveScript;
+
+  /// No description provided for @dialogCopyScript.
+  ///
+  /// In en, this message translates to:
+  /// **'Copy full script'**
+  String get dialogCopyScript;
+
+  /// No description provided for @dialogScriptCopied.
+  ///
+  /// In en, this message translates to:
+  /// **'Copied all lines, including pending and filtered lines.'**
+  String get dialogScriptCopied;
+
+  /// No description provided for @dialogScriptHintFull.
+  ///
+  /// In en, this message translates to:
+  /// **'Save all lines as TXT, including pending and filtered lines.'**
+  String get dialogScriptHintFull;
+
+  /// No description provided for @dialogExportName.
+  ///
+  /// In en, this message translates to:
+  /// **'File name'**
+  String get dialogExportName;
+
+  /// No description provided for @dialogAudioFolderHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Choose a folder next. A number is added if a file with this name already exists.'**
+  String get dialogAudioFolderHint;
+
+  /// No description provided for @dialogScriptHelp.
+  ///
+  /// In en, this message translates to:
+  /// **'Paste a script or load a UTF-8 text file. Each nonblank line becomes one line of dialogue.'**
+  String get dialogScriptHelp;
+
+  /// No description provided for @dialogScriptHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Mia: The train is here!\nAlex: Just in time.\nThe doors open.'**
+  String get dialogScriptHint;
+
+  /// No description provided for @dialogDetectNames.
+  ///
+  /// In en, this message translates to:
+  /// **'Recognize speaker labels'**
+  String get dialogDetectNames;
+
+  /// No description provided for @dialogLabelFormats.
+  ///
+  /// In en, this message translates to:
+  /// **'Name: text, Name：text or 【Name】text'**
+  String get dialogLabelFormats;
+
+  /// No description provided for @dialogPlainLines.
+  ///
+  /// In en, this message translates to:
+  /// **'Keep each line intact and use one voice.'**
+  String get dialogPlainLines;
+
+  /// No description provided for @dialogCasting.
+  ///
+  /// In en, this message translates to:
+  /// **'Assign voices'**
+  String get dialogCasting;
+
+  /// No description provided for @dialogUnlabeled.
+  ///
+  /// In en, this message translates to:
+  /// **'Unlabeled lines'**
+  String get dialogUnlabeled;
+
+  /// No description provided for @dialogCastHint.
+  ///
+  /// In en, this message translates to:
+  /// **'The editor will show the selected voice names in place of the labels. Appending lines does not generate audio.'**
+  String get dialogCastHint;
+
+  /// No description provided for @dialogUnmatched.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{Choose a voice for the remaining group} other{Choose voices for the {count} remaining groups}}'**
+  String dialogUnmatched(int count);
+
+  /// No description provided for @dialogAppend.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{Append 1 line} other{Append {count} lines}}'**
+  String dialogAppend(int count);
+
+  /// No description provided for @dialogAppended.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{Added 1 line to the end of the script.} other{Added {count} lines to the end of the script.}}'**
+  String dialogAppended(int count);
+
+  /// No description provided for @dialogLineCount.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{1 line} other{{count} lines}}'**
+  String dialogLineCount(int count);
+
+  /// No description provided for @dialogEditLine.
+  ///
+  /// In en, this message translates to:
+  /// **'Edit line'**
+  String get dialogEditLine;
+
+  /// No description provided for @dialogRecastOthers.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{Also change the other line that uses the original voice} other{Also change the {count} other lines that use the original voice}}'**
+  String dialogRecastOthers(int count);
+
+  /// No description provided for @dialogCastOtherUnassigned.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{Also assign this voice to the other unassigned line} other{Also assign this voice to the {count} other unassigned lines}}'**
+  String dialogCastOtherUnassigned(int count);
+
+  /// No description provided for @dialogRecastWarning.
+  ///
+  /// In en, this message translates to:
+  /// **'All {count} lines will need new audio, including any hidden by filters. Existing audio files will be kept.'**
+  String dialogRecastWarning(int count);
+
+  /// No description provided for @dialogEditWarning.
+  ///
+  /// In en, this message translates to:
+  /// **'Changing the text or voice will clear this take from the line. The audio file will be kept.'**
+  String get dialogEditWarning;
+
+  /// No description provided for @dialogLineDeleted.
+  ///
+  /// In en, this message translates to:
+  /// **'Line deleted'**
+  String get dialogLineDeleted;
+
+  /// No description provided for @dialogDataChanged.
+  ///
+  /// In en, this message translates to:
+  /// **'The line or voice bank changed. Check the current selection and try again.'**
+  String get dialogDataChanged;
+
+  /// No description provided for @dialogDeleteProject.
+  ///
+  /// In en, this message translates to:
+  /// **'Delete dialogue project?'**
+  String get dialogDeleteProject;
+
+  /// No description provided for @dialogDeleteWarning.
+  ///
+  /// In en, this message translates to:
+  /// **'This will permanently delete “{name}” and all its lines and timeline clips.'**
+  String dialogDeleteWarning(String name);
+
+  /// No description provided for @dialogBankWarning.
+  ///
+  /// In en, this message translates to:
+  /// **'Switching banks will clear all voice assignments and detach audio from every line in “{name}”. The script and original files will be kept.'**
+  String dialogBankWarning(String name);
+
+  /// No description provided for @dialogLeaveDraft.
+  ///
+  /// In en, this message translates to:
+  /// **'Leaving will discard the unsent text in the input box.'**
+  String get dialogLeaveDraft;
+
+  /// No description provided for @dialogLeaveGeneration.
+  ///
+  /// In en, this message translates to:
+  /// **'Leaving will stop generation. Completed audio will be kept.'**
+  String get dialogLeaveGeneration;
+
+  /// No description provided for @dialogSend.
+  ///
+  /// In en, this message translates to:
+  /// **'Send line'**
+  String get dialogSend;
+
+  /// No description provided for @dialogSearch.
+  ///
+  /// In en, this message translates to:
+  /// **'Search lines or voices'**
+  String get dialogSearch;
+
+  /// No description provided for @dialogNoVoice.
+  ///
+  /// In en, this message translates to:
+  /// **'Needs a voice'**
+  String get dialogNoVoice;
+
+  /// No description provided for @dialogFilter.
+  ///
+  /// In en, this message translates to:
+  /// **'Filter lines'**
+  String get dialogFilter;
+
+  /// No description provided for @dialogLineActions.
+  ///
+  /// In en, this message translates to:
+  /// **'Line actions'**
+  String get dialogLineActions;
+
+  /// No description provided for @dialogGeneratePending.
+  ///
+  /// In en, this message translates to:
+  /// **'Generate pending ({count})'**
+  String dialogGeneratePending(int count);
+
+  /// No description provided for @dialogExportSummary.
+  ///
+  /// In en, this message translates to:
+  /// **'{total, plural, =1{Export 1 line.} other{Export {ready} of {total} lines in script order.}}'**
+  String dialogExportSummary(int ready, int total);
+
+  /// No description provided for @dialogExportIncomplete.
+  ///
+  /// In en, this message translates to:
+  /// **'{count, plural, =1{One line has no available audio and will be skipped.} other{{count} lines have no available audio and will be skipped.}}'**
+  String dialogExportIncomplete(int count);
+
+  /// No description provided for @dialogExportAvailable.
+  ///
+  /// In en, this message translates to:
+  /// **'Export available audio'**
+  String get dialogExportAvailable;
+
+  /// No description provided for @dialogGap.
+  ///
+  /// In en, this message translates to:
+  /// **'Pause between lines'**
+  String get dialogGap;
+
+  /// No description provided for @dialogMixSettings.
+  ///
+  /// In en, this message translates to:
+  /// **'Pauses and fades'**
+  String get dialogMixSettings;
+
+  /// No description provided for @dialogIncludeSubtitles.
+  ///
+  /// In en, this message translates to:
+  /// **'Include timed subtitles and script'**
+  String get dialogIncludeSubtitles;
+
+  /// No description provided for @dialogFolderHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Save the audio, SRT, VTT and a TXT script with voice names in a new folder. Only exported lines are included.'**
+  String get dialogFolderHint;
+
+  /// No description provided for @dialogZipHint.
+  ///
+  /// In en, this message translates to:
+  /// **'Download the audio, SRT, VTT and a TXT script with voice names as one ZIP. Only exported lines are included.'**
+  String get dialogZipHint;
+
+  /// No description provided for @dialogSidecarsSaved.
+  ///
+  /// In en, this message translates to:
+  /// **'Saved the merged audio, SRT and VTT subtitles, and a TXT script with voice names.'**
+  String get dialogSidecarsSaved;
+
+  /// No description provided for @dialogNoAudio.
+  ///
+  /// In en, this message translates to:
+  /// **'No audio is available. Generate the missing lines first.'**
+  String get dialogNoAudio;
+
+  /// No description provided for @dialogLastTake.
+  ///
+  /// In en, this message translates to:
+  /// **'Regeneration failed. The previous take is still available.'**
+  String get dialogLastTake;
+
+  /// No description provided for @dialogEmpty.
+  ///
+  /// In en, this message translates to:
+  /// **'Start with a script or send a line below.'**
+  String get dialogEmpty;
+
+  /// No description provided for @dialogResetFilters.
+  ///
+  /// In en, this message translates to:
+  /// **'Clear filters'**
+  String get dialogResetFilters;
+
+  /// No description provided for @dialogFileError.
+  ///
+  /// In en, this message translates to:
+  /// **'Could not read the script. Choose a UTF-8 text file.'**
+  String get dialogFileError;
+
+  /// No description provided for @dialogEmptyScript.
+  ///
+  /// In en, this message translates to:
+  /// **'Enter at least one line.'**
+  String get dialogEmptyScript;
+
+  /// No description provided for @dialogProgress.
+  ///
+  /// In en, this message translates to:
+  /// **'{total, plural, =1{Processed {done} of 1 line} other{Processed {done} of {total} lines}}'**
+  String dialogProgress(int done, int total);
+
   /// No description provided for @videoDubDeleteV1First.
   ///
   /// In en, this message translates to:

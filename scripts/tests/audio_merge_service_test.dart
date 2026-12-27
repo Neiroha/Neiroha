@@ -1,7 +1,10 @@
 import 'dart:io';
+import 'dart:typed_data';
 
 import 'package:flutter_test/flutter_test.dart';
+import 'package:neiroha/data/ai/protocols/audio/wav_utils.dart';
 import 'package:neiroha/data/services/audio_merge_service.dart';
+import 'package:neiroha/data/services/audio_merge_timings.dart';
 import 'package:path/path.dart' as p;
 
 bool _ffmpegOnPath() {
@@ -25,6 +28,46 @@ void main() {
     );
     expect(const AudioMergeOptions().isPlain, isTrue);
   });
+
+  for (final cancel in [true, false]) {
+    test(
+      '${cancel ? "cancelling" : "failing"} final encoding preserves an existing file',
+      () async {
+        final dir = await Directory.systemTemp.createTemp('neiroha 合并 ');
+        addTearDown(() => dir.delete(recursive: true));
+        final input = File(p.join(dir.path, '一.wav'))
+          ..writeAsBytesSync(wrapPcmAsWav(Uint8List(48000)));
+        final previous = File(p.join(dir.path, 'export.wav'))
+          ..writeAsBytesSync([7, 8, 9]);
+        // Cancel once the encoder has written its output but before the
+        // destination is replaced. The error case uses an invalid filter.
+        await expectLater(
+          AudioMergeService(resolveFfmpeg: () async => 'ffmpeg').merge(
+            inputs: [input.path],
+            outputPath: previous.path,
+            options: const AudioMergeOptions(),
+            encoderArgs: [
+              if (!cancel) ...['-af', 'invalid_neiroha_filter'],
+              '-c:a',
+              'pcm_s16le',
+            ],
+            isCancelled: () =>
+                cancel &&
+                dir.listSync(recursive: true).whereType<File>().length > 2,
+          ),
+          cancel
+              ? throwsA(isA<AudioMergeCancelled>())
+              : throwsA(isA<AudioMergeException>()),
+        );
+        expect(await previous.readAsBytes(), [7, 8, 9]);
+        expect(
+          dir.listSync().map((e) => e.path),
+          unorderedEquals([input.path, previous.path]),
+        );
+      },
+      skip: _ffmpegOnPath() ? false : 'ffmpeg not on PATH',
+    );
+  }
 
   test('merged length is the clips plus one gap between each', () async {
     final dir = await Directory.systemTemp.createTemp('neiroha_merge_test_');
@@ -51,7 +94,9 @@ void main() {
     final c = await tone('c.wav', 0.5, 16000);
     final out = p.join(dir.path, 'merged.wav');
     double? last;
+    final timings = AudioMergeTimings(3);
     await AudioMergeService(resolveFfmpeg: () async => 'ffmpeg').merge(
+      timings: timings,
       inputs: [a, b, c],
       outputPath: out,
       options: const AudioMergeOptions(
@@ -75,5 +120,11 @@ void main() {
     final duration = double.parse('${probe.stdout}'.trim());
     // 1.0 + 0.4 + 1.5 + 0.4 + 0.5; mp3 decoding may add a few ms.
     expect(duration, closeTo(3.8, 0.08));
+    final ranges = timings.ranges;
+    expect(ranges.first.start, Duration.zero);
+    expect(ranges[0].end.inMilliseconds, closeTo(1000, 1));
+    expect(ranges[1].start - ranges[0].end, const Duration(milliseconds: 400));
+    expect(ranges[2].start - ranges[1].end, const Duration(milliseconds: 400));
+    expect(ranges.last.end.inMilliseconds, closeTo(duration * 1000, 1));
   }, skip: _ffmpegOnPath() ? false : 'ffmpeg not on PATH');
 }

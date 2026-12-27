@@ -81,14 +81,8 @@ class _NovelReaderScreenState extends ConsumerState<NovelReaderScreen> {
   @override
   Widget build(BuildContext context) {
     if (_selectedProjectId == null) return _buildProjectListScreen();
-    return PopScope(
-      canPop: false,
-      onPopInvokedWithResult: (didPop, _) {
-        if (!didPop) {
-          AppBackIntent.markChildHandled();
-          setState(() => _selectedProjectId = null);
-        }
-      },
+    return WorkspaceBackScope(
+      onBack: () => setState(() => _selectedProjectId = null),
       child: _NovelReaderEditor(
         key: ValueKey(_selectedProjectId),
         projectId: _selectedProjectId!,

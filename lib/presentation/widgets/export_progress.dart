@@ -315,7 +315,7 @@ void _ffmpegProgressWorker(Map<String, Object?> message) async {
   sendPort.send(<Object?>['done', exit == 0, cancelled, tail.join(' / ')]);
 }
 
-class _ProgressDialog extends StatelessWidget {
+class _ProgressDialog extends StatefulWidget {
   final String label;
   final bool indeterminate;
   final ValueNotifier<double> progress;
@@ -329,44 +329,65 @@ class _ProgressDialog extends StatelessWidget {
   });
 
   @override
+  State<_ProgressDialog> createState() => _ProgressDialogState();
+}
+
+class _ProgressDialogState extends State<_ProgressDialog> {
+  bool _stopping = false;
+
+  void _cancel() {
+    if (_stopping) return;
+    setState(() => _stopping = true);
+    widget.onCancel();
+  }
+
+  @override
   Widget build(BuildContext context) {
-    return AlertDialog(
-      title: Text(label),
-      content: SizedBox(
-        width: 360,
-        child: ValueListenableBuilder<double>(
-          valueListenable: progress,
-          builder: (_, value, _) {
-            return Column(
-              mainAxisSize: MainAxisSize.min,
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                LinearProgressIndicator(
-                  value: indeterminate ? null : value,
-                  minHeight: 6,
-                ),
-                SizedBox(height: 10),
-                Text(
-                  indeterminate
-                      ? AppLocalizations.of(context).uiEncoding
-                      : '${(value * 100).clamp(0, 100).toStringAsFixed(1)}%',
-                  textAlign: TextAlign.center,
-                  style: TextStyle(
-                    fontSize: 12,
-                    color: context.fg.withValues(alpha: 0.7),
+    final l = AppLocalizations.of(context);
+    return PopScope(
+      canPop: false,
+      onPopInvokedWithResult: (didPop, _) {
+        if (!didPop) _cancel();
+      },
+      child: AlertDialog(
+        scrollable: true,
+        title: Text(widget.label),
+        content: SizedBox(
+          width: 360,
+          child: ValueListenableBuilder<double>(
+            valueListenable: widget.progress,
+            builder: (_, value, _) {
+              return Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.stretch,
+                children: [
+                  LinearProgressIndicator(
+                    value: widget.indeterminate ? null : value,
+                    minHeight: 6,
                   ),
-                ),
-              ],
-            );
-          },
+                  SizedBox(height: 10),
+                  Text(
+                    widget.indeterminate
+                        ? l.uiEncoding
+                        : '${(value * 100).clamp(0, 100).toStringAsFixed(1)}%',
+                    textAlign: TextAlign.center,
+                    style: TextStyle(
+                      fontSize: 12,
+                      color: context.fg.withValues(alpha: 0.7),
+                    ),
+                  ),
+                ],
+              );
+            },
+          ),
         ),
+        actions: [
+          TextButton(
+            onPressed: _stopping ? null : _cancel,
+            child: Text(_stopping ? l.phaseRoleStopping : l.uiCancel),
+          ),
+        ],
       ),
-      actions: [
-        TextButton(
-          onPressed: onCancel,
-          child: Text(AppLocalizations.of(context).uiCancel),
-        ),
-      ],
     );
   }
 }

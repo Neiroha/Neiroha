@@ -314,6 +314,33 @@ void main() {
     },
   );
 
+  test('ordinary SRT punctuation stays readable without an HTML decoder', () {
+    const original = 'Tom & Jerry\n1 < 2 && 3 > 0 --> OK';
+    const translation = '甲 & 乙 < 丙';
+    final cues = [_cue(100, 300, original, translation)];
+    final srt = writeSubtitles(
+      cues,
+      SubtitleFormat.srt,
+      mode: SubtitleTextMode.bilingual,
+    );
+    expect(
+      srt,
+      '1\n00:00:00,100 --> 00:00:00,300\n$original\n$translation\n\n',
+    );
+    expect(SubtitleParser.parseSrt(srt).single.text, '$original\n$translation');
+    expect(
+      writeSubtitles(cues, SubtitleFormat.vtt),
+      contains('Tom &amp; Jerry\n1 &lt; 2 &amp;&amp; 3 &gt; 0 --&gt; OK'),
+    );
+  });
+
+  test('SRT protects only literal formatting and entity names', () {
+    const text = r'&amp; &lt; <i>Hello</i> {\i1} {b} <Sam> R&D';
+    final srt = writeSubtitles([_cue(1, 100, text)], SubtitleFormat.srt);
+    expect(srt, contains('<Sam> R&D'));
+    expect(SubtitleParser.parseSrt(srt).single.text, text);
+  });
+
   test('blank lines cannot create extra blocks or untimed lyric lines', () {
     final cues = [_cue(100, 300, 'A\r\n\r\nB', '翻\n译')];
     expect(

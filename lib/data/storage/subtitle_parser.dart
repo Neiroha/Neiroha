@@ -2,6 +2,7 @@ import 'dart:convert';
 import 'dart:io';
 import 'dart:typed_data';
 
+import 'package:neiroha/domain/text/subtitle_markup.dart';
 import 'package:neiroha/domain/text/subtitle_time.dart';
 
 /// A parsed subtitle cue. Times are in milliseconds since the file start.
@@ -153,7 +154,7 @@ class SubtitleParser {
       }
       final start = parseSubtitleTime(timing[1]!, allowSeconds: false);
       final end = parseSubtitleTime(timing[2]!, allowSeconds: false);
-      final text = _plain(lines.skip(i + 1).join('\n'));
+      final text = SubtitleMarkup.plain(lines.skip(i + 1).join('\n'));
       if (start == null || end == null || end <= start || text.isEmpty) {
         skipped++;
         return;
@@ -234,7 +235,7 @@ class SubtitleParser {
           offset++;
         }
       }
-      final text = _plain(line.substring(offset));
+      final text = SubtitleMarkup.plain(line.substring(offset));
       if (text.isEmpty) continue;
       if (offset == 0) skipped++;
       for (final stamp in starts) {
@@ -255,21 +256,4 @@ class SubtitleParser {
 
   static String _withoutBom(String s) =>
       s.startsWith('\ufeff') ? s.substring(1) : s;
-
-  // Strip formatting before decoding entities. A literal "&lt;b&gt;" is
-  // spoken text. Comparisons, names and ordinary braces stay intact.
-  static final _tags = RegExp(
-    r'</?(?:b|i|u|s|font|v|c|ruby|rt|lang)(?:[.\s][^<>\n]*)?>'
-    r'|<(?:\d+:)?\d\d:\d\d\.\d{3}>|\{(?:\\[^}\n]*|/?[biu])\}',
-    caseSensitive: false,
-  );
-  static String _plain(String text) => text
-      .replaceAll(_tags, '')
-      .replaceAll('&lt;', '<')
-      .replaceAll('&gt;', '>')
-      .replaceAll('&nbsp;', ' ')
-      .replaceAll('&quot;', '"')
-      .replaceAll('&#39;', "'")
-      .replaceAll('&amp;', '&')
-      .trim();
 }

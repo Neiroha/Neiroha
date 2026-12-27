@@ -107,6 +107,7 @@ void main() {
       transcript.subtitles(SubtitleFormat.vtt),
       contains('1 &lt; 2 &amp; 3 &gt; 0'),
     );
+    expect(transcript.subtitles(SubtitleFormat.srt), contains('1 < 2 & 3 > 0'));
     expect(transcript.script, '【A[B]】1 < 2 & 3 > 0\n');
   });
 }

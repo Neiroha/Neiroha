@@ -1,5 +1,6 @@
 import 'dart:convert';
 
+import 'package:neiroha/domain/text/subtitle_markup.dart';
 import 'package:neiroha/domain/text/subtitle_time.dart';
 
 import 'subtitle_cue.dart';
@@ -30,8 +31,9 @@ String writeSubtitles(
         .map((s) => s.trim())
         .where((s) => s.isNotEmpty);
     if (format == SubtitleFormat.lrc) return lines.join(' ');
-    return lines
-        .join('\n')
+    final text = lines.join('\n');
+    if (format == SubtitleFormat.srt) return SubtitleMarkup.srt(text);
+    return text
         .replaceAll('&', '&amp;')
         .replaceAll('<', '&lt;')
         .replaceAll('>', '&gt;');

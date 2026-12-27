@@ -127,6 +127,22 @@ void main() {
     },
   );
 
+  test('SRT sidecars and MCP output keep ordinary dialogue as text', () {
+    const cue = db.SubtitleCue(
+      id: 's',
+      projectId: 'v',
+      orderIndex: 0,
+      startMs: 100,
+      endMs: 7000,
+      cueText: 'Tom & Jerry\n1 < 2 and 3 > 1',
+      missing: false,
+    );
+    expect(
+      cuesToSrt([cue]),
+      '1\n00:00:00,100 --> 00:00:07,000\nTom & Jerry\n1 < 2 and 3 > 1\n\n',
+    );
+  });
+
   final hasEncoder = _available('ffmpeg');
   test(
     'non-overlapping clips have equal peaks, equal duration and exact delays',

@@ -44,12 +44,7 @@ class MergedTranscript {
     for (var i = 0; i < lines.length; i++) {
       final range = ranges[i];
       if (range.end <= range.start) continue;
-      // Do not turn spoken text into subtitle markup or timestamp lines.
-      final text = _plain(lines[i].text)
-          .replaceAll('&', '&amp;')
-          .replaceAll('<', '&lt;')
-          .replaceAll('>', '&gt;');
-      cues.add(SubtitleCue(range.start, range.end, text));
+      cues.add(SubtitleCue(range.start, range.end, _plain(lines[i].text)));
     }
     return writeSubtitles(cues, format);
   }

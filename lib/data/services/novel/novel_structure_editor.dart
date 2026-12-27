@@ -154,6 +154,7 @@ class NovelStructureEditor {
     for (final a in labels) {
       await database.into(database.novelAnnotations).insertOnConflictUpdate(a);
     }
+    await database.remapNovelReading(projectId, chapter, result);
     await database.refreshNovelOrder(projectId);
     await database.setSetting(
       _undoKey(projectId),
@@ -202,6 +203,11 @@ class NovelStructureEditor {
             db.NovelAnnotation.fromJson(Map<String, dynamic>.from(row as Map)),
           );
     }
+    await database.remapNovelReading(
+      projectId,
+      current,
+      await database.getNovelSegmentsForChapter(chapterId),
+    );
     await database.refreshNovelOrder(projectId);
     await (database.delete(
       database.appSettings,

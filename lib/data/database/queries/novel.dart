@@ -22,6 +22,8 @@ extension AppDatabaseNovelQueries on AppDatabase {
   Future<int> deleteNovelProject(String id) => transaction(() async {
     await (delete(appSettings)..where(
           (t) =>
+              t.key.equals(_marksKey(id)) |
+              t.key.equals(_positionKey(id)) |
               t.key.equals('novel.roles.preferences.$id') |
               t.key.equals('novel.structure.undo.$id') |
               t.key.like('novel.taskProfiles.$id.%') |
@@ -77,11 +79,49 @@ extension AppDatabaseNovelQueries on AppDatabase {
   Future<bool> updateNovelChapter(NovelChapter chapter) =>
       update(novelChapters).replace(chapter);
 
+  /// A title-only edit leaves the chapter source, annotations, audio and
+  /// reading positions untouched, even if playback updated them meanwhile.
+  Future<bool> renameNovelChapter(NovelChapter expected, String title) =>
+      transaction(() async {
+        if (title.trim().isEmpty) return false;
+        final written =
+            await (update(novelChapters)..where(
+                  (c) =>
+                      c.id.equals(expected.id) &
+                      c.projectId.equals(expected.projectId) &
+                      c.title.equals(expected.title),
+                ))
+                .write(NovelChaptersCompanion(title: Value(title.trim())));
+        if (written == 0) return false;
+        await _touchNovelProject(expected.projectId);
+        return true;
+      });
+
+  Future<int> _touchNovelProject(String projectId) =>
+      (update(novelProjects)..where((t) => t.id.equals(projectId))).write(
+        NovelProjectsCompanion(updatedAt: Value(DateTime.now())),
+      );
+
   Future<int> deleteNovelChapter(String projectId, String chapterId) =>
       transaction(() async {
-        await (delete(
-          novelSegments,
-        )..where((t) => t.chapterId.equals(chapterId))).go();
+        final target =
+            await (select(novelChapters)..where(
+                  (c) => c.projectId.equals(projectId) & c.id.equals(chapterId),
+                ))
+                .getSingleOrNull();
+        if (target == null) return 0;
+        await (delete(novelSegments)..where(
+              (t) =>
+                  t.projectId.equals(projectId) & t.chapterId.equals(chapterId),
+            ))
+            .go();
+        final marks = await getNovelBookmarks(projectId);
+        if (marks.any((m) => m.chapterId == chapterId)) {
+          await _saveBookmarks(
+            projectId,
+            marks..removeWhere((m) => m.chapterId == chapterId),
+          );
+        }
         final removed = await (delete(
           novelChapters,
         )..where((t) => t.id.equals(chapterId))).go();
@@ -94,6 +134,20 @@ extension AppDatabaseNovelQueries on AppDatabase {
     required NovelChapter chapter,
     required List<NovelSegmentsCompanion> segments,
   }) => transaction(() async {
+    final owner = await (select(
+      novelChapters,
+    )..where((row) => row.id.equals(chapter.id))).getSingleOrNull();
+    if (owner?.projectId != chapter.projectId ||
+        segments.any(
+          (s) =>
+              !s.projectId.present ||
+              !s.chapterId.present ||
+              s.projectId.value != chapter.projectId ||
+              s.chapterId.value != chapter.id,
+        )) {
+      throw const NovelRevisionConflict();
+    }
+    final before = await getNovelSegmentsForChapter(chapter.id);
     await updateNovelChapter(chapter);
     await (delete(
       novelSegments,
@@ -103,11 +157,18 @@ extension AppDatabaseNovelQueries on AppDatabase {
         b.insertAll(novelSegments, segments);
       }
     });
+    await remapNovelReading(
+      chapter.projectId,
+      before,
+      await getNovelSegmentsForChapter(chapter.id),
+    );
     final total = await _reindexNovelProject(chapter.projectId);
     await _touchNovelProjectAfterStructureEdit(chapter.projectId, total);
   });
 
   Future<int> clearNovelContent(String projectId) => transaction(() async {
+    await deleteSetting(_marksKey(projectId));
+    await deleteSetting(_positionKey(projectId));
     await (delete(
       novelSegments,
     )..where((t) => t.projectId.equals(projectId))).go();
@@ -123,9 +184,7 @@ extension AppDatabaseNovelQueries on AppDatabase {
     required List<NovelChaptersCompanion> chapters,
     required List<NovelSegmentsCompanion> segments,
   }) => transaction(() async {
-    final updated =
-        await (update(novelProjects)..where((t) => t.id.equals(projectId)))
-            .write(NovelProjectsCompanion(updatedAt: Value(DateTime.now())));
+    final updated = await _touchNovelProject(projectId);
     if (updated == 0) throw StateError('Novel project $projectId not found');
 
     final maxChapterOrder = novelChapters.orderIndex.max();
@@ -224,21 +283,16 @@ extension AppDatabaseNovelQueries on AppDatabase {
 
   Future<int> deleteNovelSegment(String projectId, String segmentId) =>
       transaction(() async {
-        final removed = await (delete(
-          novelSegments,
-        )..where((t) => t.id.equals(segmentId))).go();
+        final removed =
+            await (delete(novelSegments)..where(
+                  (t) => t.projectId.equals(projectId) & t.id.equals(segmentId),
+                ))
+                .go();
+        if (removed == 0) return 0;
         final total = await _reindexNovelProject(projectId);
         await _touchNovelProjectAfterStructureEdit(projectId, total);
         return removed;
       });
-
-  Future<int> markNovelProgress(String projectId, int globalIndex) =>
-      (update(novelProjects)..where((t) => t.id.equals(projectId))).write(
-        NovelProjectsCompanion(
-          currentGlobalIndex: Value(globalIndex),
-          updatedAt: Value(DateTime.now()),
-        ),
-      );
 
   Future<int> _reindexNovelProject(String projectId) async {
     final chapters = await getNovelChapters(projectId);
@@ -287,9 +341,18 @@ extension AppDatabaseNovelQueries on AppDatabase {
     await _purgeNovelRoleOrphans(projectId);
     final project = await getNovelProjectById(projectId);
     if (project == null) return;
-    final current = totalSegments <= 0
-        ? 0
-        : project.currentGlobalIndex.clamp(0, totalSegments - 1).toInt();
+    final point = await _savedPoint(projectId);
+    final anchored = point == null
+        ? null
+        : await _readerSegment(projectId, point.segmentId);
+    if (point != null && anchored == null) {
+      await deleteSetting(_positionKey(projectId));
+    }
+    final current =
+        anchored?.globalIndex ??
+        (totalSegments <= 0
+            ? 0
+            : project.currentGlobalIndex.clamp(0, totalSegments - 1));
     await (update(novelProjects)..where((t) => t.id.equals(projectId))).write(
       NovelProjectsCompanion(
         currentGlobalIndex: Value(current),
